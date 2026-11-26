@@ -1,13 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { Badge } from "@/lib/ui/Badge";
 import { cn } from "@/utils/cn";
-import { ChevronLeft, Flag, Eye, Loader2, CheckCircle2, XCircle, AlertTriangle, MessageSquare, Heart, Bookmark, Scale, Upload, Search, User, Video, RotateCcw, History, FileText, UserCheck, UserX } from "lucide-react";
+import { ChevronLeft, Flag, Eye, Loader2, CheckCircle2, XCircle, AlertTriangle, MessageSquare, Heart, Bookmark, Scale, Upload, Search, User, Video, RotateCcw, History, FileText, UserCheck, UserX, ExternalLink } from "lucide-react";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+
+const MAIN_SITE =
+  process.env.NEXT_PUBLIC_MAIN_SITE_URL?.replace(/\/$/, "") || "https://www.getnayi.com";
 
 const STATUS_LABELS: Record<string, string> = {
   open: "Open",
@@ -168,6 +172,49 @@ export default function ReportDetailPage() {
                 <p className="text-caption text-ink-3 mb-1">Content Type</p>
                 <Badge variant="muted" className="mt-1">{report.targetType}</Badge>
               </div>
+              {report.videoId && (
+                <div className="pt-4 border-t border-line">
+                  <p className="text-caption text-ink-3 mb-2">Reported video</p>
+                  <div className="flex items-center gap-3">
+                    {report.videoThumbnail ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={report.videoThumbnail}
+                        alt=""
+                        loading="lazy"
+                        className="h-16 w-11 shrink-0 rounded-rsm border border-line object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-16 w-11 shrink-0 items-center justify-center rounded-rsm bg-surface-2">
+                        <Video size={16} className="text-ink-2" />
+                      </span>
+                    )}
+                    <div className="flex flex-col gap-1 text-label">
+                      <Link href={`/videos/${report.videoId}`} className="inline-flex items-center gap-1 text-accent hover:underline">
+                        <Eye size={12} /> Open in review console
+                      </Link>
+                      <Link
+                        href={`${MAIN_SITE}/video/${report.videoId}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-ink-2 hover:underline"
+                      >
+                        Public page <ExternalLink size={11} />
+                      </Link>
+                      {report.videoCreatorUsername && (
+                        <Link
+                          href={`${MAIN_SITE}/u/${report.videoCreatorUsername}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-ink-2 hover:underline"
+                        >
+                          @{report.videoCreatorUsername} <ExternalLink size={11} />
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
               <div className="pt-4 border-t border-line">
                 <p className="text-caption text-ink-3 mb-1">Reason</p>
                 <Badge variant="muted" className="mt-1">{REASON_LABELS[report.reason] || report.reason}</Badge>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
+import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
 
 export async function GET(
   request: NextRequest,
@@ -19,7 +20,7 @@ export async function GET(
         id, reason, description, status, createdAt, admin_note, reviewed_at, reviewed_by,
         "commentId", "profileId", "creatorId",
         reporter:User!Report_reporterId_fkey(id, name, username, image),
-        video:Video(id, title, description),
+        video:Video(id, title, description, "creatorId", "thumbnailUrl", "videoUrl"),
         product:ProductLink(id, title),
         reviewer:User!Report_reviewed_by_fkey(id, name, username)
       `)
@@ -48,6 +49,34 @@ export async function GET(
     const profile = report.profileId ? userMap.get(report.profileId) : undefined;
     const creator = report.creatorId ? userMap.get(report.creatorId) : undefined;
     const reviewer = Array.isArray(report.reviewer) ? report.reviewer[0] : report.reviewer;
+
+    // Deep links: a moderator has to be able to jump from the report to the
+    // actual video and creator instead of hunting the id in another console.
+    let videoCreatorUsername: string | null = null;
+    if (video?.creatorId) {
+      const known = userMap.get(video.creatorId);
+      if (known) {
+        videoCreatorUsername = known.username ?? null;
+      } else {
+        const { data } = await admin
+          .from("User")
+          .select("id, username")
+          .eq("id", video.creatorId)
+          .maybeSingle();
+        videoCreatorUsername = (data as { username?: string } | null)?.username ?? null;
+      }
+    }
+
+    // Signed thumbnail: the pull zone enforces a directory token, so the raw
+    // stored URL 403s in an <img>. Degrade to the stored URL on failure.
+    let signedThumb: string | null = null;
+    if (video?.videoUrl) {
+      try {
+        signedThumb = (await getBunnySignedAssetUrls(video.videoUrl))?.thumbnailUrl ?? null;
+      } catch {
+        signedThumb = null;
+      }
+    }
 
     let target = "Unknown";
     let targetType = "unknown";
@@ -85,6 +114,10 @@ export async function GET(
         adminNote: report.admin_note,
         reviewedAt: report.reviewed_at,
         reviewedBy: reviewer?.name || reviewer?.username,
+        videoId: video?.id ?? null,
+        videoCreatorId: video?.creatorId ?? null,
+        videoCreatorUsername,
+        videoThumbnail: signedThumb ?? video?.thumbnailUrl ?? null,
       },
     });
   } catch (error) {

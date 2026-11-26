@@ -5,13 +5,21 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
 import { clampInt, clampLimit, escapeIlike, isInSet, VIDEO_STATUSES, videoTransitionOk } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
-import { isPriorityCreator, sortByPriority } from "@/lib/priority";
+import { isPriorityCreator } from "@/lib/priority";
+import { moderationReason } from "@/lib/permissions";
 import { bunnyPlaybackReady } from "@/lib/bunny-readiness";
+import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
+import { mapLimit } from "@/lib/concurrency";
 
 // Ceiling on how many matching creators a single `q` may OR into the Video
 // predicate. Past this the search degrades to caption-only rather than growing
 // an unbounded `in.()` list.
 const CREATOR_MATCH_LIMIT = 100;
+
+// Signing a thumbnail resolves the same Bunny Stream playlist the player uses,
+// which is one upstream call per uncached guid. Bounded so a 50-row page cannot
+// open 50 simultaneous requests from one invocation.
+const SIGN_CONCURRENCY = 6;
 
 export async function GET(request: NextRequest) {
   try {
@@ -26,18 +34,27 @@ export async function GET(request: NextRequest) {
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
 
+    // PENDING and FLAGGED are the review queue: risk-ordered, oldest first.
+    const reviewQueue =
+      status?.toLowerCase() === "pending" || status?.toLowerCase() === "flagged";
+
     let query = admin
       .from("Video")
       .select(
         `
-        id, title, description, thumbnailUrl, status, viewCount, likeCount, commentCount, createdAt,
+        id, title, description, thumbnailUrl, videoUrl, status, viewCount, likeCount, commentCount, createdAt,
+        "riskScore", "moderationDecision", "moderationReasons", "moderatedAt",
         creator:User!Video_creatorId_fkey(id, name, username, image, plan, "planStatus"),
         category:Category(name)
       `,
         { count: "exact" }
-      )
-      .order("createdAt", { ascending: false })
-      .range(from, to);
+      );
+
+    query = reviewQueue
+      ? query.order("riskScore", { ascending: false }).order("createdAt", { ascending: true })
+      : query.order("createdAt", { ascending: false });
+
+    query = query.range(from, to);
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
     // The WHOLE predicate runs in the query  -  caption AND creator  -  so `count`
     // and the returned page describe the same set. PostgREST cannot filter on
@@ -66,36 +83,54 @@ export async function GET(request: NextRequest) {
     const { data: videos, error, count } = await query;
     if (error) throw error;
 
-    const reviewQueue =
-      status?.toLowerCase() === "pending" || status?.toLowerCase() === "flagged";
-    const ordered = reviewQueue
-      ? sortByPriority(
-          videos ?? [],
-          (v: any) => {
-            const creator = Array.isArray(v.creator) ? v.creator[0] : v.creator;
-            return isPriorityCreator(creator?.plan, creator?.planStatus);
-          },
-          (v: any) => v.createdAt ?? ""
-        )
-      : (videos ?? []);
+    const raw = videos ?? [];
 
-    const rows = ordered
-      .map((v: any) => {
-        const creator = Array.isArray(v.creator) ? v.creator[0] : v.creator;
-        const category = Array.isArray(v.category) ? v.category?.[0] : v.category;
-        return {
-          id: v.id,
-          caption: v.title || v.description || "Untitled",
-          creator: creator?.name || creator?.username || "Unknown",
-          creatorId: creator?.id,
-          priority: isPriorityCreator(creator?.plan, creator?.planStatus),
-          category: category?.name ?? null,
-          views: v.viewCount ?? 0,
-          likes: v.likeCount ?? 0,
-          status: v.status.toLowerCase(),
-          uploaded: v.createdAt ? new Date(v.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "",
-        };
+    // Signed thumbnails: the pull zone enforces a directory token, so the stored
+    // `thumbnailUrl` 403s in an <img>. Signing is best-effort — a Bunny outage
+    // degrades the list to broken images rather than failing the page.
+    const signedThumbs = await mapLimit(raw, SIGN_CONCURRENCY, async (video: any) => {
+      if (!video?.videoUrl) return null;
+      try {
+        const assets = await getBunnySignedAssetUrls(video.videoUrl);
+        return assets?.thumbnailUrl ?? null;
+      } catch {
+        return null;
+      }
+    });
+
+    const rows = raw.map((v: any, index: number) => {
+      const creator = Array.isArray(v.creator) ? v.creator[0] : v.creator;
+      const category = Array.isArray(v.category) ? v.category?.[0] : v.category;
+      return {
+        id: v.id,
+        caption: v.title || v.description || "Untitled",
+        creator: creator?.name || creator?.username || "Unknown",
+        creatorId: creator?.id,
+        priority: isPriorityCreator(creator?.plan, creator?.planStatus),
+        category: category?.name ?? null,
+        views: v.viewCount ?? 0,
+        likes: v.likeCount ?? 0,
+        comments: v.commentCount ?? 0,
+        status: v.status.toLowerCase(),
+        uploaded: v.createdAt ? new Date(v.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "",
+        createdAt: v.createdAt ?? null,
+        thumbnailUrl: signedThumbs[index] ?? v.thumbnailUrl ?? null,
+        riskScore: v.riskScore ?? 0,
+        moderationDecision: v.moderationDecision ?? null,
+        moderationReasons: v.moderationReasons ?? [],
+        moderatedAt: v.moderatedAt ?? null,
+      };
+    });
+
+    // Risk leads; creator priority only breaks ties between equally risky rows,
+    // then oldest-first so nothing can sit in the queue forever.
+    if (reviewQueue) {
+      rows.sort((a, b) => {
+        if (b.riskScore !== a.riskScore) return b.riskScore - a.riskScore;
+        if (a.priority !== b.priority) return a.priority ? -1 : 1;
+        return String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? ""));
       });
+    }
 
     return NextResponse.json({
       videos: rows,
@@ -110,21 +145,33 @@ export async function GET(request: NextRequest) {
   }
 }
 
+const MANUAL_DECISIONS: Record<string, string> = {
+  PUBLISHED: "MANUAL_APPROVED",
+  REJECTED: "MANUAL_REJECTED",
+  REMOVED: "MANUAL_REMOVED",
+};
+
 export async function PATCH(request: NextRequest) {
   try {
     const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
-    const { id, status } = await request.json();
+    const body = await request.json().catch(() => ({}));
+    const { id, status } = body;
     if (!id || !status) return adminError(request, "id and status are required", 400);
     if (!isInSet(status, VIDEO_STATUSES)) {
       return adminError(request, "Invalid status", 400);
     }
+    const parsedReason = moderationReason(body.reason);
+    if (parsedReason.invalid) {
+      return adminError(request, "Reason must be a non-empty string", 400);
+    }
+    const reason = parsedReason.reason;
 
     const nextStatus = status.toUpperCase();
     const { data: before } = await admin
       .from("Video")
-      .select('status, "creatorId", title, "videoUrl"')
+      .select('status, "creatorId", title, "videoUrl", "rejectionReason"')
       .eq("id", id)
       .maybeSingle();
     if (before && !videoTransitionOk(before.status, nextStatus)) {
@@ -136,11 +183,33 @@ export async function PATCH(request: NextRequest) {
         return adminError(request, `Cannot publish: ${readiness.reason}`, 409);
       }
     }
+
+    const decision = MANUAL_DECISIONS[nextStatus];
+    // Explicit shape, not Record<string, unknown>: supabase-js rejects an open
+    // index signature on a typed update.
+    const update: {
+      status: string;
+      moderationDecision?: string;
+      moderatedAt?: string;
+      rejectionReason?: string | null;
+    } = { status: nextStatus };
+    if (decision) {
+      update.moderationDecision = decision;
+      update.moderatedAt = new Date().toISOString();
+    }
+    // Only a negative outcome stores a reason; approving clears a stale one so a
+    // later rejection cannot inherit the previous explanation.
+    if (reason && (nextStatus === "REJECTED" || nextStatus === "REMOVED")) {
+      update.rejectionReason = reason;
+    } else if (nextStatus === "PUBLISHED") {
+      update.rejectionReason = null;
+    }
+
     // `.select("id")` so a mistyped/stale id answers 404 instead of a green
     // "updated" toast and an audit row for a write that touched 0 rows.
     const { data: updated, error } = await admin
       .from("Video")
-      .update({ status: nextStatus })
+      .update(update)
       .eq("id", id)
       .select("id");
     if (error) throw error;
@@ -151,8 +220,8 @@ export async function PATCH(request: NextRequest) {
       action: "video.status.update",
       resourceType: "Video",
       resourceId: id,
-      before: { status: before?.status },
-      after: { status: nextStatus },
+      before: { status: before?.status, rejectionReason: before?.rejectionReason ?? null },
+      after: { status: nextStatus, rejectionReason: update.rejectionReason ?? before?.rejectionReason ?? null, reason: reason ?? null },
       request,
     });
     if (before?.creatorId && before.status !== nextStatus) {
@@ -162,7 +231,7 @@ export async function PATCH(request: NextRequest) {
           userId: before.creatorId,
           type: "MODERATION",
           title: alert.title,
-          body: alert.body,
+          body: reason ? `${alert.body}\n\nReason: ${reason}` : alert.body,
           data:
             nextStatus === "PUBLISHED"
               ? { action: nextStatus, videoId: id }

@@ -1144,6 +1144,13 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     notes: "Bulk video metadata updates.",
     defaults: { PATCH: adminRead(10) },
   },
+  {
+    pattern: "/api/videos/[id]",
+    category: "read",
+    auth: "admin",
+    notes: "Video review detail: signed playback, risk signals, reports, audit trail.",
+    defaults: { GET: adminRead(60) },
+  },
 
   /* deals */
   {
@@ -1661,6 +1668,7 @@ export type AdminRateLimitKey =
   | "users-purge"
   | "videos"
   | "videos-bulk"
+  | "videos-id"
   | "deals"
   | "deals-id"
   | "deals-bulk"

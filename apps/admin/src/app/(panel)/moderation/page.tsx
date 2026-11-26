@@ -7,7 +7,7 @@ import { PriorityBadge } from "@/components/admin/PriorityBadge";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Play, Check, Trash2, Eye } from "lucide-react";
+import { Play, Check, Trash2, Eye, TriangleAlert } from "lucide-react";
 import { cn } from "@/utils/cn";
 
 const tabs = ["Videos", "Reports"] as const;
@@ -16,10 +16,23 @@ type FlaggedVideo = {
   id: string;
   caption: string;
   creator: string;
+  creatorId?: string | null;
   views: number;
   status: string;
   priority?: boolean;
+  thumbnailUrl?: string | null;
+  riskScore?: number;
+  flagReason?: string;
+  moderationDecision?: string | null;
+  moderationReasons?: string[];
+  createdAt?: string | null;
 };
+
+function riskTone(score: number) {
+  if (score >= 60) return "text-error";
+  if (score >= 30) return "text-warning";
+  return "text-ink-2";
+}
 
 type ReportRow = {
   id: string;
@@ -40,6 +53,8 @@ export default function ModerationPage() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalFlagged, setTotalFlagged] = useState(0);
+  const [totalPending, setTotalPending] = useState(0);
+  const [totalReview, setTotalReview] = useState(0);
   const [totalReports, setTotalReports] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
@@ -55,6 +70,8 @@ export default function ModerationPage() {
           setFlagged(data.flagged ?? []);
           setOpenReports(data.openReports ?? []);
           setTotalFlagged(data.totalFlagged ?? 0);
+          setTotalPending(data.totalPending ?? 0);
+          setTotalReview(data.totalReview ?? (data.totalFlagged ?? 0) + (data.totalPending ?? 0));
           setTotalReports(data.totalReports ?? 0);
         }
       })
@@ -185,7 +202,10 @@ export default function ModerationPage() {
 
   return (
     <>
-      <PageHeader title="Moderation queue" description={`${flagged.length + openReports.length} items awaiting review`} />
+      <PageHeader
+        title="Moderation queue"
+        description={`${totalReview + totalReports} items awaiting review · ${totalPending} pending, ${totalFlagged} flagged`}
+      />
 
       {actionError && (
         <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
@@ -206,16 +226,16 @@ export default function ModerationPage() {
           >
             {t}
             <span className="ml-1.5 rounded-full bg-warning/15 px-1.5 py-0.5 text-micro text-warning">
-              {t === "Videos" ? flagged.length : openReports.length}
+              {t === "Videos" ? totalReview : totalReports}
             </span>
           </button>
         ))}
       </div>
 
-      {!loading && (tab === "Videos" ? totalFlagged > 0 : totalReports > 0) && (
+      {!loading && (tab === "Videos" ? totalReview > 0 : totalReports > 0) && (
         <div className="flex items-center justify-between pb-3">
           <p className="text-micro text-ink-3">
-            Showing {tab === "Videos" ? flagged.length : openReports.length} of {tab === "Videos" ? totalFlagged : totalReports}
+            Showing {tab === "Videos" ? flagged.length : openReports.length} of {tab === "Videos" ? totalReview : totalReports}
           </p>
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
@@ -225,7 +245,7 @@ export default function ModerationPage() {
             <Button
               variant="secondary"
               size="sm"
-              disabled={(tab === "Videos" ? flagged.length : openReports.length) < 50}
+              disabled={tab === "Videos" ? flagged.length < 50 : openReports.length < 50}
               onClick={() => setPage((p) => p + 1)}
             >
               Next
@@ -238,32 +258,63 @@ export default function ModerationPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading queue…</p>
       ) : tab === "Videos" ? (
         <div className="flex flex-col gap-3">
-          {flagged.map((v) => (
-            <div key={v.id} className="flex flex-wrap items-center gap-4 rounded-rmd border border-line bg-surface p-4">
-              <span className="flex h-20 w-14 shrink-0 items-center justify-center rounded-rsm bg-gradient-to-b from-white/12 to-white/4">
-                <Play size={18} className="text-ink-2" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-medium text-ink">{v.caption}</p>
-                <p className="flex flex-wrap items-center gap-2 pt-0.5 text-label text-ink-2">
-                  <span>{v.creator}</span>
-                  {v.priority && <PriorityBadge />}
-                  <span>· {v.views.toLocaleString()} views</span>
-                </p>
-                <div className="flex items-center gap-2 pt-2">
-                  <StatusBadge status={v.status.toLowerCase()} />
+          {flagged.map((v) => {
+            const score = v.riskScore ?? 0;
+            const reason = v.flagReason ?? v.moderationReasons?.[0] ?? null;
+            return (
+              <div
+                key={v.id}
+                className="flex flex-wrap items-center gap-4 rounded-rmd border border-line bg-surface p-4 transition-colors duration-state ease-calm hover:border-white/20"
+              >
+                {v.thumbnailUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={v.thumbnailUrl}
+                    alt=""
+                    loading="lazy"
+                    className="h-20 w-14 shrink-0 rounded-rsm border border-line object-cover"
+                  />
+                ) : (
+                  <span className="flex h-20 w-14 shrink-0 items-center justify-center rounded-rsm bg-gradient-to-b from-white/12 to-white/4">
+                    <Play size={18} className="text-ink-2" />
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => router.push(`/videos/${v.id}`)}
+                    className="block max-w-full truncate text-left font-medium text-ink hover:underline"
+                  >
+                    {v.caption}
+                  </button>
+                  <p className="flex flex-wrap items-center gap-2 pt-0.5 text-label text-ink-2">
+                    <span>{v.creator}</span>
+                    {v.priority && <PriorityBadge />}
+                    <span>· {v.views.toLocaleString()} views</span>
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-2">
+                    <StatusBadge status={v.status.toLowerCase()} />
+                    <span className="flex items-center gap-1 rounded-full bg-white/8 px-2 py-0.5 text-micro">
+                      <TriangleAlert size={11} className={riskTone(score)} />
+                      Risk <span className={cn("font-semibold tabular-nums", riskTone(score))}>{score}</span>
+                    </span>
+                    {reason && <span className="truncate text-micro text-ink-3">{reason}</span>}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => router.push(`/videos/${v.id}`)}>
+                    <Eye size={15} /> Review
+                  </Button>
+                  <Button variant="secondary" size="sm" disabled={busyId === v.id} onClick={() => updateVideo(v.id, "PUBLISHED")}>
+                    <Check size={15} /> {busyId === v.id ? "Working…" : "Approve"}
+                  </Button>
+                  <Button variant="ghost" size="sm" disabled={busyId === v.id} className="text-error hover:text-error" onClick={() => updateVideo(v.id, "REMOVED")}>
+                    <Trash2 size={15} /> {busyId === v.id ? "Working…" : "Remove"}
+                  </Button>
                 </div>
               </div>
-              <div className="flex gap-2">
-                <Button variant="secondary" size="sm" disabled={busyId === v.id} onClick={() => updateVideo(v.id, "PUBLISHED")}>
-                  <Check size={15} /> {busyId === v.id ? "Working…" : "Approve"}
-                </Button>
-                <Button variant="ghost" size="sm" disabled={busyId === v.id} className="text-error hover:text-error" onClick={() => updateVideo(v.id, "REMOVED")}>
-                  <Trash2 size={15} /> {busyId === v.id ? "Working…" : "Remove"}
-                </Button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
           {flagged.length === 0 && (
             <p className="rounded-rmd border border-line bg-surface py-12 text-center text-label text-ink-3">
               Queue is clear. Nice work.

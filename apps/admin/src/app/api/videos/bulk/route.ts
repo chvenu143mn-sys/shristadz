@@ -6,8 +6,40 @@ import { requireAdminWithRateLimit } from "@/lib/session";
 import { VIDEO_STATUSES, videoTransitionOk } from "@/lib/validate";
 import { parseBulkRequest } from "@/lib/bulk";
 import { notifyUsers, videoStatusAlert } from "@/lib/notify";
+import { moderationReason } from "@/lib/permissions";
 import { bunnyPlaybackReady } from "@/lib/bunny-readiness";
+import { mapLimit } from "@/lib/concurrency";
 
+// One Bunny readiness probe per PUBLISHED candidate. Unbounded Promise.all over
+// a large selection is how the old bulk path timed out; 8 keeps a 200-id batch
+// inside the function budget.
+const READINESS_CONCURRENCY = 8;
+
+type ExistingVideo = {
+  id: string;
+  status: string;
+  creatorId: string | null;
+  title: string | null;
+  videoUrl: string | null;
+};
+
+type Skipped = { id: string; reason: string };
+
+const MANUAL_DECISIONS: Record<string, string> = {
+  PUBLISHED: "MANUAL_APPROVED",
+  REJECTED: "MANUAL_REJECTED",
+  REMOVED: "MANUAL_REMOVED",
+};
+
+/**
+ * Bulk transition with PER-ITEM outcomes.
+ *
+ * The previous version was all-or-nothing: one un-encoded video in a selection
+ * of fifty returned 409 and nothing moved, so nobody could clear a queue. Now
+ * every id is adjudicated independently and the response says exactly which
+ * ones were skipped and why — the console renders that list instead of a
+ * terminal-looking error toast.
+ */
 export async function PATCH(request: NextRequest) {
   try {
     const auth = await requireAdminWithRateLimit(request);
@@ -19,76 +51,128 @@ export async function PATCH(request: NextRequest) {
     if (!parsed.ok) return parsed.error;
     const { ids: cleanIds, value: nextStatus } = parsed;
 
-    const { data: existing } = await admin
+    const parsedReason = moderationReason(body.reason);
+    if (parsedReason.invalid) return adminError(request, "Reason must be a non-empty string", 400);
+    const reason = parsedReason.reason;
+
+    const { data: existing, error: readError } = await admin
       .from("Video")
       .select('id, status, "creatorId", title, "videoUrl"')
       .in("id", cleanIds);
+    if (readError) throw readError;
 
-    // Only rows whose current state permits the transition move; the rest are
-    // skipped (same semantics as the deals bulk path).
-    const movable = (existing ?? []).filter((v: { status: string }) =>
-      videoTransitionOk(v.status, nextStatus)
-    );
-    if (movable.length === 0) {
-      return adminError(request, `No videos can be moved to ${nextStatus}`, 400);
+    const byId = new Map((existing ?? []).map((row) => [(row as ExistingVideo).id, row as ExistingVideo]));
+    const skipped: Skipped[] = [];
+
+    // Ids that do not exist are reported, not silently dropped: a stale row in
+    // an open tab must not read as success.
+    for (const id of cleanIds) {
+      if (!byId.has(id)) skipped.push({ id, reason: "Video not found" });
     }
-    const ids = movable.map((v: { id: string }) => v.id);
 
-    if (nextStatus === "PUBLISHED") {
-      const checks = await Promise.all(
-        movable.map(async (v: { id: string; videoUrl: string | null }) => ({
-          id: v.id,
-          readiness: await bunnyPlaybackReady(v.videoUrl),
-        }))
-      );
-      const blocked = checks.filter((c) => !c.readiness.ready);
-      if (blocked.length > 0) {
-        return adminError(
-          request,
-          `${blocked.length} video(s) are not ready to publish: ${blocked[0].readiness.reason}`,
-          409
-        );
+    const candidates: ExistingVideo[] = [];
+    for (const row of byId.values()) {
+      if (!videoTransitionOk(row.status, nextStatus)) {
+        skipped.push({ id: row.id, reason: `Cannot move from ${row.status} to ${nextStatus}` });
+      } else {
+        candidates.push(row);
       }
     }
 
-    const { error } = await admin
-      .from("Video")
-      .update({ status: nextStatus })
-      .in("id", ids);
+    let movable = candidates;
+    if (nextStatus === "PUBLISHED") {
+      const checks = await mapLimit(candidates, READINESS_CONCURRENCY, async (video) => ({
+        video,
+        readiness: await bunnyPlaybackReady(video.videoUrl),
+      }));
+      movable = [];
+      for (const check of checks) {
+        if (check.readiness.ready) {
+          movable.push(check.video);
+        } else {
+          skipped.push({ id: check.video.id, reason: check.readiness.reason ?? "Not ready to publish" });
+        }
+      }
+    }
 
+    if (movable.length === 0) {
+      return NextResponse.json(
+        { ok: true, count: 0, updated: [], skipped },
+        { status: 200 }
+      );
+    }
+
+    const movableIds = movable.map((video) => video.id);
+    const decision = MANUAL_DECISIONS[nextStatus];
+    const update: {
+      status: string;
+      moderationDecision?: string;
+      moderatedAt?: string;
+      rejectionReason?: string | null;
+    } = { status: nextStatus };
+    if (decision) {
+      update.moderationDecision = decision;
+      update.moderatedAt = new Date().toISOString();
+    }
+    if (reason && (nextStatus === "REJECTED" || nextStatus === "REMOVED")) {
+      update.rejectionReason = reason;
+    } else if (nextStatus === "PUBLISHED") {
+      update.rejectionReason = null;
+    }
+
+    const { data: updatedRows, error } = await admin
+      .from("Video")
+      .update(update)
+      .in("id", movableIds)
+      .select("id");
     if (error) throw error;
 
-    const alerts = movable
-      .filter(
-        (v: { status: string; creatorId: string | null }) =>
-          v.status !== nextStatus && v.creatorId
-      )
-      .map((v: { id: string; creatorId: string; title: string | null }) => {
-        const alert = videoStatusAlert(nextStatus, v.title);
+    const updatedIds = (updatedRows ?? []).map((row) => (row as { id: string }).id);
+    const updatedSet = new Set(updatedIds);
+    for (const id of movableIds) {
+      if (!updatedSet.has(id)) skipped.push({ id, reason: "Update did not apply" });
+    }
+
+    const moved = movable.filter((video) => updatedSet.has(video.id));
+    const alerts = moved
+      .filter((video) => video.creatorId)
+      .map((video) => {
+        const alert = videoStatusAlert(nextStatus, video.title);
         if (!alert) return null;
         return {
-          userId: v.creatorId,
+          userId: video.creatorId as string,
           type: "MODERATION" as const,
           title: alert.title,
-          body: alert.body,
+          body: reason && nextStatus !== "PUBLISHED" ? `${alert.body}\n\nReason: ${reason}` : alert.body,
           data:
             nextStatus === "PUBLISHED"
-              ? { action: nextStatus, videoId: v.id }
+              ? { action: nextStatus, videoId: video.id }
               : { action: nextStatus },
         };
       })
       .filter((a): a is NonNullable<typeof a> => a !== null);
-    await notifyUsers(alerts);
+    if (alerts.length > 0) await notifyUsers(alerts);
 
     await logAdminAction({
       action: "video.bulk_status_update",
       resourceType: "Video",
-      resourceId: ids.join(","),
-      after: { status: nextStatus, count: ids.length, adminId: auth.user.id },
+      resourceId: updatedIds.join(","),
+      after: {
+        status: nextStatus,
+        count: updatedIds.length,
+        skipped: skipped.length,
+        reason,
+        adminId: auth.user.id,
+      },
       request,
     });
 
-    return NextResponse.json({ ok: true, count: ids.length });
+    return NextResponse.json({
+      ok: true,
+      count: updatedIds.length,
+      updated: updatedIds,
+      skipped,
+    });
   } catch (error) {
     console.error("Admin video bulk update error:", error);
     return adminError(request, "Failed to update videos", 500);

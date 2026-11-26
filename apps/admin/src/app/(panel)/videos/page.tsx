@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { PriorityBadge } from "@/components/admin/PriorityBadge";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -20,11 +21,20 @@ type VideoRow = {
   priority?: boolean;
   views: number;
   likes: number;
+  comments?: number;
   status: string;
   uploaded: string;
+  createdAt?: string | null;
+  thumbnailUrl?: string | null;
+  riskScore?: number;
+  moderationDecision?: string | null;
+  moderationReasons?: string[];
 };
 
+type BulkSkipped = { id: string; reason: string };
+
 export default function VideosPage() {
+  const router = useRouter();
   const [rows, setRows] = useState<VideoRow[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -38,8 +48,10 @@ export default function VideosPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [bulkAction, setBulkAction] = useState<"PUBLISHED" | "FLAGGED" | "REMOVED" | null>(null);
+  const [bulkReason, setBulkReason] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkError, setBulkError] = useState<string | null>(null);
+  const [bulkSkipped, setBulkSkipped] = useState<BulkSkipped[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -140,11 +152,16 @@ export default function VideosPage() {
     if (!bulkAction || selectedRows.size === 0 || bulkBusy) return;
     setBulkBusy(true);
     setBulkError(null);
+    setBulkSkipped([]);
     try {
       const res = await fetch("/api/videos/bulk", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: Array.from(selectedRows), status: bulkAction }),
+        body: JSON.stringify({
+          ids: Array.from(selectedRows),
+          status: bulkAction,
+          reason: bulkReason.trim() || undefined,
+        }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -155,25 +172,40 @@ export default function VideosPage() {
       await load();
       setSelectedRows(new Set());
       setBulkAction(null);
-      void data; // count used implicitly via load
+      setBulkReason("");
+      // Per-item skips are surfaced, not swallowed: the old all-or-nothing path
+      // reported one error for a whole batch and left the operator guessing.
+      if (Array.isArray(data?.skipped) && data.skipped.length > 0) {
+        setBulkSkipped(data.skipped as BulkSkipped[]);
+      }
     } catch (err) {
       console.error(err);
       setBulkError("Bulk action failed. Check your connection and try again.");
     } finally {
       setBulkBusy(false);
     }
-  }, [bulkAction, selectedRows, bulkBusy, load]);
+  }, [bulkAction, bulkReason, selectedRows, bulkBusy, load]);
 
   const columns: Column<VideoRow>[] = [
     {
       key: "video",
       header: "Video",
-      width: 280,
+      width: 300,
       render: (v) => (
         <div className="flex items-center gap-3">
-          <span className="flex h-14 w-10 shrink-0 items-center justify-center rounded-rsm bg-gradient-to-b from-white/12 to-white/4">
-            <Play size={14} className="text-ink-2" />
-          </span>
+          {v.thumbnailUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={v.thumbnailUrl}
+              alt=""
+              loading="lazy"
+              className="h-14 w-10 shrink-0 rounded-rsm border border-line object-cover"
+            />
+          ) : (
+            <span className="flex h-14 w-10 shrink-0 items-center justify-center rounded-rsm bg-gradient-to-b from-white/12 to-white/4">
+              <Play size={14} className="text-ink-2" />
+            </span>
+          )}
           <div className="min-w-0">
             <p className="max-w-[220px] truncate font-medium text-ink">{v.caption}</p>
             <p className="flex items-center gap-1.5 text-micro text-ink-3">
@@ -183,6 +215,23 @@ export default function VideosPage() {
           </div>
         </div>
       ),
+    },
+    {
+      key: "risk",
+      header: "Risk",
+      width: 90,
+      render: (v) => {
+        const score = v.riskScore ?? 0;
+        const tone = score >= 60 ? "text-error" : score >= 30 ? "text-warning" : "text-ink-2";
+        return (
+          <span className="flex items-center gap-1.5">
+            <span className={cn("font-semibold tabular-nums", tone)}>{score}</span>
+            {v.moderationDecision === "AUTO_DUPLICATE" && (
+              <span className="rounded-full bg-like/10 px-1.5 py-0.5 text-micro text-error">dup</span>
+            )}
+          </span>
+        );
+      },
     },
     { key: "views", header: "Views", width: 100, render: (v) => <span className="font-medium">{v.views.toLocaleString()}</span> },
     { key: "likes", header: "Likes", width: 100, render: (v) => <span className="text-ink-2">{v.likes.toLocaleString()}</span> },
@@ -286,8 +335,34 @@ export default function VideosPage() {
                   </Button>
                 </div>
               </div>
+              {bulkAction === "REMOVED" && (
+                <input
+                  value={bulkReason}
+                  onChange={(e) => setBulkReason(e.target.value)}
+                  placeholder="Removal reason shown to each creator (recommended)"
+                  maxLength={500}
+                  className="mt-2 h-9 w-full rounded-rsm border border-line bg-surface px-2.5 text-micro text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+                />
+              )}
               {bulkError && (
                 <p role="alert" className="mt-2 text-micro text-error">{bulkError}</p>
+              )}
+              {bulkSkipped.length > 0 && (
+                <div className="mt-2 rounded-rsm bg-warning/10 p-2">
+                  <p className="text-micro text-warning">
+                    {bulkSkipped.length} video(s) were not changed:
+                  </p>
+                  <ul className="mt-1 space-y-0.5">
+                    {bulkSkipped.slice(0, 5).map((item) => (
+                      <li key={item.id} className="text-micro text-ink-2">
+                        {item.id.slice(0, 8)}… — {item.reason}
+                      </li>
+                    ))}
+                    {bulkSkipped.length > 5 && (
+                      <li className="text-micro text-ink-3">and {bulkSkipped.length - 5} more</li>
+                    )}
+                  </ul>
+                </div>
               )}
             </div>
           )}
@@ -299,6 +374,8 @@ export default function VideosPage() {
             selectable
             selectedRows={selectedRows}
             onSelectionChange={setSelectedRows}
+            onRowClick={(v) => router.push(`/videos/${v.id}`)}
+            rowHeight={88}
           />
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
             <p className="text-micro text-ink-3">

@@ -8,6 +8,8 @@ import { notifyUser, videoStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 import { moderationPermissionDenied, moderationReason } from "@/lib/permissions";
 import { bunnyPlaybackReady } from "@/lib/bunny-readiness";
+import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
+import { mapLimit } from "@/lib/concurrency";
 
 export async function GET(request: Request) {
   try {
@@ -21,15 +23,20 @@ export async function GET(request: Request) {
     const from = (page - 1) * limit;
     const to = from + limit - 1;
 
-    const [{ data: flaggedVideos }, { data: reports }] = await Promise.all([
+    // ONE review queue: an upload awaiting first review and a flagged upload are
+    // the same job for an operator. Splitting them was why PENDING backlogs went
+    // unseen on /moderation.
+    const [{ data: reviewVideos }, { data: reports }] = await Promise.all([
       admin
         .from("Video")
         .select(`
-          id, title, description, thumbnailUrl, status, viewCount, createdAt,
+          id, title, description, thumbnailUrl, videoUrl, status, viewCount, createdAt,
+          "riskScore", "moderationDecision", "moderationReasons", "moderatedAt",
           creator:User!Video_creatorId_fkey(id, name, username, image, plan, "planStatus")
         `)
-        .eq("status", "FLAGGED")
-        .order("createdAt", { ascending: false })
+        .in("status", ["PENDING", "FLAGGED"])
+        .order("riskScore", { ascending: false })
+        .order("createdAt", { ascending: true })
         .range(from, to),
       admin
         .from("Report")
@@ -43,31 +50,57 @@ export async function GET(request: Request) {
         .range(from, to),
     ]);
 
-    const [{ count: flaggedTotal }, { count: reportsTotal }] = await Promise.all([
+    const [{ count: pendingTotal }, { count: flaggedTotal }, { count: reportsTotal }] = await Promise.all([
+      admin.from("Video").select("id", { count: "exact", head: true }).eq("status", "PENDING"),
       admin.from("Video").select("id", { count: "exact", head: true }).eq("status", "FLAGGED"),
       admin.from("Report").select("id", { count: "exact", head: true }).eq("status", "OPEN"),
     ]);
 
-    const flaggedSorted = sortByPriority(
-      flaggedVideos ?? [],
-      (v: any) => {
-        const c = Array.isArray(v.creator) ? v.creator[0] : v.creator;
-        return isPriorityCreator(c?.plan, c?.planStatus);
-      },
-      (v: any) => v.createdAt ?? ""
-    );
+    // Risk leads the queue; creator priority only breaks ties between equally
+    // risky rows, then oldest first so nothing can starve.
+    const reviewSorted = [...(reviewVideos ?? [])].sort((a: any, b: any) => {
+      const riskA = a.riskScore ?? 0;
+      const riskB = b.riskScore ?? 0;
+      if (riskB !== riskA) return riskB - riskA;
+      const creatorA = Array.isArray(a.creator) ? a.creator[0] : a.creator;
+      const creatorB = Array.isArray(b.creator) ? b.creator[0] : b.creator;
+      const priorityA = isPriorityCreator(creatorA?.plan, creatorA?.planStatus);
+      const priorityB = isPriorityCreator(creatorB?.plan, creatorB?.planStatus);
+      if (priorityA !== priorityB) return priorityA ? -1 : 1;
+      return String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? ""));
+    });
 
-    const flagged = flaggedSorted.map((v: any) => {
+    const signedThumbs = await mapLimit(reviewSorted, 6, async (v: any) => {
+      if (!v?.videoUrl) return null;
+      try {
+        const assets = await getBunnySignedAssetUrls(v.videoUrl);
+        return assets?.thumbnailUrl ?? null;
+      } catch {
+        return null;
+      }
+    });
+
+    const flagged = reviewSorted.map((v: any, index: number) => {
       const creator = Array.isArray(v.creator) ? v.creator[0] : v.creator;
+      const reasons: string[] = Array.isArray(v.moderationReasons) ? v.moderationReasons : [];
       return {
         id: v.id,
         caption: v.title || v.description || "Untitled",
         creator: creator?.name || creator?.username || "Unknown",
+        creatorId: creator?.id,
         views: v.viewCount ?? 0,
         status: v.status.toLowerCase(),
-        flagReason: "Flagged by moderation",
+        flagReason:
+          v.moderationDecision === "AUTO_DUPLICATE"
+            ? "Auto-flagged: duplicate upload"
+            : reasons[0] ?? (v.status === "FLAGGED" ? "Flagged by moderation" : "Awaiting first review"),
         priority: isPriorityCreator(creator?.plan, creator?.planStatus),
         reportCount: reports?.filter((r: any) => r.video?.id === v.id).length ?? 0,
+        thumbnailUrl: signedThumbs[index] ?? v.thumbnailUrl ?? null,
+        riskScore: v.riskScore ?? 0,
+        moderationDecision: v.moderationDecision ?? null,
+        moderationReasons: reasons,
+        createdAt: v.createdAt ?? null,
       };
     });
 
@@ -97,7 +130,16 @@ export async function GET(request: Request) {
       };
     });
 
-    return NextResponse.json({ flagged, openReports, totalFlagged: flaggedTotal ?? 0, totalReports: reportsTotal ?? 0, page, limit });
+    return NextResponse.json({
+      flagged,
+      openReports,
+      totalFlagged: flaggedTotal ?? 0,
+      totalPending: pendingTotal ?? 0,
+      totalReview: (pendingTotal ?? 0) + (flaggedTotal ?? 0),
+      totalReports: reportsTotal ?? 0,
+      page,
+      limit,
+    });
   } catch (error) {
     console.error("Admin moderation API error:", error);
     return adminError(request, "Failed to fetch moderation queue", 500);
@@ -152,7 +194,29 @@ export async function PATCH(request: NextRequest) {
         }
       }
     }
-    const { data: updated, error } = await admin.from("Video").update({ status: nextStatus }).eq("id", id).select("id");
+    const MANUAL_DECISIONS: Record<string, string> = {
+      PUBLISHED: "MANUAL_APPROVED",
+      REJECTED: "MANUAL_REJECTED",
+      REMOVED: "MANUAL_REMOVED",
+    };
+    const update: {
+      status: string;
+      moderationDecision?: string;
+      moderatedAt?: string;
+      rejectionReason?: string | null;
+    } = { status: nextStatus };
+    const decision = MANUAL_DECISIONS[nextStatus];
+    if (decision) {
+      update.moderationDecision = decision;
+      update.moderatedAt = new Date().toISOString();
+    }
+    if (takedownReason && (nextStatus === "REJECTED" || nextStatus === "REMOVED")) {
+      update.rejectionReason = takedownReason;
+    } else if (nextStatus === "PUBLISHED") {
+      update.rejectionReason = null;
+    }
+
+    const { data: updated, error } = await admin.from("Video").update(update).eq("id", id).select("id");
     if (error) throw error;
     if (!updated || updated.length === 0) {
       return adminError(request, "Video not found", 404);

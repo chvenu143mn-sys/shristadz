@@ -12,6 +12,7 @@ import { detectAffiliate, isAllowedProductUrl, isKnownMarketplace, parseStore, s
 import { apiError } from "@/lib/http";
 import { recordCommercialDisclosure } from "@/lib/legal";
 import { creatorApprovalRequired, isApprovedCreator, releaseVideoUpload } from "@/lib/entitlements";
+import { applyInitialRiskAssessment } from "@/lib/moderation-risk-apply";
 import { ipKey, rateLimit, rateLimitedResponse, PUBLISH } from "@/lib/rate-limit";
 
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
@@ -389,6 +390,21 @@ export async function POST(request: Request) {
 
     const publishedVideo = data as { id?: unknown } | null;
     const publishedVideoId = typeof publishedVideo?.id === "string" ? publishedVideo.id : undefined;
+
+    if (publishedVideoId) {
+      try {
+        await applyInitialRiskAssessment({
+          videoId: publishedVideoId,
+          creatorId: user.id,
+          title: caption,
+          hashtags: pHashtags,
+        });
+      } catch (riskError) {
+        // Never block a publish on a scoring failure: the row stays PENDING and
+        // an unranked video simply sorts last in the review queue.
+        console.error("[publish] risk assessment failed", riskError);
+      }
+    }
 
     if (
       (effectiveDisclosure === "PAID_PARTNERSHIP" || effectiveDisclosure === "AFFILIATE") &&

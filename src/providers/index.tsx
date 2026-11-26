@@ -6,11 +6,13 @@ import { RecoveryInterceptor } from "@/components/auth/RecoveryInterceptor";
 import { AppBoot } from "@/components/flow/AppBoot";
 import { ConsentProvider } from "@/providers/consent-provider";
 import { UnreadCountProvider } from "@/providers/unread-count-provider";
+import { SearchHotkey } from "@/components/ui/SearchHotkey";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <AppProvider>
       <ToastProvider>
+        <SearchHotkey />
         <RecoveryInterceptor />
         <AppBoot />
         <ConsentProvider>

@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { formatCount, timeAgo } from "@/utils/format";
 import { useComments } from "@/hooks/useComments";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { Turnstile } from "@/lib/ui/Turnstile";
 import type { FeedAuthState } from "../interactions";
 
 type CommentsSheetProps = {
@@ -33,6 +34,7 @@ export function CommentsSheet({
   });
   const [postError, setPostError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const { comments, loadError, sending, postComment, reload } = useComments(videoId);
@@ -58,7 +60,7 @@ export function CommentsSheet({
     } catch {
       // Clearing a posted draft is cosmetic bookkeeping.
     }
-    const result = await postComment(trimmed);
+    const result = await postComment(trimmed, turnstileToken);
     setPending(null);
     if (result.ok) {
       onCommented(videoId);
@@ -76,7 +78,7 @@ export function CommentsSheet({
     }
     setText(trimmed);
     setPostError(result.message ?? "Couldn't post comment");
-  }, [text, sending, authState, videoId, onCommented, onRequireAuth, postComment]);
+  }, [text, sending, authState, videoId, onCommented, onRequireAuth, postComment, turnstileToken]);
 
   return (
     <>
@@ -177,6 +179,9 @@ export function CommentsSheet({
             <div className="fn-sheet-empty" role="alert" style={{ padding: "0 16px 8px" }}>
               {postError}
             </div>
+          )}
+          {authState === "AUTHENTICATED" && (
+            <Turnstile onToken={setTurnstileToken} className="fn-composer-turnstile" />
           )}
           <div className="fn-composer">
             <input

@@ -5,6 +5,7 @@ import { ChevronLeft, MessageSquareQuote } from "lucide-react";
 import { useBack } from "@/hooks/useBack";
 import { useContent } from "@/lib/use-content";
 import "@/features/settings/settings.css";
+import { Turnstile } from "@/lib/ui/Turnstile";
 
 const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 1500;
@@ -14,6 +15,7 @@ export function FeedbackClient() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const goBack = useBack("/settings");
   const { entries: t } = useContent({
     "ui.back_label": "Back",
@@ -45,7 +47,7 @@ export function FeedbackClient() {
       const res = await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: text, turnstileToken: turnstileToken ?? undefined }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -137,6 +139,7 @@ export function FeedbackClient() {
               {error}
             </p>
           )}
+          <Turnstile onToken={setTurnstileToken} />
           <button type="submit" className="st-btn st-btn--primary st-btn--full" disabled={busy} style={{ marginTop: 12 }}>
             {busy ? t["settings.feedback_sending"] : t["settings.feedback_send"]}
           </button>

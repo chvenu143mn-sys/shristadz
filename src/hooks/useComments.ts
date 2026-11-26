@@ -105,7 +105,7 @@ export function useComments(videoId: string) {
   useOnLive(() => throttledReload());
 
   const postComment = useCallback(
-    async (text: string): Promise<CommentPostResult> => {
+    async (text: string, turnstileToken?: string | null): Promise<CommentPostResult> => {
       const trimmed = text.trim();
       if (!trimmed || sending) return { ok: false, reason: "error", message: "Empty comment" };
       setSending(true);
@@ -113,7 +113,11 @@ export function useComments(videoId: string) {
         const res = await fetch(`/api/videos/${encodeURIComponent(videoId)}/comments`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: trimmed, idempotencyKey: crypto.randomUUID() }),
+          body: JSON.stringify({
+            text: trimmed,
+            idempotencyKey: crypto.randomUUID(),
+            turnstileToken: turnstileToken ?? undefined,
+          }),
         });
         if (res.status === 401) {
           return { ok: false, reason: "unauthorized" };

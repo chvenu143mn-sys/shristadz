@@ -203,6 +203,8 @@ export function LoginForm() {
               type="email"
               placeholder={t["auth.email_placeholder"]}
               autoComplete="email"
+              inputMode="email"
+              enterKeyHint="go"
               name="email"
               value={email}
               onChange={(v) => {

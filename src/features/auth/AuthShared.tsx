@@ -33,6 +33,8 @@ export function Field({
   type,
   placeholder,
   autoComplete,
+  inputMode,
+  enterKeyHint,
   name,
   value,
   onChange,
@@ -47,6 +49,8 @@ export function Field({
   type: string;
   placeholder: string;
   autoComplete?: string;
+  inputMode?: "text" | "email" | "tel" | "numeric" | "url";
+  enterKeyHint?: "enter" | "done" | "go" | "next" | "search" | "send";
   name?: string;
   value: string;
   onChange: (v: string) => void;
@@ -59,19 +63,27 @@ export function Field({
   maskSensitive?: boolean;
 }) {
   const errorId = error ? `au-field-error-${placeholder}` : undefined;
+  const helperId = helper && !error ? `au-field-helper-${placeholder}` : undefined;
+  const describedBy = [errorId, helperId].filter(Boolean).join(" ") || undefined;
+  const fieldId = `au-field-${name ?? placeholder}`;
   return (
     <div className="au-field">
+      <label className="sr-only" htmlFor={fieldId}>{placeholder}</label>
       <div className={error ? "au-fieldBox au-fieldBox--error" : "au-fieldBox"}>
         <span className="au-fieldIcon" aria-hidden="true">{icon}</span>
         <input
+          id={fieldId}
           type={type}
           placeholder={placeholder}
-          aria-label={placeholder}
           autoComplete={autoComplete}
+          inputMode={inputMode}
+          enterKeyHint={enterKeyHint}
+          autoCapitalize={type === "email" ? "none" : undefined}
+          autoCorrect={type === "email" ? "off" : undefined}
           name={name}
           value={value}
           aria-invalid={!!error}
-          aria-describedby={errorId}
+          aria-describedby={describedBy}
           spellCheck={false}
           maxLength={maxLength}
           {...(maskSensitive ? MASK_SENSITIVE_FIELDS : {})}
@@ -87,6 +99,7 @@ export function Field({
       )}
       {helper && !error && (
         <p
+          id={helperId}
           className={
             helperTone === "ok"
               ? "au-fieldHelper au-fieldHelper--ok"

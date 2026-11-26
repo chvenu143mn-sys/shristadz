@@ -18,6 +18,10 @@ export const colors = {
   // accent.cta #C93E17 (5.02:1 AA) and pressed states accent.press
   // #B23511 (6.16:1). Legacy #FF6A00 failed AA (2.87:1) — do not revert.
   accent: "#E8491D",            // Icons, selected states, large display text (3.89:1)
+  // AA-safe accent FOREGROUND for small text and icons on dark surfaces
+  // (8.16:1 on #000000). Fills stay on the locked accent ramp; this token is
+  // only for text/foreground where 4.5:1 is required.
+  accentOnDark: "#FF7A52",
   accentCta: "#C93E17",         // Filled primary-button background (5.02:1 AA)
   accentPress: "#B23511",      // Pressed state (6.16:1)
   accentHover: "#E8491D",      // Hover state aligned to vermillion ramp

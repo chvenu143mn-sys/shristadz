@@ -25,6 +25,7 @@
 | `--text-3` | `rgba(255,255,255,0.45)` | Tertiary text (inactive nav) |
 | `--line` | `rgba(255,255,255,0.10)` | Hairline borders, nav top border |
 | `--brand` | `#E8491D` | Icons/selected/large text; filled CTA bg is `#C93E17` |
+| `--color-accent-on-dark` | `#FF7A52` | AA-safe accent FOREGROUND for small text/icons on dark (8.16:1 on black). Fills stay on the locked ramp. |
 | `--like` | `#FE2C55` | Like heart (filled state) |
 | `--verified` | `#D7D9DE` | Verified badge (neutral grey) |
 

@@ -195,6 +195,7 @@ function SearchBar({
       <Search size={18} strokeWidth={1.75} className="sr-searchIcon" aria-hidden />
       <input
         type="search"
+        id="sh-search-q"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Search products, creators, hashtags"

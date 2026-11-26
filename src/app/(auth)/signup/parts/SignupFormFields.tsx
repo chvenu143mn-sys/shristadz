@@ -195,6 +195,8 @@ export function SignupFormFields({
         type="email"
         placeholder={t["auth.email_placeholder"]}
         autoComplete="email"
+        inputMode="email"
+        enterKeyHint="next"
         name="email"
         value={email}
         onChange={(v) => {

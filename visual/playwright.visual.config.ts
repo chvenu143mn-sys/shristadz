@@ -68,7 +68,7 @@ export default defineConfig({
     // flap on a 700ms timer. Forcing the key off here matches CI and the committed baselines and
     // keeps posthog.js out of every capture. Playwright merges this over
     // process.env, which Next.js prefers over .env.local.
-    env: { NEXT_PUBLIC_POSTHOG_KEY: "" },
+    env: { NEXT_PUBLIC_POSTHOG_KEY: "", VISUAL_TEST_MODE: "1" },
     // Never reuse a server someone left on :3110. reuseExistingServer let a
     // stale dev server (started from a different working tree) answer these
     // tests, so the suite silently screenshotted the WRONG app and reported

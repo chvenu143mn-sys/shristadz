@@ -18,6 +18,10 @@ function resolveSiteUrl() {
 const SITE_URL = resolveSiteUrl();
 
 const nextConfig = {
+  // The Next.js dev badge renders at a fixed corner and makes pixel baselines
+  // nondeterministic (it can be expanded/collapsed between runs). Visual runs
+  // set VISUAL_TEST_MODE=1; normal dev keeps the indicator.
+  ...(process.env.VISUAL_TEST_MODE === "1" ? { devIndicators: false } : {}),
   outputFileTracingRoot: __dirname,
   poweredByHeader: false,
   experimental: {

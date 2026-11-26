@@ -46,7 +46,14 @@ export default function ModerationPage() {
   const [flagged, setFlagged] = useState<FlaggedVideo[]>([]);
   const [openReports, setOpenReports] = useState<ReportRow[]>([]);
   const [loading, setLoading] = useState(true);
+  // Keyset paging: index 0 is the unbounded first page and each Next push
+  // stores the cursor of the page it came from. `page` is only a label and an
+  // index into these stacks -- it is no longer sent to the API.
   const [page, setPage] = useState(1);
+  const [videoCursors, setVideoCursors] = useState<Array<string | null>>([null]);
+  const [reportCursors, setReportCursors] = useState<Array<string | null>>([null]);
+  const [videoNext, setVideoNext] = useState<string | null>(null);
+  const [reportNext, setReportNext] = useState<string | null>(null);
   const [totalFlagged, setTotalFlagged] = useState(0);
   const [totalPending, setTotalPending] = useState(0);
   const [totalReview, setTotalReview] = useState(0);
@@ -58,21 +65,32 @@ export default function ModerationPage() {
   const [removeReason, setRemoveReason] = useState("");
 
   const load = useCallback(() => {
-    fetch(`/api/moderation?page=${page}&limit=50`, { cache: "no-store" })
+    const pageIndex = Math.min(page, videoCursors.length) - 1;
+    const params = new URLSearchParams({ limit: "50" });
+    const videoCursor = videoCursors[pageIndex] ?? null;
+    const reportCursor = reportCursors[pageIndex] ?? null;
+    if (videoCursor) params.set("videoCursor", videoCursor);
+    if (reportCursor) params.set("reportCursor", reportCursor);
+
+    fetch(`/api/moderation?${params.toString()}`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data) {
+          // Server order is authoritative: the next cursor comes from the last
+          // row, so re-sorting here would make Next skip or repeat rows.
           setFlagged(data.flagged ?? []);
           setOpenReports(data.openReports ?? []);
           setTotalFlagged(data.totalFlagged ?? 0);
           setTotalPending(data.totalPending ?? 0);
           setTotalReview(data.totalReview ?? (data.totalFlagged ?? 0) + (data.totalPending ?? 0));
           setTotalReports(data.totalReports ?? 0);
+          setVideoNext(data.videoNext ?? null);
+          setReportNext(data.reportNext ?? null);
         }
       })
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
-  }, [page]);
+  }, [page, videoCursors, reportCursors]);
 
   useEffect(() => {
     load();
@@ -213,7 +231,13 @@ export default function ModerationPage() {
           <button
             key={t}
             type="button"
-            onClick={() => { setTab(t); setPage(1); }}
+            onClick={() => {
+              if (t === tab) return;
+              setTab(t);
+              setPage(1);
+              setVideoCursors([null]);
+              setReportCursors([null]);
+            }}
             className={cn(
               "rounded-full border px-4 py-1.5 text-label font-medium transition-colors duration-state ease-calm",
               tab === t ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
@@ -240,8 +264,18 @@ export default function ModerationPage() {
             <Button
               variant="secondary"
               size="sm"
-              disabled={tab === "Videos" ? flagged.length < 50 : openReports.length < 50}
-              onClick={() => setPage((p) => p + 1)}
+              disabled={tab === "Videos" ? !videoNext : !reportNext}
+              onClick={() => {
+                const cursor = tab === "Videos" ? videoNext : reportNext;
+                if (!cursor) return;
+                const setCursors = tab === "Videos" ? setVideoCursors : setReportCursors;
+                setCursors((prev) => {
+                  const next = prev.slice(0, page);
+                  next[page] = cursor;
+                  return next;
+                });
+                setPage((p) => p + 1);
+              }}
             >
               Next
             </Button>

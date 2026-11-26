@@ -90,7 +90,7 @@ type DetailResponse = {
   playback: { hlsUrl: string | null; ready: boolean; reason: string | null };
   reports: ReportItem[];
   audit: AuditItem[];
-  queue: { ids: string[]; index: number } | null;
+  queue: { prevId: string | null; nextId: string | null } | null;
 };
 
 type Action = "PUBLISHED" | "REJECTED" | "REMOVED";
@@ -239,8 +239,11 @@ export default function VideoDetailPage() {
   }, [load]);
 
   const queue = data?.queue ?? null;
-  const prevId = queue && queue.index > 0 ? queue.ids[queue.index - 1] : null;
-  const nextId = queue && queue.index >= 0 ? queue.ids[queue.index + 1] ?? null : null;
+  // The API resolves the neighbours with the same keyset predicate the queue
+  // pages with, so J/K keep working past any page boundary and an off-queue
+  // video disables both directions instead of jumping to the first queued row.
+  const prevId = queue?.prevId ?? null;
+  const nextId = queue?.nextId ?? null;
 
   const transition = useCallback(
     async (action: Action, note?: string) => {

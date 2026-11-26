@@ -5,11 +5,19 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
 import { isInSet, VIDEO_STATUSES, videoTransitionOk } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
-import { isPriorityCreator, sortByPriority } from "@/lib/priority";
+import { isPriorityCreator } from "@/lib/priority";
 import { moderationPermissionDenied, moderationReason } from "@/lib/permissions";
 import { bunnyPlaybackReady } from "@/lib/bunny-readiness";
 import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
 import { mapLimit } from "@/lib/concurrency";
+import {
+  encodeReportCursor,
+  encodeVideoCursor,
+  parseReportCursor,
+  parseVideoCursor,
+  reportAfterFilter,
+  videoAfterFilter,
+} from "@/lib/review-cursor";
 
 export async function GET(request: Request) {
   try {
@@ -18,37 +26,61 @@ export async function GET(request: Request) {
     const admin = createAdminClient();
 
     const { searchParams } = new URL(request.url);
-    const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") ?? "50", 10) || 50));
-    const from = (page - 1) * limit;
-    const to = from + limit - 1;
+
+    const parsedVideoCursor = parseVideoCursor(searchParams.get("videoCursor"));
+    if (!parsedVideoCursor.ok) return adminError(request, "Invalid videoCursor", 400);
+    const parsedReportCursor = parseReportCursor(searchParams.get("reportCursor"));
+    if (!parsedReportCursor.ok) return adminError(request, "Invalid reportCursor", 400);
+    const videoCursor = parsedVideoCursor.value;
+    const reportCursor = parsedReportCursor.value;
 
     // ONE review queue: an upload awaiting first review and a flagged upload are
     // the same job for an operator. Splitting them was why PENDING backlogs went
     // unseen on /moderation.
-    const [{ data: reviewVideos }, { data: reports }] = await Promise.all([
-      admin
-        .from("Video")
-        .select(`
-          id, title, description, thumbnailUrl, videoUrl, status, viewCount, createdAt,
-          "riskScore", "moderationDecision", "moderationReasons", "moderatedAt",
-          creator:User!Video_creatorId_fkey(id, name, username, image, plan, "planStatus")
-        `)
-        .in("status", ["PENDING", "FLAGGED"])
-        .order("riskScore", { ascending: false })
-        .order("createdAt", { ascending: true })
-        .range(from, to),
-      admin
-        .from("Report")
-        .select(`
-          id, reason, description, status, createdAt,
-          reporter:User!Report_reporterId_fkey(id, name, username, image),
-          video:Video(id, title, description, thumbnailUrl, creator:User!Video_creatorId_fkey(plan, "planStatus"))
-        `)
-        .eq("status", "OPEN")
-        .order("createdAt", { ascending: false })
-        .range(from, to),
-    ]);
+    //
+    // Keyset paging, not offset: judging a row removes it from the set, so
+    // `page=2` would skip a video. `limit + 1` is fetched to learn whether a
+    // next page exists without a count of the filtered window.
+    let videoQuery = admin
+      .from("Video")
+      .select(`
+        id, title, description, thumbnailUrl, videoUrl, status, viewCount, createdAt,
+        "riskScore", "moderationDecision", "moderationReasons", "moderatedAt",
+        creator:User!Video_creatorId_fkey(id, name, username, image, plan, "planStatus")
+      `)
+      .in("status", ["PENDING", "FLAGGED"]);
+    if (videoCursor) videoQuery = videoQuery.or(videoAfterFilter(videoCursor));
+
+    let reportQuery = admin
+      .from("Report")
+      .select(`
+        id, reason, description, status, createdAt,
+        reporter:User!Report_reporterId_fkey(id, name, username, image),
+        video:Video(id, title, description, thumbnailUrl, creator:User!Video_creatorId_fkey(plan, "planStatus"))
+      `)
+      .eq("status", "OPEN");
+    if (reportCursor) reportQuery = reportQuery.or(reportAfterFilter(reportCursor));
+
+    const [{ data: videoRows, error: videoError }, { data: reportRows, error: reportError }] =
+      await Promise.all([
+        videoQuery
+          .order("riskScore", { ascending: false })
+          .order("createdAt", { ascending: true })
+          .order("id", { ascending: true })
+          .limit(limit + 1),
+        reportQuery
+          .order("createdAt", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(limit + 1),
+      ]);
+    if (videoError) throw videoError;
+    if (reportError) throw reportError;
+
+    const reviewVideos = (videoRows ?? []).slice(0, limit);
+    const reports = (reportRows ?? []).slice(0, limit);
+    const videoHasMore = (videoRows?.length ?? 0) > limit;
+    const reportHasMore = (reportRows?.length ?? 0) > limit;
 
     const [{ count: pendingTotal }, { count: flaggedTotal }, { count: reportsTotal }] = await Promise.all([
       admin.from("Video").select("id", { count: "exact", head: true }).eq("status", "PENDING"),
@@ -56,21 +88,14 @@ export async function GET(request: Request) {
       admin.from("Report").select("id", { count: "exact", head: true }).eq("status", "OPEN"),
     ]);
 
-    // Risk leads the queue; creator priority only breaks ties between equally
-    // risky rows, then oldest first so nothing can starve.
-    const reviewSorted = [...(reviewVideos ?? [])].sort((a: any, b: any) => {
-      const riskA = a.riskScore ?? 0;
-      const riskB = b.riskScore ?? 0;
-      if (riskB !== riskA) return riskB - riskA;
-      const creatorA = Array.isArray(a.creator) ? a.creator[0] : a.creator;
-      const creatorB = Array.isArray(b.creator) ? b.creator[0] : b.creator;
-      const priorityA = isPriorityCreator(creatorA?.plan, creatorA?.planStatus);
-      const priorityB = isPriorityCreator(creatorB?.plan, creatorB?.planStatus);
-      if (priorityA !== priorityB) return priorityA ? -1 : 1;
-      return String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? ""));
-    });
-
-    const signedThumbs = await mapLimit(reviewSorted, 6, async (v: any) => {
+    // The database already returned the rows in `(riskScore desc, createdAt
+    // asc, id asc)` order, and the next cursor is derived from the last row of
+    // this slice. Re-sorting here would desync the cursor from the ordering the
+    // next request filters on, so the server order is authoritative. Creator
+    // priority is a badge, not a sort key: it cannot be expressed in a
+    // PostgREST `order()` and would have to become a computed column to break
+    // ties without skipping rows.
+    const signedThumbs = await mapLimit(reviewVideos, 6, async (v: any) => {
       if (!v?.videoUrl) return null;
       try {
         const assets = await getBunnySignedAssetUrls(v.videoUrl);
@@ -80,7 +105,7 @@ export async function GET(request: Request) {
       }
     });
 
-    const flagged = reviewSorted.map((v: any, index: number) => {
+    const flagged = reviewVideos.map((v: any, index: number) => {
       const creator = Array.isArray(v.creator) ? v.creator[0] : v.creator;
       const reasons: string[] = Array.isArray(v.moderationReasons) ? v.moderationReasons : [];
       return {
@@ -104,17 +129,7 @@ export async function GET(request: Request) {
       };
     });
 
-    const reportsSorted = sortByPriority(
-      reports ?? [],
-      (r: any) => {
-        const video = Array.isArray(r.video) ? r.video?.[0] : r.video;
-        const c = video?.creator;
-        return isPriorityCreator(c?.plan, c?.planStatus);
-      },
-      (r: any) => r.createdAt ?? ""
-    );
-
-    const openReports = reportsSorted.map((r: any) => {
+    const openReports = reports.map((r: any) => {
       const reporter = Array.isArray(r.reporter) ? r.reporter[0] : r.reporter;
       const video = Array.isArray(r.video) ? r.video?.[0] : r.video;
       const targetCreator = video?.creator;
@@ -130,6 +145,22 @@ export async function GET(request: Request) {
       };
     });
 
+    const lastVideo = reviewVideos[reviewVideos.length - 1];
+    const videoNext =
+      videoHasMore && lastVideo?.createdAt
+        ? encodeVideoCursor({
+            riskScore: typeof lastVideo.riskScore === "number" ? lastVideo.riskScore : 0,
+            createdAt: lastVideo.createdAt,
+            id: lastVideo.id,
+          })
+        : null;
+
+    const lastReport = reports[reports.length - 1];
+    const reportNext =
+      reportHasMore && lastReport?.createdAt
+        ? encodeReportCursor({ createdAt: lastReport.createdAt, id: lastReport.id })
+        : null;
+
     return NextResponse.json({
       flagged,
       openReports,
@@ -137,7 +168,8 @@ export async function GET(request: Request) {
       totalPending: pendingTotal ?? 0,
       totalReview: (pendingTotal ?? 0) + (flaggedTotal ?? 0),
       totalReports: reportsTotal ?? 0,
-      page,
+      videoNext,
+      reportNext,
       limit,
     });
   } catch (error) {

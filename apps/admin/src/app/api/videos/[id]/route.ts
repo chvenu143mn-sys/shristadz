@@ -4,9 +4,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
 import { bunnyPlaybackReady } from "@/lib/bunny-readiness";
 import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
+import { videoAfterFilter, videoBeforeFilter } from "@/lib/review-cursor";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const QUEUE_LIMIT = 500;
 const AUDIT_LIMIT = 50;
 
 function one<T>(value: T | T[] | null | undefined): T | null {
@@ -23,9 +23,10 @@ function one<T>(value: T | T[] | null | undefined): T | null {
  * the detail page can say "encoding still running" before an operator tries to
  * approve and gets a 409.
  *
- * `?queue=review` also returns the bounded risk-ordered review queue and this
- * video's position in it, which powers J/K navigation without shipping
- * thousands of ids to the client on every open.
+ * `?queue=review` also returns the neighbouring queue ids (`prevId`/`nextId`),
+ * which powers J/K navigation. The neighbours are computed with the same
+ * keyset predicate the queue page pages with, so the ordering cannot drift
+ * between the two surfaces and nothing is capped at a fixed number of rows.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -114,17 +115,49 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       }
     }
 
-    let queue: { ids: string[]; index: number } | null = null;
+    let queue: { prevId: string | null; nextId: string | null } | null = null;
     if (new URL(request.url).searchParams.get("queue") === "review") {
-      const { data: queueRows } = await admin
-        .from("Video")
-        .select("id")
-        .in("status", ["PENDING", "FLAGGED"])
-        .order("riskScore", { ascending: false })
-        .order("createdAt", { ascending: true })
-        .limit(QUEUE_LIMIT);
-      const ids = (queueRows ?? []).map((row) => (row as { id: string }).id);
-      queue = { ids, index: ids.indexOf(id) };
+      queue = { prevId: null, nextId: null };
+      const status = (video as any).status;
+      const createdAt = (video as any).createdAt as string | null;
+      const inQueue = status === "PENDING" || status === "FLAGGED";
+      // A video outside the queue has no position in it, so both directions
+      // stay disabled. The old payload shipped the first 500 ids and indexed
+      // them, which answered -1 for an off-queue video and made "j" jump to
+      // ids[0].
+      if (inQueue && createdAt) {
+        const cursor = {
+          riskScore: typeof (video as any).riskScore === "number" ? (video as any).riskScore : 0,
+          createdAt,
+          id,
+        };
+        const [after, before] = await Promise.all([
+          admin
+            .from("Video")
+            .select("id")
+            .in("status", ["PENDING", "FLAGGED"])
+            .or(videoAfterFilter(cursor))
+            .order("riskScore", { ascending: false })
+            .order("createdAt", { ascending: true })
+            .order("id", { ascending: true })
+            .limit(1),
+          // Mirror ordering: the nearest predecessor is the first row when the
+          // queue order is read backwards.
+          admin
+            .from("Video")
+            .select("id")
+            .in("status", ["PENDING", "FLAGGED"])
+            .or(videoBeforeFilter(cursor))
+            .order("riskScore", { ascending: true })
+            .order("createdAt", { ascending: false })
+            .order("id", { ascending: false })
+            .limit(1),
+        ]);
+        queue = {
+          prevId: ((before.data ?? [])[0] as { id: string } | undefined)?.id ?? null,
+          nextId: ((after.data ?? [])[0] as { id: string } | undefined)?.id ?? null,
+        };
+      }
     }
 
     const rawThumbnail = (video as any).thumbnailUrl as string | null;

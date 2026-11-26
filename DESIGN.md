@@ -113,6 +113,14 @@ Vertical full-bleed video, snap-scroll. Per card:
 - ❌ Serif typography anywhere
 - ❌ Spinner/disc/gimmick animations
 
+## PWA vs browser presentation
+
+Same routes, same data, same features in both modes — presentation only differs:
+
+- **Installed PWA (`display-mode: standalone`)** → native-app presentation: full-bleed immersive surfaces, no install CTAs, no site-like header/nav scaffolds that feel like a website, no breadcrumbs, app-styled sheets, haptics, standalone-aware splash/launch.
+- **Browser mode** → web presentation: normal nav/header as appropriate, install CTAs where earned, browser back and URL context assumed.
+- Detect with `@media (display-mode: standalone)` and/or `matchMedia("(display-mode: standalone)")`. Never build two separate apps or gate data/features on launch mode.
+
 ## Other Screens
 
 All non-feed screens (profile, search, upload, auth, onboarding) inherit the same tokens:

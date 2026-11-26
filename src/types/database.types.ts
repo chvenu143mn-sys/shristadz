@@ -1707,6 +1707,9 @@ isOneToOne: false
 "finalize_comment_idempotency":
 { Args: { "p_key": string,"p_response": Json }; Returns: undefined
                             },
+"run_video_retention":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                            },
 "add_comment":
 { Args: { "p_text": string,"p_video_id": string }; Returns: Json
                            },

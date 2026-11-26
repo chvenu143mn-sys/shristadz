@@ -29,7 +29,7 @@ export async function GET(request: Request) {
   }
 
   const admin = createAdminClient();
-  const summary = { media: { processed: 0, done: 0, failed: 0 }, authIdentities: 0, orphans: null as { total?: number; parked?: number; errors?: string[] } | null, errors: [] as string[] };
+  const summary = { media: { processed: 0, done: 0, failed: 0 }, authIdentities: 0, orphans: null as { total?: number; parked?: number; errors?: string[] } | null, retention: null as { deleted?: number } | null, errors: [] as string[] };
 
   // 1. media + storage deletions (bounded batch)
   const media = await processMediaCleanupBatch(25);
@@ -81,6 +81,18 @@ export async function GET(request: Request) {
     if (summary.orphans?.errors?.length) {
       summary.errors.push(`orphans:${summary.orphans.errors.slice(0, 3).join(";")}`);
     }
+  }
+
+  // 4. 12-month retention for soft-deleted videos and their dependents.
+  try {
+    const { data: retention, error: retentionErr } = await admin.rpc("run_video_retention");
+    if (retentionErr) {
+      summary.errors.push(`retention:${retentionErr.message.slice(0, 80)}`);
+    } else {
+      summary.retention = (retention as { deleted?: number } | null) ?? null;
+    }
+  } catch (retentionErr) {
+    summary.errors.push(`retention:${String(retentionErr).slice(0, 80)}`);
   }
 
   return NextResponse.json({ ok: summary.errors.length === 0, summary });

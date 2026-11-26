@@ -310,9 +310,17 @@ All items run against the final working tree. Every one passed.
 
 **The 12 visual skips are not a coverage gap.** `visual/playwright.visual.config.ts` forces `NEXT_PUBLIC_POSTHOG_KEY: ""` so snapshots stay deterministic and match the CI baselines, which also have no key. The dialog therefore never renders in the visual suite by design; `consent-viewport.spec.ts` is what covers its layout, at the exact viewports Goal 1 names.
 
-### Real defect found by the viewport spec (fixed in the same change)
+### Real defects found by the viewport spec (both fixed in the same change)
 
-At 320x360 — the CSS viewport produced by 200% zoom on a 640x720 window — the intro paragraph sat *outside* `.lg-dialogBody`. Because the dialog's height is capped (`max-height: min(560px, 70dvh)`) with only the head and action bar as fixed chrome, the intro consumed the budget the scroll container needed and pushed **"Only necessary" out of the clipped box**: the button was painted outside the dialog's visible area and could not be clicked. Moving the intro inside `.lg-dialogBody` so it scrolls with the body fixed it; the action bar now always has room. A duplicate `.lg-dialogBody` rule was consolidated into the single governed one at the same time. This is exactly the class of bug Goal 1's acceptance criterion exists to catch — it was invisible to every other gate, because it only appears at a short viewport with the dialog open.
+**1. Unreachable action at 320x360.** The intro paragraph sat *outside* `.lg-dialogBody`. Because the dialog's height is capped with only the head and action bar as fixed chrome, the intro consumed the budget the scroll container needed and pushed **"Only necessary" out of the clipped box**: the button was painted outside the dialog's visible area and could not be clicked. Moving the intro inside `.lg-dialogBody` so it scrolls with the body fixed it.
+
+**2. Unreadable body at 320x360 (found while checking fix 1).** With the buttons reachable, measurement showed the scroll container was only **8-14px tall**. The two `lg-dialogFine` footer paragraphs were still fixed chrome, and `max-height: min(560px, 70dvh)` gives just 252px on a 360px-tall viewport while the head plus a wrapping three-button action bar plus fine print consumed ~236px. The buttons worked, but the user could not read a single line of what they were consenting to — indefensible on a legal consent surface, and invisible to the "are the buttons clickable" assertion that had just passed. Two changes fixed it:
+   - the fine print moved inside `.lg-dialogBody`, so only head and actions are fixed chrome (~236px → ~146px);
+   - the height cap gained a floor: `min(560px, max(70dvh, 340px), calc(100dvh - 24px))`. The floor is a no-op at 568px and taller (70dvh is already ≥398px there) and only lifts genuinely short viewports, where 70dvh discards 108px of usable height. The `calc(100dvh - 24px)` term keeps a tiny viewport from being overfilled.
+
+   Measured body height at 320x360: **8px → 98px**. Desktop, tablet and 320x568 measurements are unchanged (166 / 174 / 160px), confirming the floor does not alter normal layouts. The viewport spec now asserts `bodyHeight > 80` at every case, so a thin-body regression fails a test instead of shipping.
+
+This is exactly the class of bug Goal 1's acceptance criterion exists to catch — invisible to every other gate, because it only appears at a short viewport with the dialog open.
 
 ### Emulation note: 200% zoom
 

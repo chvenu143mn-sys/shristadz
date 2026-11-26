@@ -27,6 +27,7 @@ type Reading = {
   buttons: Array<{ label: string; top: number; bottom: number; left: number; right: number; w: number; h: number }>;
   unreachable: string[];
   bodyScrolls: boolean;
+  bodyHeight: number;
 };
 
 async function measure(page: Page): Promise<Reading> {
@@ -78,8 +79,13 @@ async function measure(page: Page): Promise<Reading> {
 
     const bodyEl = document.querySelector<HTMLElement>("dialog.lg-consent .lg-dialogBody");
     const bodyScrolls = bodyEl ? getComputedStyle(bodyEl).overflowY === "auto" : false;
+    // Reachable buttons are not enough: on a legal consent surface the user
+    // must be able to READ what they are consenting to. A body shorter than a
+    // couple of text lines means the fixed chrome ate the whole dialog, which
+    // is how 320x360 once shipped with a 14px scroll strip.
+    const bodyHeight = bodyEl ? bodyEl.getBoundingClientRect().height : 0;
 
-    return { docOverflow, dialog, dialogFits, buttons, unreachable, bodyScrolls };
+    return { docOverflow, dialog, dialogFits, buttons, unreachable, bodyScrolls, bodyHeight };
   });
 }
 
@@ -116,6 +122,10 @@ test.describe("consent dialog viewport acceptance", () => {
       expect(r.unreachable, "every action must be reachable without scrolling").toEqual([]);
       expect(r.buttons.length, "dialog must expose its actions").toBeGreaterThan(0);
       expect(r.bodyScrolls, "dialog body is the scroll container, not the actions").toBe(true);
+      expect(
+        r.bodyHeight,
+        "dialog body must leave room to read the consent text, not just the buttons"
+      ).toBeGreaterThan(80);
     });
   }
 
@@ -127,6 +137,7 @@ test.describe("consent dialog viewport acceptance", () => {
     expect(r.docOverflow).toBeLessThanOrEqual(1);
     expect(r.dialogFits).toBe(true);
     expect(r.unreachable).toEqual([]);
+    expect(r.bodyHeight, "landscape must still leave readable body height").toBeGreaterThan(80);
   });
 
   test("no overflow and all actions reachable at 200% zoom", async ({ page }) => {
@@ -141,5 +152,9 @@ test.describe("consent dialog viewport acceptance", () => {
     expect(r.docOverflow, "zoomed document must not overflow").toBeLessThanOrEqual(1);
     expect(r.dialogFits, "zoomed dialog must fit inside the viewport").toBe(true);
     expect(r.unreachable, "zoomed actions must stay reachable").toEqual([]);
+    expect(
+      r.bodyHeight,
+      "zoomed dialog must still leave room to read the consent text"
+    ).toBeGreaterThan(80);
   });
 });

@@ -396,6 +396,19 @@ export function PreferencesDialog() {
             {notice === "C" && t["consent.notice.failed"]}
           </p>
         )}
+
+        <p className="lg-dialogFine">
+          <Link href="/settings/legal/consent" className="lg-consentLink">
+            {t["consent.fine.settings"]}
+          </Link>{" "}
+          {t["consent.fine.separator"]}{" "}
+          <Link href="/legal/privacy-policy" className="lg-consentLink">
+            {t["consent.fine.privacy_policy"]}
+          </Link>
+        </p>
+        <p className="lg-dialogFine" style={{ marginTop: 4 }}>
+          {t["consent.fine.jurisdiction"]}
+        </p>
       </div>
 
       <div className="lg-consentActions lg-dialogActions">
@@ -438,18 +451,6 @@ export function PreferencesDialog() {
           </button>
         </div>
       )}
-      <p className="lg-dialogFine">
-        <Link href="/settings/legal/consent" className="lg-consentLink">
-          {t["consent.fine.settings"]}
-        </Link>{" "}
-        {t["consent.fine.separator"]}{" "}
-        <Link href="/legal/privacy-policy" className="lg-consentLink">
-          {t["consent.fine.privacy_policy"]}
-        </Link>
-      </p>
-      <p className="lg-dialogFine" style={{ marginTop: 4 }}>
-        {t["consent.fine.jurisdiction"]}
-      </p>
     </dialog>
   );
 }

@@ -591,9 +591,21 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
 .lg-dialogFine { margin: 0; text-align: center; font-size: 12px; color: var(--lg-ink-3); }
 
 /* ---- Contract height cap (single governing value, all viewports) ----
-   Only the head and the action bar are fixed chrome; the intro and the body
-   scroll together inside .lg-dialogBody. On a short viewport (200% zoom on a
-   640x720 window = 320x360) the intro alone can consume the whole budget, so
-   keeping it outside the scroll container pushed the action bar out of the
-   clipped box and made "Only necessary" unreachable. */
-.lg-consent.lg-dialog { overflow: hidden; max-height: min(560px, 70dvh); }
+   Only the head and the action bar are fixed chrome; the intro, the body and
+   the fine print all scroll together inside .lg-dialogBody.
+
+   Two bugs shaped this rule. First, the intro used to sit outside the scroll
+   container, so on a short viewport it ate the whole budget and pushed the
+   action bar past the clipped edge -- "Only necessary" became unclickable.
+   Second, the fine print was fixed chrome too, which on 320x360 left the
+   scroll area 8-14px tall: the buttons were reachable but the user could not
+   read a single line of what they were consenting to, which is indefensible
+   on a legal consent surface.
+
+   The 70dvh cap is comfortable on normal viewports but wasteful on a short
+   one -- on 320x360 it discards 108px of the viewport. The max() floor lifts
+   the dialog to 340px when 70dvh would be smaller, which is a no-op at 568px
+   and taller (70dvh >= 398px there) and only kicks in on genuinely short
+   viewports. Chrome is ~236px, so the worst case still leaves ~100px of
+   readable, scrollable body instead of a sliver. */
+.lg-consent.lg-dialog { overflow: hidden; max-height: min(560px, max(70dvh, 340px), calc(100dvh - 24px)); }

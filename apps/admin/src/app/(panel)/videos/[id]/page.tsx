@@ -319,8 +319,10 @@ export default function VideoDetailPage() {
           : prev
       );
       setRescoreNote(
-        body.decisionPreserved
+        body.decisionSource === "existing"
           ? "Score refreshed. The existing decision was left intact."
+          : body.decisionSource === "status"
+          ? "Score refreshed. Recorded the decision this row's status implies."
           : "Score refreshed."
       );
     } catch {

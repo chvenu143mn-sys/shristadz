@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     if (!video) return adminError(request, "Video not found", 404);
 
     const subject = video as RescoreSubject & { riskScore: number };
-    const { assessment, write, decisionPreserved } = await rescoreVideo(subject);
+    const { assessment, write, decisionPreserved, decisionSource } = await rescoreVideo(subject);
 
     await logAdminAction({
       action: "video.risk.rescore",
@@ -54,6 +54,7 @@ export async function POST(request: NextRequest) {
         status: write.status ?? subject.status,
         labels: assessment.labels,
         decisionPreserved,
+        decisionSource,
       },
       request,
       adminId: auth.user.id,
@@ -68,6 +69,7 @@ export async function POST(request: NextRequest) {
       moderatedAt: write.moderatedAt ?? null,
       status: write.status ?? subject.status,
       decisionPreserved,
+      decisionSource,
     });
   } catch (error) {
     console.error("Admin video rescore error:", error);

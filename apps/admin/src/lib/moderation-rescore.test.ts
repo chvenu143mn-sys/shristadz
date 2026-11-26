@@ -56,43 +56,75 @@ function assessment(overrides: Partial<RiskAssessment> = {}): RiskAssessment {
 
 describe("rescoreWrite", () => {
   it("always refreshes the score, labels and reasons", () => {
-    const write = rescoreWrite(subject({ moderationDecision: "MANUAL_APPROVED" }), assessment(), NOW);
+    const { write } = rescoreWrite(subject({ moderationDecision: "MANUAL_APPROVED" }), assessment(), NOW);
     expect(write.riskScore).toBe(35);
     expect(write.moderationLabels).toEqual(["contact_info"]);
     expect(write.moderationReasons).toEqual(["Caption contains a link"]);
   });
 
   it("never overwrites a human verdict", () => {
-    const write = rescoreWrite(subject({ moderationDecision: "MANUAL_APPROVED" }), assessment(), NOW);
+    const { write, decisionSource } = rescoreWrite(
+      subject({ moderationDecision: "MANUAL_APPROVED" }),
+      assessment(),
+      NOW
+    );
     expect(write).not.toHaveProperty("moderationDecision");
     expect(write).not.toHaveProperty("moderatedAt");
+    expect(decisionSource).toBe("existing");
   });
 
   it("records the decision and its timestamp on a row nobody has judged", () => {
-    const write = rescoreWrite(subject(), assessment({ score: 55, decision: "AUTO_HELD" }), NOW);
+    const { write, decisionSource } = rescoreWrite(subject(), assessment({ score: 55, decision: "AUTO_HELD" }), NOW);
     expect(write.moderationDecision).toBe("AUTO_HELD");
     expect(write.moderatedAt).toBe(NOW.toISOString());
+    expect(decisionSource).toBe("automatic");
   });
 
   it("flags an unassessed pending duplicate, as the publish hook would", () => {
-    const write = rescoreWrite(subject(), assessment({ score: 70, decision: "AUTO_DUPLICATE" }), NOW);
+    const { write } = rescoreWrite(subject(), assessment({ score: 70, decision: "AUTO_DUPLICATE" }), NOW);
     expect(write.moderationDecision).toBe("AUTO_DUPLICATE");
     expect(write.status).toBe("FLAGGED");
   });
 
-  it("does not move a published video, even when it scores as a duplicate", () => {
-    const write = rescoreWrite(
+  // The live table is exactly this shape: rows that reached a terminal status
+  // before the decision column existed. Recording the scorer's verdict on them
+  // (AUTO_PASS on a video a human removed) would claim nobody ever judged it.
+  it("backfills MANUAL_APPROVED on an unnamed published row instead of AUTO_*", () => {
+    const { write, decisionSource } = rescoreWrite(
       subject({ status: "PUBLISHED" }),
       assessment({ score: 70, decision: "AUTO_DUPLICATE" }),
       NOW
     );
-    expect(write.moderationDecision).toBe("AUTO_DUPLICATE");
-    // A re-score is not a takedown: the row stays live for a human to judge.
+    expect(write.moderationDecision).toBe("MANUAL_APPROVED");
+    expect(decisionSource).toBe("status");
+    // A re-score is not a takedown: the row stays live.
     expect(write).not.toHaveProperty("status");
   });
 
-  it("does not re-open a flagged row when the score comes back clean", () => {
-    const write = rescoreWrite(subject({ status: "FLAGGED" }), assessment({ score: 0, labels: [], reasons: [] }), NOW);
+  it("backfills MANUAL_REMOVED on an unnamed removed row", () => {
+    const { write, decisionSource } = rescoreWrite(subject({ status: "REMOVED" }), assessment(), NOW);
+    expect(write.moderationDecision).toBe("MANUAL_REMOVED");
+    expect(decisionSource).toBe("status");
+    expect(write).not.toHaveProperty("status");
+    // The judgement predates the column; claiming it happened now would be false.
+    expect(write).not.toHaveProperty("moderatedAt");
+  });
+
+  it("backfills MANUAL_REJECTED on an unnamed rejected row", () => {
+    const { write } = rescoreWrite(subject({ status: "REJECTED" }), assessment(), NOW);
+    expect(write.moderationDecision).toBe("MANUAL_REJECTED");
+    expect(write).not.toHaveProperty("status");
+  });
+
+  it("does not pair FLAGGED with AUTO_PASS when the duplicate signal is gone", () => {
+    const { write } = rescoreWrite(subject({ status: "FLAGGED" }), assessment({ score: 0, labels: [], reasons: [] }), NOW);
+    expect(write).not.toHaveProperty("status");
+    expect(write).not.toHaveProperty("moderationDecision");
+  });
+
+  it("restates AUTO_DUPLICATE on a flagged row that still matches", () => {
+    const { write } = rescoreWrite(subject({ status: "FLAGGED" }), assessment({ score: 70, decision: "AUTO_DUPLICATE" }), NOW);
+    expect(write.moderationDecision).toBe("AUTO_DUPLICATE");
     expect(write).not.toHaveProperty("status");
   });
 });
@@ -131,6 +163,7 @@ describe("rescoreVideo", () => {
       moderationDecision: "AUTO_HELD",
       moderatedAt: NOW.toISOString(),
     });
+    expect(result.decisionSource).toBe("automatic");
     expect(result.decisionPreserved).toBe(false);
   });
 
@@ -143,6 +176,20 @@ describe("rescoreVideo", () => {
     expect(h.state.update).not.toHaveProperty("moderationDecision");
     expect(h.state.update).not.toHaveProperty("moderatedAt");
     expect(h.state.update.riskScore).toBe(result.assessment.score);
+    expect(result.decisionSource).toBe("existing");
     expect(result.decisionPreserved).toBe(true);
+  });
+
+  it("persists the verdict a removed row's status implies, without moving it", async () => {
+    h.state.results["User"] = [{ data: { createdAt: "2025-01-01T00:00:00.000Z" } }];
+    h.state.results["Video"] = [{ data: [] }, { data: [] }, { data: [] }];
+
+    const result = await rescoreVideo(subject({ status: "REMOVED" }), NOW);
+
+    expect(h.state.update.moderationDecision).toBe("MANUAL_REMOVED");
+    expect(h.state.update).not.toHaveProperty("status");
+    expect(h.state.update).not.toHaveProperty("moderatedAt");
+    expect(result.decisionSource).toBe("status");
+    expect(result.decisionPreserved).toBe(false);
   });
 });

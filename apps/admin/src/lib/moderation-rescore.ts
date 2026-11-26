@@ -50,6 +50,30 @@ export type RescoreResult = {
   write: RescoreWrite;
   /** True when a human verdict was present and left untouched. */
   decisionPreserved: boolean;
+  /**
+   * Where the decision on the row came from after the re-score:
+   *  - `existing`  a verdict was already recorded and was left alone;
+   *  - `status`    the row's terminal status implies a judgement that predates
+   *                the decision column, so that verdict was recorded;
+   *  - `automatic` nobody has judged the row, so the scorer's verdict was used.
+   */
+  decisionSource: "existing" | "status" | "automatic";
+};
+
+/**
+ * Statuses that are themselves a human judgement.
+ *
+ * A row can reach a terminal status without a recorded `moderationDecision`:
+ * the four live videos removed before the decision column existed are exactly
+ * that. Stamping the scorer's verdict on such a row (`AUTO_PASS` on a video a
+ * human removed) would tell the audit trail that nobody ever looked at it, which
+ * is the lie this module exists to avoid. The status is the record, so re-derive
+ * the verdict it implies rather than inventing a conflicting one.
+ */
+const TERMINAL_STATUS_DECISIONS: Record<string, string> = {
+  PUBLISHED: "MANUAL_APPROVED",
+  REJECTED: "MANUAL_REJECTED",
+  REMOVED: "MANUAL_REMOVED",
 };
 
 /**
@@ -61,14 +85,35 @@ export type RescoreResult = {
  * approved. A re-score on an already-judged row refreshes the score and the
  * reasons only.
  */
-export function rescoreWrite(subject: RescoreSubject, assessment: RiskAssessment, now: Date): RescoreWrite {
+export function rescoreWrite(
+  subject: RescoreSubject,
+  assessment: RiskAssessment,
+  now: Date
+): { write: RescoreWrite; decisionSource: RescoreResult["decisionSource"] } {
   const write: RescoreWrite = {
     riskScore: assessment.score,
     moderationLabels: assessment.labels,
     moderationReasons: assessment.reasons,
   };
 
-  if (subject.moderationDecision) return write;
+  if (subject.moderationDecision) return { write, decisionSource: "existing" };
+
+  // A terminal status with nothing recorded is a judgement made before the
+  // decision column existed. Record the verdict the status implies, and do NOT
+  // set `moderatedAt`: the moment of that judgement is unknown, and claiming it
+  // happened now would be a second, quieter falsehood.
+  const impliedDecision = TERMINAL_STATUS_DECISIONS[subject.status];
+  if (impliedDecision) {
+    write.moderationDecision = impliedDecision;
+    return { write, decisionSource: "status" };
+  }
+
+  // FLAGGED was set by the scorer because it saw a duplicate. Restate that only
+  // while the scorer still sees one; otherwise the row keeps its status and no
+  // decision, rather than pairing FLAGGED with an AUTO_PASS that contradicts it.
+  if (subject.status === "FLAGGED" && assessment.decision !== "AUTO_DUPLICATE") {
+    return { write, decisionSource: "automatic" };
+  }
 
   write.moderationDecision = assessment.decision;
   write.moderatedAt = now.toISOString();
@@ -81,7 +126,7 @@ export function rescoreWrite(subject: RescoreSubject, assessment: RiskAssessment
     write.status = "FLAGGED";
   }
 
-  return write;
+  return { write, decisionSource: "automatic" };
 }
 
 /**
@@ -133,9 +178,9 @@ export async function rescoreVideo(subject: RescoreSubject, now: Date = new Date
     now,
   });
 
-  const write = rescoreWrite(subject, assessment, now);
+  const { write, decisionSource } = rescoreWrite(subject, assessment, now);
   const { error } = await admin.from("Video").update(write).eq("id", subject.id);
   if (error) throw error;
 
-  return { assessment, write, decisionPreserved: !write.moderationDecision };
+  return { assessment, write, decisionPreserved: decisionSource === "existing", decisionSource };
 }

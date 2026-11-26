@@ -74,6 +74,7 @@ beforeEach(() => {
       moderatedAt: "2026-11-26T10:00:00.000Z",
     },
     decisionPreserved: false,
+    decisionSource: "automatic",
   };
   h.state.calls = [];
   h.state.audits = [];
@@ -113,6 +114,7 @@ describe("POST /api/moderation/rescore", () => {
       moderationDecision: "AUTO_PASS",
       status: "PENDING",
       decisionPreserved: false,
+      decisionSource: "automatic",
     });
   });
 
@@ -122,6 +124,7 @@ describe("POST /api/moderation/rescore", () => {
       ...h.state.rescore,
       write: { riskScore: 35, moderationLabels: ["contact_info"], moderationReasons: ["Caption contains a link"] },
       decisionPreserved: true,
+      decisionSource: "existing",
     };
 
     await post({ id: ID });
@@ -133,7 +136,7 @@ describe("POST /api/moderation/rescore", () => {
       resourceId: ID,
       adminId: "admin-1",
       before: { riskScore: 0, moderationDecision: "MANUAL_APPROVED", status: "PENDING" },
-      after: { riskScore: 35, moderationDecision: "MANUAL_APPROVED", decisionPreserved: true },
+      after: { riskScore: 35, moderationDecision: "MANUAL_APPROVED", decisionPreserved: true, decisionSource: "existing" },
     });
   });
 
@@ -143,11 +146,29 @@ describe("POST /api/moderation/rescore", () => {
       ...h.state.rescore,
       write: { riskScore: 0, moderationLabels: [], moderationReasons: [] },
       decisionPreserved: true,
+      decisionSource: "existing",
     };
 
     const body = await (await post({ id: ID })).json();
     expect(body.moderationDecision).toBe("MANUAL_REJECTED");
     expect(body.status).toBe("REJECTED");
     expect(body.decisionPreserved).toBe(true);
+    expect(body.decisionSource).toBe("existing");
+  });
+
+  it("surfaces a backfilled verdict on a row that predates the decision column", async () => {
+    // The live shape: REMOVED, no recorded decision.
+    h.state.video = videoRow({ status: "REMOVED", moderationDecision: null });
+    h.state.rescore = {
+      assessment: { score: 0, labels: [], reasons: [], decision: "AUTO_PASS" },
+      write: { riskScore: 0, moderationLabels: [], moderationReasons: [], moderationDecision: "MANUAL_REMOVED" },
+      decisionPreserved: false,
+      decisionSource: "status",
+    };
+
+    const body = await (await post({ id: ID })).json();
+    expect(body.moderationDecision).toBe("MANUAL_REMOVED");
+    expect(body.status).toBe("REMOVED");
+    expect(body.decisionSource).toBe("status");
   });
 });

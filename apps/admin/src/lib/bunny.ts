@@ -84,6 +84,13 @@ export async function getStreamVideo(guid: string) {
       signal: AbortSignal.timeout(15_000),
     }), { maxRetries: 2, initialDelayMs: 500 });
     
+    // A video Bunny has deleted or purged is an answer, not an outage. Throwing
+    // here counted one dead guid per queue page towards the bunny_stream
+    // circuit breaker, which opens after three failures for the whole instance
+    // and blanks every thumbnail for a minute. Returning null also keeps it out
+    // of the retry loop (those are network-level codes only, but a non-ok body
+    // has no other success path).
+    if (result.status === 404 || result.status === 410) return null;
     if (!result.ok) throw new Error(`Bunny get video failed: ${result.status}`);
     return result.json();
   });

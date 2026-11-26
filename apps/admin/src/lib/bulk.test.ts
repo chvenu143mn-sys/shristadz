@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cleanBulkIds, parseBulkRequest } from "./bulk";
+import { cleanBulkIds, parseBulkRequest, MAX_BULK_IDS } from "./bulk";
 import { DEAL_STATUSES, VIDEO_STATUSES } from "./validate";
 
 const COMMENT_ACTIONS = new Set(["DELETE", "RESTORE"]);
@@ -91,5 +91,22 @@ describe("parseBulkRequest", () => {
       "Valid action is required (delete or restore)"
     );
     expect(parsed).toEqual({ ok: true, ids: ["a"], value: "DELETE" });
+  });
+
+  it("accepts a selection right up to the cap", async () => {
+    const ids = Array.from({ length: MAX_BULK_IDS }, (_, i) => `id-${i}`);
+    const parsed = parseBulkRequest({ ids, status: "PUBLISHED" }, "status", VIDEO_STATUSES, "nope");
+    expect(parsed.ok).toBe(true);
+  });
+
+  it("rejects one id past the cap instead of letting the URL blow out", async () => {
+    const ids = Array.from({ length: MAX_BULK_IDS + 1 }, (_, i) => `id-${i}`);
+    const res = parseBulkRequest({ ids, status: "PUBLISHED" }, "status", VIDEO_STATUSES, "nope");
+    expect(res.ok).toBe(false);
+    if (res.ok) throw new Error("expected failure");
+    expect(res.error.status).toBe(400);
+    expect(await res.error.json()).toEqual({
+      error: `Select at most ${MAX_BULK_IDS} items at a time`,
+    });
   });
 });

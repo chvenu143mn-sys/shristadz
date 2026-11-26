@@ -12,6 +12,14 @@ import { NextResponse } from "next/server";
  */
 const FILTER_METACHARACTERS = /[,"()\\]/g;
 
+/**
+ * Ceiling on one bulk request. The panel's checkboxes are page-scoped (≤50), so
+ * this is only reachable from a script, but the ids travel in a PostgREST
+ * `in.(...)` URL: without a bound an oversized selection fails as an opaque
+ * gateway 414 instead of telling the caller what is wrong.
+ */
+export const MAX_BULK_IDS = 200;
+
 /** Trimmed, metacharacter-free, non-empty ids. Order-preserving. */
 export function cleanBulkIds(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
@@ -42,6 +50,15 @@ export function parseBulkRequest(
   const rawIds = body.ids;
   if (!Array.isArray(rawIds) || rawIds.length === 0) {
     return { ok: false, error: NextResponse.json({ error: "ids array is required" }, { status: 400 }) };
+  }
+  if (rawIds.length > MAX_BULK_IDS) {
+    return {
+      ok: false,
+      error: NextResponse.json(
+        { error: `Select at most ${MAX_BULK_IDS} items at a time` },
+        { status: 400 }
+      ),
+    };
   }
 
   const raw = body[field];

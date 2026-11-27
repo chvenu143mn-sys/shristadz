@@ -336,7 +336,7 @@
    sheet CTA — e.g. the auth sheet Sign in on 320x568, where a nested feed
    stacking context otherwise paints the dialog on top. The backdrop is the
    native ::backdrop of this element, so it goes with it. */
-body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
+body:has(.fn-sheet[open], .ui-sheet-panel[open]) .lg-consent {
   display: none;
 }
 

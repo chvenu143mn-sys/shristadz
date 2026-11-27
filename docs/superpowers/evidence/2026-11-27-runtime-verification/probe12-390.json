@@ -1,0 +1,232 @@
+{
+  "samples": [
+    {
+      "afterWait": 300,
+      "state": {
+        "dialogs": [
+          {
+            "cls": "ui-sheet-panel",
+            "label": "Sheet",
+            "open": false,
+            "modal": false,
+            "display": "flex",
+            "opacity": "1",
+            "visibility": "visible",
+            "zIndex": "50",
+            "rect": [
+              0,
+              665,
+              390,
+              179
+            ],
+            "text": "Discard this post?Your video, products and caption"
+          }
+        ],
+        "inert": [],
+        "atCard": [
+          "h2.",
+          "div.",
+          "dialog.ui-sheet-panel",
+          "span.up-iconCircle"
+        ],
+        "atMid": [
+          "h2.up-section-label",
+          "section.up-section",
+          "div.up-pagePad",
+          "div.up-shell"
+        ],
+        "active": "body",
+        "t": 1992
+      }
+    },
+    {
+      "afterWait": 1200,
+      "state": {
+        "dialogs": [
+          {
+            "cls": "ui-sheet-panel",
+            "label": "Sheet",
+            "open": false,
+            "modal": false,
+            "display": "flex",
+            "opacity": "1",
+            "visibility": "visible",
+            "zIndex": "50",
+            "rect": [
+              0,
+              665,
+              390,
+              179
+            ],
+            "text": "Discard this post?Your video, products and caption"
+          }
+        ],
+        "inert": [],
+        "atCard": [
+          "h2.",
+          "div.",
+          "dialog.ui-sheet-panel",
+          "span.up-iconCircle"
+        ],
+        "atMid": [
+          "h2.up-section-label",
+          "section.up-section",
+          "div.up-pagePad",
+          "div.up-shell"
+        ],
+        "active": "body",
+        "t": 3215
+      }
+    },
+    {
+      "afterWait": 2000,
+      "state": {
+        "dialogs": [
+          {
+            "cls": "ui-sheet-panel",
+            "label": "Sheet",
+            "open": false,
+            "modal": false,
+            "display": "flex",
+            "opacity": "1",
+            "visibility": "visible",
+            "zIndex": "50",
+            "rect": [
+              0,
+              665,
+              390,
+              179
+            ],
+            "text": "Discard this post?Your video, products and caption"
+          },
+          {
+            "cls": "lg-consent lg-dialog",
+            "label": null,
+            "open": true,
+            "modal": true,
+            "display": "none",
+            "opacity": "1",
+            "visibility": "visible",
+            "zIndex": "30",
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "text": "Your privacy choices×We use cookies and similar to"
+          }
+        ],
+        "inert": [],
+        "atCard": [
+          "html.dark __variable_8eaea4"
+        ],
+        "atMid": [
+          "html.dark __variable_8eaea4"
+        ],
+        "active": "body",
+        "t": 5248
+      }
+    },
+    {
+      "afterWait": 3000,
+      "state": {
+        "dialogs": [
+          {
+            "cls": "ui-sheet-panel",
+            "label": "Sheet",
+            "open": false,
+            "modal": false,
+            "display": "flex",
+            "opacity": "1",
+            "visibility": "visible",
+            "zIndex": "50",
+            "rect": [
+              0,
+              665,
+              390,
+              179
+            ],
+            "text": "Discard this post?Your video, products and caption"
+          },
+          {
+            "cls": "lg-consent lg-dialog",
+            "label": null,
+            "open": true,
+            "modal": true,
+            "display": "none",
+            "opacity": "1",
+            "visibility": "visible",
+            "zIndex": "30",
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "text": "Your privacy choices×We use cookies and similar to"
+          }
+        ],
+        "inert": [],
+        "atCard": [
+          "html.dark __variable_8eaea4"
+        ],
+        "atMid": [
+          "html.dark __variable_8eaea4"
+        ],
+        "active": "body",
+        "t": 8275
+      }
+    },
+    {
+      "afterWait": 4500,
+      "state": {
+        "dialogs": [
+          {
+            "cls": "ui-sheet-panel",
+            "label": "Sheet",
+            "open": false,
+            "modal": false,
+            "display": "flex",
+            "opacity": "1",
+            "visibility": "visible",
+            "zIndex": "50",
+            "rect": [
+              0,
+              665,
+              390,
+              179
+            ],
+            "text": "Discard this post?Your video, products and caption"
+          },
+          {
+            "cls": "lg-consent lg-dialog",
+            "label": null,
+            "open": true,
+            "modal": true,
+            "display": "none",
+            "opacity": "1",
+            "visibility": "visible",
+            "zIndex": "30",
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "text": "Your privacy choices×We use cookies and similar to"
+          }
+        ],
+        "inert": [],
+        "atCard": [
+          "html.dark __variable_8eaea4"
+        ],
+        "atMid": [
+          "html.dark __variable_8eaea4"
+        ],
+        "active": "body",
+        "t": 12800
+      }
+    }
+  ]
+}

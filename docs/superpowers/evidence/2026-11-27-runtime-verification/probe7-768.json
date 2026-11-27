@@ -1,0 +1,77 @@
+{
+  "viewport": {
+    "w": 768,
+    "h": 1024
+  },
+  "productCard": {
+    "rect": {
+      "top": 689,
+      "bottom": 759,
+      "left": 287,
+      "right": 713,
+      "h": 70
+    },
+    "label": "Link productApproved stores only.",
+    "vh": 1024,
+    "inViewport": true,
+    "nearBottomBand": 838,
+    "overlapsClosedDialog": false,
+    "hit": "span.",
+    "hitIsCard": true,
+    "hitIsDialog": false
+  },
+  "sheetsOnLoad": {
+    "dialogs": [
+      {
+        "open": false,
+        "modal": false,
+        "display": "flex",
+        "top": 838,
+        "bottom": 1000,
+        "h": 162,
+        "text": "Discard this post?Your video, products and caption will be r"
+      }
+    ],
+    "productOverlay": false,
+    "path": "/upload"
+  },
+  "typed": {
+    "typed": true,
+    "value": "probe caption for discard check"
+  },
+  "beforeBack": {
+    "dialogs": [
+      {
+        "open": false,
+        "modal": false,
+        "display": "flex",
+        "top": 838,
+        "bottom": 1000,
+        "h": 162,
+        "text": "Discard this post?Your video, products and caption will be r"
+      }
+    ],
+    "productOverlay": false,
+    "path": "/upload"
+  },
+  "backClick": {
+    "clicked": true,
+    "cls": "up-backbtn"
+  },
+  "afterBack": {
+    "dialogs": [
+      {
+        "open": true,
+        "modal": true,
+        "display": "flex",
+        "top": 0,
+        "bottom": 162,
+        "h": 162,
+        "text": "Discard this post?Your video, products and caption will be r"
+      }
+    ],
+    "productOverlay": false,
+    "path": "/upload"
+  },
+  "urlAfterBack": "http://localhost:3000/upload"
+}

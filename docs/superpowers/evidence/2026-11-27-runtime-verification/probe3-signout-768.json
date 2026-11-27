@@ -1,0 +1,28 @@
+{
+  "viewport": {
+    "w": 768,
+    "h": 1024
+  },
+  "onLoad": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "flex",
+      "visibility": "visible",
+      "top": 842,
+      "bottom": 1000,
+      "h": 158,
+      "text": "Sign out? You'll need to sign back in to use Getnayi. Cancel Sign out",
+      "inTopLayer": false
+    },
+    "vh": 1024,
+    "scrollY": 0
+  },
+  "rowBox": {
+    "x": 272.03125,
+    "y": 1011,
+    "width": 455.9375,
+    "height": 56
+  },
+  "hitAtRowCentre": null
+}

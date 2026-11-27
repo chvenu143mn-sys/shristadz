@@ -1,0 +1,146 @@
+{
+  "viewport": {
+    "w": 768,
+    "h": 1024
+  },
+  "route": "/upload",
+  "initial": {
+    "dialogs": [
+      {
+        "cls": "ui-sheet-panel",
+        "open": false,
+        "modal": false,
+        "display": "none",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "cls": "lg-consent lg-dialog",
+        "open": true,
+        "modal": true,
+        "display": "flex",
+        "rect": [
+          272,
+          444,
+          480,
+          560
+        ]
+      }
+    ],
+    "sheet": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "card": {
+      "rect": [
+        732,
+        802
+      ],
+      "cardHit": false,
+      "stack": [
+        "span.lg-necessaryTitle",
+        "li.lg-necessaryItem",
+        "ul.lg-necessary"
+      ]
+    },
+    "vh": 1024
+  },
+  "consentClick": {
+    "ok": true
+  },
+  "afterConsent": {
+    "dialogs": [
+      {
+        "cls": "ui-sheet-panel",
+        "open": false,
+        "modal": false,
+        "display": "none",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "sheet": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "card": {
+      "rect": [
+        732,
+        802
+      ],
+      "cardHit": false,
+      "stack": [
+        "span.",
+        "span.",
+        "button.up-card up-card--dashed "
+      ]
+    },
+    "vh": 1024
+  },
+  "openClick": {
+    "ok": true
+  },
+  "afterOpen": {
+    "dialogs": [
+      {
+        "cls": "ui-sheet-panel",
+        "open": false,
+        "modal": false,
+        "display": "none",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "sheet": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "card": {
+      "rect": [
+        732,
+        802
+      ],
+      "cardHit": false,
+      "stack": [
+        "div.up-photoGrid",
+        "div.up-field",
+        "div.up-sheetBody"
+      ]
+    },
+    "vh": 1024
+  },
+  "url": "http://localhost:3000/upload"
+}

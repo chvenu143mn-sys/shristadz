@@ -1,0 +1,225 @@
+{
+  "chain": [
+    {
+      "tag": "button",
+      "cls": "up-card up-card--dashed up-card--hover",
+      "pointerEvents": "auto",
+      "visibility": "visible",
+      "display": "flex",
+      "contentVisibility": "visible",
+      "position": "static",
+      "transform": "none",
+      "overflow": "hidden",
+      "rect": [
+        32,
+        732,
+        326,
+        70
+      ]
+    },
+    {
+      "tag": "div",
+      "cls": "",
+      "pointerEvents": "auto",
+      "visibility": "visible",
+      "display": "flex",
+      "contentVisibility": "visible",
+      "position": "static",
+      "transform": "none",
+      "overflow": "visible",
+      "rect": [
+        32,
+        732,
+        326,
+        70
+      ]
+    },
+    {
+      "tag": "section",
+      "cls": "up-section",
+      "pointerEvents": "auto",
+      "visibility": "visible",
+      "display": "block",
+      "contentVisibility": "visible",
+      "position": "static",
+      "transform": "none",
+      "overflow": "visible",
+      "rect": [
+        32,
+        664,
+        326,
+        138
+      ]
+    },
+    {
+      "tag": "div",
+      "cls": "",
+      "pointerEvents": "auto",
+      "visibility": "visible",
+      "display": "block",
+      "contentVisibility": "visible",
+      "position": "static",
+      "transform": "none",
+      "overflow": "visible",
+      "rect": [
+        32,
+        664,
+        326,
+        138
+      ]
+    },
+    {
+      "tag": "div",
+      "cls": "up-pagePad",
+      "pointerEvents": "auto",
+      "visibility": "visible",
+      "display": "block",
+      "contentVisibility": "visible",
+      "position": "static",
+      "transform": "none",
+      "overflow": "visible",
+      "rect": [
+        32,
+        108,
+        326,
+        1386
+      ]
+    },
+    {
+      "tag": "div",
+      "cls": "up-shell",
+      "pointerEvents": "auto",
+      "visibility": "visible",
+      "display": "block",
+      "contentVisibility": "visible",
+      "position": "static",
+      "transform": "none",
+      "overflow": "visible",
+      "rect": [
+        16,
+        108,
+        358,
+        1386
+      ]
+    },
+    {
+      "tag": "div",
+      "cls": "up-root",
+      "pointerEvents": "auto",
+      "visibility": "visible",
+      "display": "block",
+      "contentVisibility": "visible",
+      "position": "static",
+      "transform": "none",
+      "overflow": "visible",
+      "rect": [
+        16,
+        0,
+        358,
+        1570
+      ]
+    },
+    {
+      "tag": "div",
+      "cls": "",
+      "pointerEvents": "auto",
+      "visibility": "visible",
+      "display": "block",
+      "contentVisibility": "visible",
+      "position": "static",
+      "transform": "none",
+      "overflow": "visible",
+      "rect": [
+        0,
+        0,
+        390,
+        1618
+      ]
+    },
+    {
+      "tag": "div",
+      "cls": "sh-main",
+      "pointerEvents": "auto",
+      "visibility": "visible",
+      "display": "block",
+      "contentVisibility": "visible",
+      "position": "static",
+      "transform": "none",
+      "overflow": "visible",
+      "rect": [
+        0,
+        0,
+        390,
+        1735
+      ]
+    },
+    {
+      "tag": "div",
+      "cls": "sh-root",
+      "pointerEvents": "auto",
+      "visibility": "visible",
+      "display": "block",
+      "contentVisibility": "visible",
+      "position": "relative",
+      "transform": "none",
+      "overflow": "hidden auto",
+      "rect": [
+        0,
+        0,
+        390,
+        1735
+      ]
+    },
+    {
+      "tag": "body",
+      "cls": "bg-bg text-ink min-h-[100dvh] font-sans ",
+      "pointerEvents": "auto",
+      "visibility": "visible",
+      "display": "block",
+      "contentVisibility": "visible",
+      "position": "static",
+      "transform": "none",
+      "overflow": "hidden",
+      "rect": [
+        0,
+        0,
+        390,
+        1735
+      ]
+    },
+    {
+      "tag": "html",
+      "cls": "dark __variable_8eaea4",
+      "pointerEvents": "auto",
+      "visibility": "visible",
+      "display": "block",
+      "contentVisibility": "visible",
+      "position": "static",
+      "transform": "none",
+      "overflow": "visible",
+      "rect": [
+        0,
+        0,
+        390,
+        1735
+      ]
+    }
+  ],
+  "checkVisibility": true,
+  "atCentre": [
+    "html.dark __variable_8eaea4"
+  ],
+  "atTopLeft": [
+    "html.dark __variable_8eaea4"
+  ],
+  "atBottomRight": [
+    "html.dark __variable_8eaea4"
+  ],
+  "viewport": [
+    390,
+    844
+  ],
+  "scrollY": 0,
+  "docScrollHeight": 1735,
+  "bodyOverflow": "hidden"
+}

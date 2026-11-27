@@ -1,0 +1,30 @@
+{
+  "afterOpen": {
+    "dialog": {
+      "open": true,
+      "modal": true,
+      "top": 0,
+      "bottom": 158,
+      "left": 252,
+      "h": 158,
+      "anchoredTo": "top"
+    },
+    "vh": 1024,
+    "vw": 768,
+    "path": "/settings"
+  },
+  "afterSettled": {
+    "dialog": {
+      "open": true,
+      "modal": true,
+      "top": 0,
+      "bottom": 158,
+      "left": 252,
+      "h": 158,
+      "anchoredTo": "top"
+    },
+    "vh": 1024,
+    "vw": 768,
+    "path": "/settings"
+  }
+}

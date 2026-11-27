@@ -1,0 +1,78 @@
+{
+  "before": {
+    "dialogs": [
+      {
+        "cls": "ui-sheet-panel",
+        "open": false,
+        "modal": false,
+        "display": "flex",
+        "rect": [
+          0,
+          665,
+          390,
+          179
+        ]
+      },
+      {
+        "cls": "lg-consent lg-dialog",
+        "open": true,
+        "modal": true,
+        "display": "none",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "sheetPresent": true,
+    "sheetDisplay": "flex",
+    "atCardCentre": [
+      "html.dark __variable_8eaea4"
+    ],
+    "cardHitIsCard": false,
+    "hasMatch": true
+  },
+  "dropped": [
+    "body:has(.fn-sheet, .ui-sheet-panel) .lg-consent",
+    "body:has(.fn-sheet, .ui-sheet-panel) .lg-consent",
+    "body:has(.fn-sheet, .ui-sheet-panel) .lg-consent"
+  ],
+  "afterDrop": {
+    "dialogs": [
+      {
+        "cls": "ui-sheet-panel",
+        "open": false,
+        "modal": false,
+        "display": "flex",
+        "rect": [
+          0,
+          665,
+          390,
+          179
+        ]
+      },
+      {
+        "cls": "lg-consent lg-dialog",
+        "open": true,
+        "modal": true,
+        "display": "flex",
+        "rect": [
+          12,
+          196,
+          366,
+          560
+        ]
+      }
+    ],
+    "sheetPresent": true,
+    "sheetDisplay": "flex",
+    "atCardCentre": [
+      "dialog.lg-consent lg-dialog",
+      "html.dark __variable_8eaea4"
+    ],
+    "cardHitIsCard": false,
+    "hasMatch": true
+  }
+}

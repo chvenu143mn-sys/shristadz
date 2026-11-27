@@ -1,0 +1,39 @@
+{
+  "cookiesBefore": [
+    "sb-zsxlcjgickerzatlzqnj-auth-token"
+  ],
+  "meBefore": 200,
+  "afterOpen": {
+    "dialog": {
+      "open": true,
+      "modal": true,
+      "top": 0,
+      "bottom": 157,
+      "left": 0,
+      "h": 157,
+      "anchoredTo": "top"
+    },
+    "vh": 844,
+    "vw": 390,
+    "path": "/settings"
+  },
+  "afterCancel": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "top": 687,
+      "bottom": 844,
+      "left": 0,
+      "h": 157,
+      "anchoredTo": "bottom"
+    },
+    "vh": 844,
+    "vw": 390,
+    "path": "/settings"
+  },
+  "meAfterCancel": 200,
+  "cookiesAfterCancel": [
+    "sb-zsxlcjgickerzatlzqnj-auth-token"
+  ],
+  "urlAfterCancel": "http://localhost:3000/settings"
+}

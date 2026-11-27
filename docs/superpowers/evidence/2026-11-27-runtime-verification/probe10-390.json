@@ -1,0 +1,32 @@
+{
+  "before": {
+    "x": 195,
+    "y": 758,
+    "rect": {
+      "top": 723,
+      "bottom": 793
+    },
+    "stack": [
+      "html.dark __variable_8eaea4"
+    ],
+    "cardPointerEvents": "auto",
+    "cardVisibility": "visible",
+    "parentPointerEvents": "auto",
+    "scrollY": 0
+  },
+  "after": {
+    "x": 195,
+    "y": 767,
+    "rect": {
+      "top": 732,
+      "bottom": 802
+    },
+    "stack": [
+      "html.dark __variable_8eaea4"
+    ],
+    "cardPointerEvents": "auto",
+    "cardVisibility": "visible",
+    "parentPointerEvents": "auto",
+    "scrollY": 0
+  }
+}

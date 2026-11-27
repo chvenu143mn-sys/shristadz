@@ -1,0 +1,113 @@
+{
+  "viewport": {
+    "w": 1440,
+    "h": 900
+  },
+  "route": "/settings",
+  "initial": {
+    "dialogs": [
+      {
+        "cls": "ui-sheet-panel",
+        "open": false,
+        "modal": false,
+        "display": "none",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "cls": "lg-consent lg-dialog",
+        "open": true,
+        "modal": true,
+        "display": "flex",
+        "rect": [
+          896,
+          316,
+          520,
+          560
+        ]
+      }
+    ],
+    "sheet": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "card": null,
+    "vh": 900
+  },
+  "consentClick": {
+    "ok": true
+  },
+  "afterConsent": {
+    "dialogs": [
+      {
+        "cls": "ui-sheet-panel",
+        "open": false,
+        "modal": false,
+        "display": "none",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "sheet": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "card": null,
+    "vh": 900
+  },
+  "openClick": {
+    "ok": true
+  },
+  "afterOpen": {
+    "dialogs": [
+      {
+        "cls": "ui-sheet-panel",
+        "open": true,
+        "modal": true,
+        "display": "flex",
+        "rect": [
+          588,
+          718,
+          480,
+          158
+        ]
+      }
+    ],
+    "sheet": {
+      "open": true,
+      "modal": true,
+      "display": "flex",
+      "rect": [
+        588,
+        718,
+        1068,
+        876
+      ]
+    },
+    "card": null,
+    "vh": 900
+  },
+  "url": "http://localhost:3000/settings"
+}

@@ -1,0 +1,109 @@
+{
+  "onLoad": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "flex",
+      "visibility": "visible",
+      "top": 687,
+      "bottom": 844,
+      "h": 157,
+      "text": "Sign out? You'll need to sign back in to use Getnayi. Cancel Sign out",
+      "inTopLayer": false
+    },
+    "vh": 844,
+    "scrollY": 0
+  },
+  "instrument": {
+    "ok": true
+  },
+  "immediate": {
+    "dialog": {
+      "open": true,
+      "modal": true,
+      "display": "flex",
+      "visibility": "visible",
+      "top": 844,
+      "bottom": 1001,
+      "h": 157,
+      "text": "Sign out? You'll need to sign back in to use Getnayi. Cancel Sign out",
+      "inTopLayer": true
+    },
+    "vh": 844,
+    "scrollY": 489
+  },
+  "settled": {
+    "dialog": {
+      "open": true,
+      "modal": true,
+      "display": "flex",
+      "visibility": "visible",
+      "top": 0,
+      "bottom": 157,
+      "h": 157,
+      "text": "Sign out? You'll need to sign back in to use Getnayi. Cancel Sign out",
+      "inTopLayer": true
+    },
+    "vh": 844,
+    "scrollY": 489
+  },
+  "events": {
+    "events": [
+      "doc-click span.st-row-left",
+      "showModal-called open=false connected=true",
+      "showModal-ok open=true"
+    ],
+    "rowFound": true,
+    "rowRect": {
+      "top": 1011,
+      "bottom": 1067,
+      "h": 56
+    }
+  },
+  "afterReload": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "flex",
+      "visibility": "visible",
+      "top": 687,
+      "bottom": 844,
+      "h": 157,
+      "text": "Sign out? You'll need to sign back in to use Getnayi. Cancel Sign out",
+      "inTopLayer": false
+    },
+    "vh": 844,
+    "scrollY": 489
+  },
+  "directShowModal": {
+    "ok": true,
+    "open": true,
+    "modal": true
+  },
+  "afterDirect": {
+    "dialog": {
+      "open": true,
+      "modal": true,
+      "display": "flex",
+      "visibility": "visible",
+      "top": 709,
+      "bottom": 865,
+      "h": 157,
+      "text": "Sign out? You'll need to sign back in to use Getnayi. Cancel Sign out",
+      "inTopLayer": true
+    },
+    "vh": 844,
+    "scrollY": 489
+  },
+  "logs": [
+    "console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+    "console.debug: [vital] {name: TTFB, value: 1211, id: TTFB-0-u8n1u5g, rating: needs-improvement, delta: 1211}",
+    "console.debug: [vital] {name: LCP, value: 1712, id: LCP-1712-3fkjzsg, rating: good, delta: 1712}",
+    "console.debug: [vital] {name: FCP, value: 1332, id: FCP-1332-zexobf7, rating: good, delta: 1332}",
+    "console.log: %c[Vercel Speed Insights]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit",
+    "console.log: %c[Vercel Speed Insights]%c [vitals] color: rgb(120, 120, 120) color: inherit {speed: 4g, metrics: Array(2), scriptVersion: 0.1.3, sdkName: @vercel/speed-insights/next, sdkVersion: 2.0.0} /_vercel/spe",
+    "console.log: [Fast Refresh] rebuilding",
+    "console.log: [Fast Refresh] rebuilding",
+    "console.log: [Fast Refresh] done in 5528ms"
+  ]
+}

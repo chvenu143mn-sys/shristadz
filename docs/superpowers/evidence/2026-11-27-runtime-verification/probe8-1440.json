@@ -1,0 +1,78 @@
+{
+  "viewport": {
+    "w": 1440,
+    "h": 900
+  },
+  "route": "/upload",
+  "before": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "flex",
+      "top": 714,
+      "bottom": 876,
+      "left": 588,
+      "right": 1068,
+      "h": 162
+    },
+    "vh": 900,
+    "vw": 1440,
+    "card": {
+      "top": 638,
+      "bottom": 708,
+      "hitIsCard": true,
+      "hitIsDialog": false,
+      "hit": "span."
+    }
+  },
+  "afterInjectionClosed": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "top": 0,
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "h": 0
+    },
+    "vh": 900,
+    "vw": 1440,
+    "card": {
+      "top": 638,
+      "bottom": 708,
+      "hitIsCard": false,
+      "hitIsDialog": false,
+      "hit": "html.dark __variable_8eaea4"
+    }
+  },
+  "opened": {
+    "clicked": true,
+    "via": "product card"
+  },
+  "openState": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "top": 0,
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "h": 0
+    },
+    "vh": 900,
+    "vw": 1440,
+    "card": {
+      "top": 681,
+      "bottom": 751,
+      "hitIsCard": false,
+      "hitIsDialog": false,
+      "hit": "html.dark __variable_8eaea4"
+    }
+  },
+  "documentScroll": {
+    "y": 0,
+    "docH": 1429
+  }
+}

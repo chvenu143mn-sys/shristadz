@@ -1,0 +1,36 @@
+{
+  "viewport": {
+    "w": 768,
+    "h": 1024
+  },
+  "onLoad": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "flex",
+      "visibility": "visible",
+      "top": 838,
+      "bottom": 1000,
+      "h": 162,
+      "text": "Discard this post? Your video, products and caption will be removed fr",
+      "inTopLayer": false
+    },
+    "vh": 1024,
+    "scrollY": 0
+  },
+  "hit": {
+    "label": "Link productApproved stores only.",
+    "rect": {
+      "top": 469,
+      "bottom": 539,
+      "h": 70
+    },
+    "point": {
+      "x": 500,
+      "y": 504
+    },
+    "hit": "span.",
+    "hitsCard": true,
+    "inTopbar": false
+  }
+}

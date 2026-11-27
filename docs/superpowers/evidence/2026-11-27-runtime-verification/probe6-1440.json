@@ -1,0 +1,239 @@
+{
+  "viewport": {
+    "w": 1440,
+    "h": 900
+  },
+  "closed": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "top": 718,
+      "bottom": 876,
+      "left": 588,
+      "right": 1068,
+      "h": 158,
+      "display": "flex",
+      "visibility": "visible",
+      "pointerEvents": "auto",
+      "zIndex": "50",
+      "anchoredTo": "bottom",
+      "text": "Sign out?You'll need to sign back in to use Getnayi.CancelSign out"
+    },
+    "vh": 900,
+    "vw": 1440,
+    "path": "/settings"
+  },
+  "rowBlock": {
+    "row": {
+      "top": 1011,
+      "bottom": 1067,
+      "h": 56,
+      "center": {
+        "x": 836,
+        "y": 1039
+      }
+    },
+    "hit": null,
+    "hitIsRow": false,
+    "blockedByDialog": false,
+    "dialogOccupiesPoint": false
+  },
+  "meBefore": 200,
+  "cookiesBefore": [
+    "sb-zsxlcjgickerzatlzqnj-auth-token"
+  ],
+  "open1": {
+    "clicked": true,
+    "text": "Sign out"
+  },
+  "afterOpen": {
+    "dialog": {
+      "open": true,
+      "modal": true,
+      "top": 0,
+      "bottom": 158,
+      "left": 588,
+      "right": 1068,
+      "h": 158,
+      "display": "flex",
+      "visibility": "visible",
+      "pointerEvents": "auto",
+      "zIndex": "50",
+      "anchoredTo": "top",
+      "text": "Sign out?You'll need to sign back in to use Getnayi.CancelSign out"
+    },
+    "vh": 900,
+    "vw": 1440,
+    "path": "/settings"
+  },
+  "cancelClick": {
+    "clicked": true,
+    "text": "Cancel"
+  },
+  "afterCancel": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "top": 718,
+      "bottom": 876,
+      "left": 588,
+      "right": 1068,
+      "h": 158,
+      "display": "flex",
+      "visibility": "visible",
+      "pointerEvents": "auto",
+      "zIndex": "50",
+      "anchoredTo": "bottom",
+      "text": "Sign out?You'll need to sign back in to use Getnayi.CancelSign out"
+    },
+    "vh": 900,
+    "vw": 1440,
+    "path": "/settings"
+  },
+  "meAfterCancel": 200,
+  "cookiesAfterCancel": [
+    "sb-zsxlcjgickerzatlzqnj-auth-token"
+  ],
+  "urlAfterCancel": "http://localhost:3000/settings",
+  "open2": {
+    "clicked": true,
+    "text": "Sign out"
+  },
+  "beforeConfirm": {
+    "dialog": {
+      "open": true,
+      "modal": true,
+      "top": 0,
+      "bottom": 158,
+      "left": 588,
+      "right": 1068,
+      "h": 158,
+      "display": "flex",
+      "visibility": "visible",
+      "pointerEvents": "auto",
+      "zIndex": "50",
+      "anchoredTo": "top",
+      "text": "Sign out?You'll need to sign back in to use Getnayi.CancelSign out"
+    },
+    "vh": 900,
+    "vw": 1440,
+    "path": "/settings"
+  },
+  "confirmClick": {
+    "clicked": true,
+    "seen": [
+      "Cancel",
+      "Sign out"
+    ]
+  },
+  "samples": [
+    {
+      "t": 800,
+      "path": "/settings",
+      "url": "http://localhost:3000/settings",
+      "cookies": [
+        "sb-zsxlcjgickerzatlzqnj-auth-token"
+      ],
+      "me": 200
+    },
+    {
+      "t": 1600,
+      "path": "/settings",
+      "url": "http://localhost:3000/settings",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 2400,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 3200,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 4000,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 4800,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 5600,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 6400,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 7200,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 8000,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 8800,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 9600,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 10400,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 11200,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    }
+  ],
+  "finalUrl": "http://localhost:3000/login",
+  "finalPath": "/login",
+  "posts": [
+    {
+      "url": "http://localhost:3000/settings",
+      "status": 303
+    }
+  ]
+}

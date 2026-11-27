@@ -1,0 +1,107 @@
+{
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "route": "/upload",
+  "withFixOnLoadA": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "top": 0,
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "h": 0,
+      "text": "Discard this post?Your video, products a"
+    },
+    "vh": 844,
+    "vw": 390,
+    "card": {
+      "top": 732,
+      "bottom": 802,
+      "hitIsCard": false,
+      "hitIsDialog": false,
+      "hit": "html.dark __variable_8eaea4"
+    }
+  },
+  "withFixOnLoadB": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "top": 0,
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "h": 0,
+      "text": "Discard this post?Your video, products a"
+    },
+    "vh": 844,
+    "vw": 390,
+    "card": {
+      "top": 732,
+      "bottom": 802,
+      "hitIsCard": false,
+      "hitIsDialog": false,
+      "hit": "html.dark __variable_8eaea4"
+    }
+  },
+  "typed": {
+    "attempt": 1,
+    "written": {
+      "found": true,
+      "value": "probe caption for discard check"
+    },
+    "held": "probe caption for discard check"
+  },
+  "beforeBack": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "top": 0,
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "h": 0,
+      "text": "Discard this post?Your video, products a"
+    },
+    "vh": 844,
+    "vw": 390,
+    "card": {
+      "top": 732,
+      "bottom": 802,
+      "hitIsCard": false,
+      "hitIsDialog": false,
+      "hit": "html.dark __variable_8eaea4"
+    }
+  },
+  "backClick": {
+    "clicked": true
+  },
+  "afterBack": {
+    "dialog": {
+      "open": true,
+      "modal": true,
+      "display": "flex",
+      "top": 665,
+      "bottom": 844,
+      "left": 0,
+      "right": 390,
+      "h": 179,
+      "text": "Discard this post?Your video, products a"
+    },
+    "vh": 844,
+    "vw": 390,
+    "card": {
+      "top": 732,
+      "bottom": 802,
+      "hitIsCard": false,
+      "hitIsDialog": true,
+      "hit": "div."
+    }
+  },
+  "urlAfterBack": "http://localhost:3000/upload"
+}

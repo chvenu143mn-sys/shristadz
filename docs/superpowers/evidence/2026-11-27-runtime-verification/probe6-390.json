@@ -1,0 +1,243 @@
+{
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "closed": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "top": 687,
+      "bottom": 844,
+      "left": 0,
+      "right": 390,
+      "h": 157,
+      "display": "flex",
+      "visibility": "visible",
+      "pointerEvents": "auto",
+      "zIndex": "50",
+      "anchoredTo": "bottom",
+      "text": "Sign out?You'll need to sign back in to use Getnayi.CancelSign out"
+    },
+    "vh": 844,
+    "vw": 390,
+    "path": "/settings"
+  },
+  "rowBlock": {
+    "row": {
+      "top": 1011,
+      "bottom": 1067,
+      "h": 56,
+      "center": {
+        "x": 195,
+        "y": 1039
+      }
+    },
+    "hit": null,
+    "hitIsRow": false,
+    "blockedByDialog": false,
+    "dialogOccupiesPoint": false
+  },
+  "meBefore": 200,
+  "cookiesBefore": [
+    "sb-zsxlcjgickerzatlzqnj-auth-token"
+  ],
+  "open1": {
+    "clicked": true,
+    "text": "Sign out"
+  },
+  "afterOpen": {
+    "dialog": {
+      "open": true,
+      "modal": true,
+      "top": 0,
+      "bottom": 157,
+      "left": 0,
+      "right": 390,
+      "h": 157,
+      "display": "flex",
+      "visibility": "visible",
+      "pointerEvents": "auto",
+      "zIndex": "50",
+      "anchoredTo": "top",
+      "text": "Sign out?You'll need to sign back in to use Getnayi.CancelSign out"
+    },
+    "vh": 844,
+    "vw": 390,
+    "path": "/settings"
+  },
+  "cancelClick": {
+    "clicked": true,
+    "text": "Cancel"
+  },
+  "afterCancel": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "top": 687,
+      "bottom": 844,
+      "left": 0,
+      "right": 390,
+      "h": 157,
+      "display": "flex",
+      "visibility": "visible",
+      "pointerEvents": "auto",
+      "zIndex": "50",
+      "anchoredTo": "bottom",
+      "text": "Sign out?You'll need to sign back in to use Getnayi.CancelSign out"
+    },
+    "vh": 844,
+    "vw": 390,
+    "path": "/settings"
+  },
+  "meAfterCancel": "error: TimeoutError: apiRequestContext.get: Timeout 12000ms exceeded.\nCall log:\n\u001b[2m  -",
+  "cookiesAfterCancel": [
+    "sb-zsxlcjgickerzatlzqnj-auth-token"
+  ],
+  "urlAfterCancel": "http://localhost:3000/settings",
+  "open2": {
+    "clicked": true,
+    "text": "Sign out"
+  },
+  "beforeConfirm": {
+    "dialog": {
+      "open": true,
+      "modal": true,
+      "top": 0,
+      "bottom": 157,
+      "left": 0,
+      "right": 390,
+      "h": 157,
+      "display": "flex",
+      "visibility": "visible",
+      "pointerEvents": "auto",
+      "zIndex": "50",
+      "anchoredTo": "top",
+      "text": "Sign out?You'll need to sign back in to use Getnayi.CancelSign out"
+    },
+    "vh": 844,
+    "vw": 390,
+    "path": "/settings"
+  },
+  "confirmClick": {
+    "clicked": true,
+    "seen": [
+      "Cancel",
+      "Sign out"
+    ]
+  },
+  "samples": [
+    {
+      "t": 800,
+      "path": "/settings",
+      "url": "http://localhost:3000/settings",
+      "cookies": [
+        "sb-zsxlcjgickerzatlzqnj-auth-token"
+      ],
+      "me": "error: TimeoutError: apiRequestContext.get: Timeout 12000ms exceeded.\nCall log:\n\u001b[2m  -"
+    },
+    {
+      "t": 1600,
+      "path": "/settings",
+      "url": "http://localhost:3000/settings",
+      "cookies": [],
+      "me": "error: TimeoutError: apiRequestContext.get: Timeout 12000ms exceeded.\nCall log:\n\u001b[2m  -"
+    },
+    {
+      "t": 2400,
+      "path": "/settings",
+      "url": "http://localhost:3000/settings",
+      "cookies": [],
+      "me": "error: TimeoutError: apiRequestContext.get: Timeout 12000ms exceeded.\nCall log:\n\u001b[2m  -"
+    },
+    {
+      "t": 3200,
+      "path": "/settings",
+      "url": "http://localhost:3000/settings",
+      "cookies": [],
+      "me": "error: TimeoutError: apiRequestContext.get: Timeout 12000ms exceeded.\nCall log:\n\u001b[2m  -"
+    },
+    {
+      "t": 4000,
+      "path": "/settings",
+      "url": "http://localhost:3000/settings",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 4800,
+      "path": "/settings",
+      "url": "http://localhost:3000/settings",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 5600,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 6400,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 7200,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 8000,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 8800,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 9600,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 10400,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    },
+    {
+      "t": 11200,
+      "path": "/login",
+      "url": "http://localhost:3000/login",
+      "cookies": [],
+      "me": 200
+    }
+  ],
+  "finalUrl": "http://localhost:3000/login",
+  "finalPath": "/login",
+  "posts": [
+    {
+      "url": "http://localhost:3000/settings",
+      "status": 303
+    },
+    {
+      "url": "http://localhost:3000/__nextjs_original-stack-frames",
+      "status": 200
+    }
+  ]
+}

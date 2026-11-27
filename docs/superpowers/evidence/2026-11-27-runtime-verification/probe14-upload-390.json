@@ -1,0 +1,134 @@
+{
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "route": "/upload",
+  "initial": {
+    "dialogs": [
+      {
+        "cls": "ui-sheet-panel",
+        "open": false,
+        "modal": false,
+        "display": "none",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "sheet": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "card": {
+      "rect": [
+        689,
+        759
+      ],
+      "cardHit": false,
+      "stack": [
+        "span.",
+        "span.",
+        "button.up-card up-card--dashed "
+      ]
+    },
+    "vh": 844
+  },
+  "consentClick": {
+    "ok": true
+  },
+  "afterConsent": {
+    "dialogs": [
+      {
+        "cls": "ui-sheet-panel",
+        "open": false,
+        "modal": false,
+        "display": "none",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "sheet": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "card": {
+      "rect": [
+        732,
+        802
+      ],
+      "cardHit": false,
+      "stack": [
+        "span.",
+        "span.",
+        "button.up-card up-card--dashed "
+      ]
+    },
+    "vh": 844
+  },
+  "openClick": {
+    "ok": true
+  },
+  "afterOpen": {
+    "dialogs": [
+      {
+        "cls": "ui-sheet-panel",
+        "open": false,
+        "modal": false,
+        "display": "none",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "sheet": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "card": {
+      "rect": [
+        732,
+        802
+      ],
+      "cardHit": false,
+      "stack": [
+        "div.up-photoGrid",
+        "div.up-field",
+        "div.up-sheetBody"
+      ]
+    },
+    "vh": 844
+  },
+  "url": "http://localhost:3000/upload"
+}

@@ -1,0 +1,290 @@
+{
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "onLoad": {
+    "overlap": {
+      "button": {
+        "top": 451,
+        "bottom": 501,
+        "left": 32,
+        "h": 50,
+        "vh": 844
+      },
+      "label": "Add cover",
+      "hits": [],
+      "hitTest": {
+        "point": {
+          "x": 195,
+          "y": 476
+        },
+        "hit": "span.",
+        "hitsButton": true
+      }
+    },
+    "sheet": {
+      "productSheet": {
+        "present": false,
+        "label": null
+      },
+      "panel": null,
+      "closedSheet": {
+        "open": false,
+        "modal": false,
+        "display": "flex",
+        "top": 665,
+        "bottom": 844,
+        "h": 179,
+        "z": "50",
+        "pe": "auto"
+      },
+      "active": "body.bg-bg text-ink min-h-[100dvh] font-sans antialiased",
+      "path": "/upload"
+    }
+  },
+  "openResult": {
+    "clicked": true,
+    "label": "Link productApproved stores only."
+  },
+  "afterOpen": {
+    "overlap": {
+      "button": {
+        "top": 451,
+        "bottom": 501,
+        "left": 32,
+        "h": 50,
+        "vh": 844
+      },
+      "label": "Add cover",
+      "hits": [
+        {
+          "cls": "up-sheetOverlay",
+          "overlap": 16137,
+          "z": "50",
+          "position": "fixed"
+        }
+      ],
+      "hitTest": {
+        "point": {
+          "x": 195,
+          "y": 476
+        },
+        "hit": "div.",
+        "hitsButton": true
+      }
+    },
+    "sheet": {
+      "productSheet": {
+        "present": true,
+        "label": "Link product",
+        "top": 0,
+        "h": 844
+      },
+      "panel": {
+        "top": 68,
+        "bottom": 844,
+        "left": 0,
+        "h": 776
+      },
+      "closedSheet": {
+        "open": false,
+        "modal": false,
+        "display": "flex",
+        "top": 665,
+        "bottom": 844,
+        "h": 179,
+        "z": "50",
+        "pe": "auto"
+      },
+      "active": "button.up-backbtn",
+      "path": "/upload"
+    }
+  },
+  "closeResult": {
+    "closed": true
+  },
+  "afterCloseButton": {
+    "overlap": {
+      "button": {
+        "top": 451,
+        "bottom": 501,
+        "left": 32,
+        "h": 50,
+        "vh": 844
+      },
+      "label": "Add cover",
+      "hits": [],
+      "hitTest": {
+        "point": {
+          "x": 195,
+          "y": 476
+        },
+        "hit": "span.",
+        "hitsButton": true
+      }
+    },
+    "sheet": {
+      "productSheet": {
+        "present": false,
+        "label": null
+      },
+      "panel": null,
+      "closedSheet": {
+        "open": false,
+        "modal": false,
+        "display": "flex",
+        "top": 665,
+        "bottom": 844,
+        "h": 179,
+        "z": "50",
+        "pe": "auto"
+      },
+      "active": "body.bg-bg text-ink min-h-[100dvh] font-sans antialiased",
+      "path": "/upload"
+    }
+  },
+  "openResultBackdrop": {
+    "clicked": true,
+    "label": "Link productApproved stores only."
+  },
+  "reopenedForBackdrop": {
+    "productSheet": {
+      "present": true,
+      "label": "Link product",
+      "top": 0,
+      "h": 844
+    },
+    "panel": {
+      "top": 68,
+      "bottom": 844,
+      "left": 0,
+      "h": 776
+    },
+    "closedSheet": {
+      "open": false,
+      "modal": false,
+      "display": "flex",
+      "top": 665,
+      "bottom": 844,
+      "h": 179,
+      "z": "50",
+      "pe": "auto"
+    },
+    "active": "button.up-backbtn",
+    "path": "/upload"
+  },
+  "backdropClick": {
+    "fired": true
+  },
+  "afterBackdropClick": {
+    "overlap": {
+      "button": {
+        "top": 451,
+        "bottom": 501,
+        "left": 32,
+        "h": 50,
+        "vh": 844
+      },
+      "label": "Add cover",
+      "hits": [],
+      "hitTest": {
+        "point": {
+          "x": 195,
+          "y": 476
+        },
+        "hit": "span.",
+        "hitsButton": true
+      }
+    },
+    "sheet": {
+      "productSheet": {
+        "present": false,
+        "label": null
+      },
+      "panel": null,
+      "closedSheet": {
+        "open": false,
+        "modal": false,
+        "display": "flex",
+        "top": 665,
+        "bottom": 844,
+        "h": 179,
+        "z": "50",
+        "pe": "auto"
+      },
+      "active": "body.bg-bg text-ink min-h-[100dvh] font-sans antialiased",
+      "path": "/upload"
+    }
+  },
+  "openResultEscape": {
+    "clicked": true,
+    "label": "Link productApproved stores only."
+  },
+  "reopenedForEscape": {
+    "productSheet": {
+      "present": true,
+      "label": "Link product",
+      "top": 0,
+      "h": 844
+    },
+    "panel": {
+      "top": 68,
+      "bottom": 844,
+      "left": 0,
+      "h": 776
+    },
+    "closedSheet": {
+      "open": false,
+      "modal": false,
+      "display": "flex",
+      "top": 665,
+      "bottom": 844,
+      "h": 179,
+      "z": "50",
+      "pe": "auto"
+    },
+    "active": "button.up-backbtn",
+    "path": "/upload"
+  },
+  "afterEscape": {
+    "overlap": {
+      "button": {
+        "top": 451,
+        "bottom": 501,
+        "left": 32,
+        "h": 50,
+        "vh": 844
+      },
+      "label": "Add cover",
+      "hits": [],
+      "hitTest": {
+        "point": {
+          "x": 195,
+          "y": 476
+        },
+        "hit": "span.",
+        "hitsButton": true
+      }
+    },
+    "sheet": {
+      "productSheet": {
+        "present": false,
+        "label": null
+      },
+      "panel": null,
+      "closedSheet": {
+        "open": false,
+        "modal": false,
+        "display": "flex",
+        "top": 665,
+        "bottom": 844,
+        "h": 179,
+        "z": "50",
+        "pe": "auto"
+      },
+      "active": "body.bg-bg text-ink min-h-[100dvh] font-sans antialiased",
+      "path": "/upload"
+    }
+  }
+}

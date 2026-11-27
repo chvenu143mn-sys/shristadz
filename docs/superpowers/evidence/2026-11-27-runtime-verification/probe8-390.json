@@ -1,0 +1,78 @@
+{
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "route": "/upload",
+  "before": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "flex",
+      "top": 665,
+      "bottom": 844,
+      "left": 0,
+      "right": 390,
+      "h": 179
+    },
+    "vh": 844,
+    "vw": 390,
+    "card": {
+      "top": 689,
+      "bottom": 759,
+      "hitIsCard": false,
+      "hitIsDialog": true,
+      "hit": "h2."
+    }
+  },
+  "afterInjectionClosed": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "top": 0,
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "h": 0
+    },
+    "vh": 844,
+    "vw": 390,
+    "card": {
+      "top": 689,
+      "bottom": 759,
+      "hitIsCard": true,
+      "hitIsDialog": false,
+      "hit": "span."
+    }
+  },
+  "opened": {
+    "clicked": true,
+    "via": "product card"
+  },
+  "openState": {
+    "dialog": {
+      "open": false,
+      "modal": false,
+      "display": "none",
+      "top": 0,
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "h": 0
+    },
+    "vh": 844,
+    "vw": 390,
+    "card": {
+      "top": 689,
+      "bottom": 759,
+      "hitIsCard": false,
+      "hitIsDialog": false,
+      "hit": "div.up-photoGrid"
+    }
+  },
+  "documentScroll": {
+    "y": 0,
+    "docH": 1693
+  }
+}

@@ -9,25 +9,34 @@ export async function GET(request: NextRequest) {
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 
-    const [{ data: pendingDeletions, count: deletionTotal }, { data: recentConsents, count: consentTotal }] =
-      await Promise.all([
-        admin
-          .from("User")
-          .select("id, name, username, email, accountStatus, purgeAt, deletedAt")
-          .eq("accountStatus", "DELETION_PENDING")
-          .order("purgeAt", { ascending: true })
-          .limit(100),
-        admin
-          .from("user_consents")
-          .select("id, user_id, purpose, status, granted_at, withdrawn_at, denied_at, updated_at")
-          .order("updated_at", { ascending: false })
-          .limit(20),
-      ]);
+    const [deletionsResult, consentsResult] = await Promise.all([
+      admin
+        .from("User")
+        .select("id, name, username, email, accountStatus, purgeAt, deletedAt", { count: "exact" })
+        .eq("accountStatus", "DELETION_PENDING")
+        .order("purgeAt", { ascending: true })
+        .limit(100),
+      admin
+        .from("user_consents")
+        .select("id, user_id, purpose, status, granted_at, withdrawn_at, denied_at, updated_at", { count: "exact" })
+        .order("updated_at", { ascending: false })
+        .limit(20),
+    ]);
+
+    // A failed read must never be indistinguishable from an empty queue. The
+    // page renders any non-OK response as an error banner with a retry.
+    if (deletionsResult.error || consentsResult.error) {
+      console.error(
+        "Admin privacy API query error:",
+        deletionsResult.error ?? consentsResult.error
+      );
+      return adminError(request, "Failed to fetch privacy requests", 500);
+    }
 
     return NextResponse.json({
       deletions: {
-        total: deletionTotal ?? 0,
-        pending: (pendingDeletions ?? []).map((u: any) => ({
+        total: deletionsResult.count ?? 0,
+        pending: (deletionsResult.data ?? []).map((u: any) => ({
           id: u.id,
           name: u.name,
           username: u.username,
@@ -37,8 +46,8 @@ export async function GET(request: NextRequest) {
         })),
       },
       consents: {
-        total: consentTotal ?? 0,
-        recent: (recentConsents ?? []).map((c: any) => ({
+        total: consentsResult.count ?? 0,
+        recent: (consentsResult.data ?? []).map((c: any) => ({
           id: c.id,
           userId: c.user_id,
           purpose: c.purpose,

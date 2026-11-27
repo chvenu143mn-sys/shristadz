@@ -4,6 +4,13 @@ import { Wrench } from "lucide-react";
 
 import "@/features/static/static.css";
 import { colors } from "@/design-system";
+import { getMaintenanceMessage } from "@/lib/maintenance-message";
+
+// The middleware rewrites live traffic here while maintenance mode is on. A
+// static page would freeze the operator's message at build time, so this must
+// be rendered per request.
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Under maintenance",
@@ -11,7 +18,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function MaintenancePage() {
+export default async function MaintenancePage() {
+  const message = await getMaintenanceMessage();
+
   return (
     <div className="stc-root" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "100dvh", padding: "64px 24px calc(64px + env(safe-area-inset-bottom))", textAlign: "center" }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
@@ -20,7 +29,7 @@ export default function MaintenancePage() {
         </span>
         <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: colors.ink, letterSpacing: "-0.02em" }}>Getnayi is under maintenance</h1>
         <p style={{ margin: 0, maxWidth: 320, fontSize: 15, lineHeight: 1.6, color: "rgba(255,255,255,.72)" }}>
-          We are making improvements. Please try again in a little while  -  your videos and saves are safe.
+          {message}
         </p>
       </div>
       <div style={{ marginTop: 32, display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 448 }}>

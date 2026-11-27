@@ -2,10 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { requireAdminWithRateLimit } from "@/lib/session";
 
 function admin(): ReturnType<typeof createAdminClient> {
   return createAdminClient();
+}
+
+// The RPC's own authorization errors. Any other failure is unexpected and must
+// not have its message echoed back to the caller.
+function campaignAuthStatus(error: { message?: string } | null): number | null {
+  if (error?.message === "Not authenticated") return 401;
+  if (error?.message === "Admin role required") return 403;
+  return null;
 }
 
 export async function GET(request: NextRequest) {
@@ -43,7 +52,8 @@ export async function POST(request: NextRequest) {
     }
     const ids = Array.isArray(userIds) ? userIds.filter((x): x is string => typeof x === "string") : [];
 
-    const { data, error } = await admin().rpc("create_notification_campaign", {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("create_notification_campaign", {
       p_title: title.trim(),
       p_body: bodyText.trim(),
       p_destination: destination || null,
@@ -55,14 +65,25 @@ export async function POST(request: NextRequest) {
       p_timezone: timezone || "UTC",
       p_expires_at: expiresAt || null,
     });
-    if (error) throw error;
+    if (error) {
+      const denied = campaignAuthStatus(error);
+      if (denied) return adminError(request, error.message, denied);
+      throw error;
+    }
 
-    await logAdminAction({
-      action: "campaign.create",
-      resourceType: "notification_campaigns",
-      after: { id: data, title: title.trim(), audience },
-      request,
-    });
+    try {
+      await logAdminAction({
+        action: "campaign.create",
+        resourceType: "notification_campaigns",
+        after: { id: data, title: title.trim(), audience },
+        request,
+        adminId: auth.user.id,
+      });
+    } catch (auditError) {
+      // The campaign is already created. A failed audit write must be loud but
+      // must not turn a success into a 500 that invites a duplicate retry.
+      console.error("Admin campaigns POST audit error:", auditError);
+    }
 
     return NextResponse.json({ ok: true, id: data });
   } catch (error) {

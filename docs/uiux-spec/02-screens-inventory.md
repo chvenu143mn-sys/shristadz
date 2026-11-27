@@ -84,19 +84,20 @@ Active-route matching uses prefixes + aliases: `/u` → Profile, `/creator/*` �
 `src/lib/ui/Toast.tsx` — `ToastProvider` + `useToast()`. Variants `success | error | info` (Check / AlertCircle / Info, green/red/neutral-gray icons), 13px white text, dark chip `ui-toast`; auto-dismiss 2200ms (3500 on error); swipeable horizontally >72px; triggers haptics. Wrapper `.ui-toast-wrap` is portrait-fixed: bottom-center **above BottomNav on mobile**, and at **`left: 232px` top-right on ≥768** to clear SideNav. `role="status" aria-live="polite"`.
 
 ### 1.5 Sheets (bottom sheet → side panel)
-`src/lib/ui/Sheet.tsx` (= `BottomSheet` re-export) is the single overlay primitive for every modal in the app (Radix Dialog portal). Anatomy: dimmed `.ui-sheet-overlay`, panel `.ui-sheet-panel` with grab-handle `ui-sheet-handle`, bell
+`src/lib/ui/Sheet.tsx` (= `BottomSheet` re-export) is the single overlay primitive for every modal in the app: a native `<dialog>` opened with `showModal()`, so focus trap, Escape and backdrop dismissal come from the browser (there is no Radix portal, no `.ui-sheet-overlay` element and no `onOpenAutoFocus`; the scrim is `dialog.ui-sheet-panel::backdrop`). Panel class `.ui-sheet-panel` with grab-handle `ui-sheet-handle`.
 - `[M]` bottom-mounted card, **drag-to-dismiss** on the handle (past 96px or 0.5 velocity releases, rubber-band on overscroll), padded for safe-area + keyboard inset (`env(safe-area-inset-bottom) + var(--kb-h,0px)`).
 - `[D]`/`[T]` panel anchors away from LeftNav (`left: 232px`), no drag needed, still Esc-closable.
-- Focus: on open the first `[data-autofocus]`/button/input gains focus (`onOpenAutoFocus`), on close focus returns to trigger; body scroll locks; haptic on open/close.
+- Focus: `showModal()` focuses the first focusable control, on close focus returns to the captured trigger (`triggerRef` + `requestAnimationFrame`); body scroll locks natively while the dialog is modal; haptic on open/close.
 
 Specialized overlays reuse this pattern: `CommentsSheet` (feed) and `ShareSheet` (feed), `PreferencesDialog` (§1.6), confirm-sheets throughout settings/upload.
 
 ### 1.6 Consent & Preferences dialog (post-2026-10-06 gate)
 `src/features/legal/PreferencesDialog.tsx` + pure gate logic `src/features/legal/consent-gate.ts`. Replaces the old `ConsentBanner` (see drift §5).
-- Shows once per undecided consent state, 700ms after paint.
-- Content: locked **"Strictly necessary"** reason list (sign-in/security, remembering choices, app running) + switches for **Analytics** and **Session replay** + a **"Policies to accept"** checklist of pending legal docs (blocking vs optional partitioned by `partitionLegalDocs`).
-- Buttons: **Accept all** / **Save choices** — save posts per-doc `POST /api/legal/accept` (source `POPUP`) then the two purposes via consent store; cannot be dismissed (no ×) while blocking docs are pending.
-- Hidden on credential pages (`/login`, `/signup`, `/forgot-password`, `/reset-password`, `/auth/*`, `/onboarding`), its own `/settings/legal/consent`, and while `PolicyUpdateManager` holds a blocking reacceptance.
+- Shows once per undecided consent state, 700ms after paint. **Tracking-only and always dismissible** (×, Escape, backdrop) — no `Policies to accept` list, no accept-wall.
+- Content: locked **"Strictly necessary"** reason list (sign-in/security, remembering choices, app running) + switches for **Analytics** and **Session replay**. Session replay **requires** Analytics: its switch is disabled while Analytics is off and is auto-cleared when Analytics is turned off, so an ineffective grant can never be saved.
+- Buttons: **Accept all** / **Save choices** / **Only necessary**. Each persists the two purposes through the consent store (`source POPUP`); **Only necessary** records explicit denial for undecided purposes and withdrawal for granted ones. Legal policy acceptance is NOT here — it lives at signup (`recordSignupAcceptances`), checkout, `PolicyUpdateManager` and `DeclinedContractBanner`.
+- On server-persist failure the dialog stays open with a notice and a **Retry** action (no attempt limit) that replays the user's actual intent; a local decline is never rolled back to granted.
+- Hidden on credential pages (`/login`, `/login/mfa`, `/signup`, `/forgot-password`, `/reset-password`, `/auth/*`, `/onboarding`), its own `/settings/legal/consent`, and while `PolicyUpdateManager` holds a blocking reacceptance.
 - `NEXT_PUBLIC_POSTHOG_KEY` missing ⇒ entire dialog inert (no analytics asks).
 
 ### 1.7 Policy updates manager

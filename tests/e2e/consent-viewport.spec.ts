@@ -24,6 +24,7 @@ type Reading = {
   docOverflow: number;
   dialog: { top: number; bottom: number; left: number; right: number } | null;
   dialogFits: boolean;
+  gapBottom: number;
   buttons: Array<{ label: string; top: number; bottom: number; left: number; right: number; w: number; h: number }>;
   unreachable: string[];
   bodyScrolls: boolean;
@@ -44,6 +45,7 @@ async function measure(page: Page): Promise<Reading> {
     const dialogFits = rect
       ? rect.top >= -1 && rect.left >= -1 && rect.bottom <= vh + 1 && rect.right <= vw + 1
       : false;
+    const gapBottom = rect ? vh - rect.bottom : -1;
 
     const buttons = Array.from(
       document.querySelectorAll<HTMLElement>(
@@ -85,7 +87,7 @@ async function measure(page: Page): Promise<Reading> {
     // is how 320x360 once shipped with a 14px scroll strip.
     const bodyHeight = bodyEl ? bodyEl.getBoundingClientRect().height : 0;
 
-    return { docOverflow, dialog, dialogFits, buttons, unreachable, bodyScrolls, bodyHeight };
+    return { docOverflow, dialog, dialogFits, gapBottom, buttons, unreachable, bodyScrolls, bodyHeight };
   });
 }
 
@@ -119,6 +121,16 @@ test.describe("consent dialog viewport acceptance", () => {
       expect(r.dialog, "dialog element must be present").not.toBeNull();
       expect(r.docOverflow, "document must not overflow horizontally").toBeLessThanOrEqual(1);
       expect(r.dialogFits, "dialog box must fit inside the viewport").toBe(true);
+      // The card is bottom-anchored by design. A modal <dialog> carries
+      // `inset-block-start: 0` from the UA stylesheet; if `top` is left unset
+      // the box is over-constrained and the browser drops `bottom`, pinning the
+      // card to the TOP of the screen. That shipped once and only a placement
+      // assertion catches it — fit-in-viewport does not.
+      expect(
+        r.gapBottom,
+        "dialog must be anchored to the bottom of the viewport, not the top"
+      ).toBeGreaterThan(0);
+      expect(r.dialog!.top, "dialog must not be pinned to the top edge").toBeGreaterThan(0);
       expect(r.unreachable, "every action must be reachable without scrolling").toEqual([]);
       expect(r.buttons.length, "dialog must expose its actions").toBeGreaterThan(0);
       expect(r.bodyScrolls, "dialog body is the scroll container, not the actions").toBe(true);
@@ -136,6 +148,7 @@ test.describe("consent dialog viewport acceptance", () => {
 
     expect(r.docOverflow).toBeLessThanOrEqual(1);
     expect(r.dialogFits).toBe(true);
+    expect(r.gapBottom, "landscape card must be bottom-anchored").toBeGreaterThan(0);
     expect(r.unreachable).toEqual([]);
     expect(r.bodyHeight, "landscape must still leave readable body height").toBeGreaterThan(80);
   });
@@ -151,6 +164,7 @@ test.describe("consent dialog viewport acceptance", () => {
 
     expect(r.docOverflow, "zoomed document must not overflow").toBeLessThanOrEqual(1);
     expect(r.dialogFits, "zoomed dialog must fit inside the viewport").toBe(true);
+    expect(r.gapBottom, "zoomed card must be bottom-anchored").toBeGreaterThan(0);
     expect(r.unreachable, "zoomed actions must stay reachable").toEqual([]);
     expect(
       r.bodyHeight,

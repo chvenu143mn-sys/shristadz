@@ -304,7 +304,7 @@ All items run against the final working tree. Every one passed.
 | Token gate | `npm run verify:tokens` | clean |
 | Unit tests | `npm test` | 185 files / 1622 tests, 37 admin files / 366 tests, 22, 64 — all pass |
 | Visual regression | `npm run test:visual` | 20 passed, 12 skipped, **0 baseline updates** |
-| Viewport acceptance | `tests/e2e/consent-viewport.spec.ts` | 7/7 pass |
+| Viewport acceptance | `tests/e2e/consent-viewport.spec.ts` | 7/7 pass (bottom-anchoring asserted) |
 | Keyboard + axe | `tests/e2e/consent-a11y.spec.ts` | 6/6 pass |
 | CSP | `tests/e2e/consent-csp.spec.ts` | 6/6 pass |
 
@@ -321,6 +321,18 @@ All items run against the final working tree. Every one passed.
    Measured body height at 320x360: **8px → 98px**. Desktop, tablet and 320x568 measurements are unchanged (166 / 174 / 160px), confirming the floor does not alter normal layouts. The viewport spec now asserts `bodyHeight > 80` at every case, so a thin-body regression fails a test instead of shipping.
 
 This is exactly the class of bug Goal 1's acceptance criterion exists to catch — invisible to every other gate, because it only appears at a short viewport with the dialog open.
+
+### Real defect found by the placement assertion (fixed 2026-11-27)
+
+**3. The card rendered pinned to the TOP of the viewport at every size.** Converting to a native `<dialog>` introduced a regression the original viewport spec could not see. A modal `<dialog>` carries `inset-block-start: 0` from the UA stylesheet. The card specified `bottom: 88px` (mobile) but never `top`, so the box was over-constrained — top, height and bottom all specified — and per CSS the browser **drops `bottom`**, leaving the card anchored to the top edge. Measured at 375x667: `top: 0`, `bottom: 467`, computed `top: 0px` with `bottom: 88px` silently ignored.
+
+The original spec still passed, because it only asserted that the box *fit inside* the viewport — which a top-pinned card does. Placement needed its own assertion.
+
+Fix: `top: auto` + `margin: 0` on `.lg-consent`, with the per-breakpoint offset moved into `--lg-consent-bottom` so the height cap can subtract it. Verified after: 320x568 → top 82 / bottom 480 (88px clear), 375x667 → 112/579, tablet → 20px, desktop → 24px.
+
+**4. Short viewports then lost their readable body.** Bottom-anchoring consumed the 88px nav offset, so at 320x360 only 260px remained above the nav while fixed chrome needs ~236px — a 22px scroll strip. The earlier "98px" reading was measured while the card was *still top-pinned and overlapping the nav*, so it was never a real measurement of a correctly-placed card. Fixed with `@media (max-height: 430px) { --lg-consent-bottom: 12px }`: on a 360px-tall screen the card extends over the nav bar, which is inert behind a modal backdrop, trading zero function for readable legal copy. Body height back to **98px**, and normal viewports are untouched (88/20/24 unchanged).
+
+`consent-viewport.spec.ts` now asserts `gapBottom > 0` and `top > 0` at every case, so a top-pinned card fails a test instead of shipping.
 
 ### Emulation note: 200% zoom
 

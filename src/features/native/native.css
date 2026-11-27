@@ -280,10 +280,18 @@
   --lg-ink: var(--color-ink);
   --lg-ink-2: var(--color-ink2);
   --lg-accent: var(--color-accent);
+  /* Bottom edge per breakpoint, as a variable so the height cap can subtract
+     it. A modal <dialog> carries `inset-block-start: 0` from the UA stylesheet;
+     with `top` left unset the box is over-constrained (top + height + bottom
+     all specified) and the browser drops `bottom` -- the card rendered pinned
+     to the TOP of the viewport at every size. `top: auto` releases it. */
+  --lg-consent-bottom: calc(88px + env(safe-area-inset-bottom));
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(88px + env(safe-area-inset-bottom));
+  top: auto;
+  bottom: var(--lg-consent-bottom);
+  margin: 0;
   z-index: var(--z-header);
   display: flex;
   flex-direction: column;
@@ -309,6 +317,20 @@
   }
 }
 
+/* Very short viewports (landscape phones, 200% zoom on a small phone). Above
+   the nav there is only ~260px on a 360px-tall screen, and the fixed chrome
+   (head + wrapping action bar) needs ~236px — which leaves a 22px scroll strip
+   and no readable consent text. Readability wins here: this is a MODAL dialog
+   whose backdrop already makes the nav inert, so letting the card extend over
+   the nav bar costs nothing functional, whereas an unreadable legal consent
+   surface is indefensible. Only the extreme case is affected; at 430px and
+   taller the 88px offset still keeps the card fully clear of the nav. */
+@media (max-height: 430px) {
+  .lg-consent {
+    --lg-consent-bottom: 12px;
+  }
+}
+
 /* Bottom sheets (fn-sheet z 60, ui-sheet z 50) must win over the consent
    surface: while any sheet is open it yields entirely, so it can never cover a
    sheet CTA — e.g. the auth sheet Sign in on 320x568, where a nested feed
@@ -322,9 +344,10 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
    Height is governed solely by `.lg-consent.lg-dialog` at the end of this file. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .lg-consent {
+    --lg-consent-bottom: 20px;
     left: auto;
     right: 16px;
-    bottom: 20px;
+    bottom: var(--lg-consent-bottom);
     width: 480px;
     max-width: calc(100vw - 32px);
     padding: 20px;
@@ -335,9 +358,10 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
 /* Desktop (≥1024px): contract 520px card, 24px padding, 24px insets */
 @media (min-width: 1024px) {
   .lg-consent {
+    --lg-consent-bottom: 24px;
     left: auto;
     right: 24px;
-    bottom: 24px;
+    bottom: var(--lg-consent-bottom);
     width: 520px;
     max-width: calc(100vw - 48px);
     padding: 24px;
@@ -607,5 +631,12 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
    the dialog to 340px when 70dvh would be smaller, which is a no-op at 568px
    and taller (70dvh >= 398px there) and only kicks in on genuinely short
    viewports. Fixed chrome is ~146px (head + wrapping action bar), so the
-   worst case leaves ~98px of readable, scrollable body instead of a sliver. */
-.lg-consent.lg-dialog { overflow: hidden; max-height: min(560px, max(70dvh, 340px), calc(100dvh - 24px)); }
+   worst case leaves ~98px of readable, scrollable body instead of a sliver.
+
+   The final term subtracts the breakpoint's bottom offset (88px on mobile,
+   20px tablet, 24px desktop) plus a 12px top gap, so a bottom-anchored card
+   can never grow past the top of the viewport. */
+.lg-consent.lg-dialog {
+  overflow: hidden;
+  max-height: min(560px, max(70dvh, 340px), calc(100dvh - var(--lg-consent-bottom) - 12px));
+}

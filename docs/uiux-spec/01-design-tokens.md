@@ -208,7 +208,7 @@ Blur (`filter`/`backdrop-filter`) levels used: `backdrop-filter: blur(20px)` = l
 ## 4. Elevation model (summary)
 
 1. Ramp: `bg → surface → surface2 → surface3 → surface-elevated`.
-2. Scrim: `--color-scrim` under sheets (`fn-sheet-scrim`, `ui-sheet-overlay` uses `rgba(0,0,0,.6)`), plus decorative gradient scrims over media (values in §1.6 & Component recipes).
+2. Scrim: `--color-scrim` under sheets — `fn-sheet-scrim` and `dialog.ui-sheet-panel::backdrop` (`rgba(0,0,0,.6)`; `.ui-sheet-overlay` is a legacy class no component renders any more) — plus decorative gradient scrims over media (values in §1.6 & Component recipes).
 3. Shadows: only for sheets/toasts/menus/floating banner (§3.3).
 4. Glass: only over video (§1.6).
 

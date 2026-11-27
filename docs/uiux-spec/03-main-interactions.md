@@ -53,7 +53,7 @@ Fit/limits kept verbatim: comments **600 chars**, caption **280 chars**, hashtag
 
 | Element | Where | Control | Action | Destination | Confirm/notes |
 |---|---|---|---|---|---|
-| Sheet | every bottom sheet (comments, product, share, report, auth, publishing dialogs, deal composer, retries, confirmations) | Radix Dialog panel w/ drag handle | Drag handle down ≥96px or with velocity >0.5 → closes; flick up rubber-bands 0.25× | closes sheet | Overlay click + `Esc` close; opens with haptic `sheetOpen`, autofocuses first focusable (`[data-autofocus]`, button, input…); body scroll locked; keyboard inset padding `--kb-h`; focus returns to trigger |
+| Sheet | every bottom sheet (comments, product, share, report, auth, publishing dialogs, deal composer, retries, confirmations) | native `<dialog>` panel (`showModal`) w/ drag handle | Drag handle down ≥96px or with velocity >0.5 → closes; flick up rubber-bands 0.25× | closes sheet | Native backdrop/overlay click + `Esc` (`onCancel`) close; opens with haptic `sheetOpen`, the browser focuses the first focusable control; body scroll locked while modal; keyboard inset padding `--kb-h`; focus returns to the captured trigger on close |
 | Toast | app-wide `ui-toast-wrap` (top-right on desktop ≥768, clears SideNav at 232px) | status banner, swipeable | Auto-dismiss: success/info **2200ms**, error **3500ms**; tap, `Enter`/`Space`/`Esc`, or horizontal swipe >72px dismisses (haptic `dismiss`) | none | Variants: ✅ Check (green), ⚠ AlertCircle (red), ℹ Info (gray) |
 | CouponCopy | product dock, product sheet, desktop rail, product page | dashed pill button with `Copy`→`Check` icon | Writes code to clipboard (fallback `execCommand`); *coupon_copy* enqueued when `videoId+productId` present | clipboard | Label morphs code → "Copied" for 1600ms; failure → toast ⚠ "Copy this code manually: <code>" |
 | useBack(fallback) | every Back button (except legal `UniversalBack` & `BackAnchor` users) | pop-history back | `window.history.length ≤ 1` → `router.push(fallback)` instead (default `/feed`) | back or fallback | Deliberate: deep links never trap/exit the app |
@@ -954,17 +954,17 @@ Active-alias law (`ACTIVE_ALIASES`): `/u/**` and `/creator/**` light the **Profi
 
 ### 26.1 Consent & Preferences dialog — `PreferencesDialog`
 
-`Files: src/features/legal/PreferencesDialog.tsx (+ src/features/legal/consent-gate.ts) — hidden on `/login /signup /forgot-password /reset-password /auth/** /onboarding` and its own `/settings/legal/consent`; defers to PolicyUpdateManager while `hasBlockingReacceptance`. Tracking-only, always-dismissible; no policy-acceptance list, no accept-wall.`
+`Files: src/features/legal/PreferencesDialog.tsx (+ src/features/legal/consent-gate.ts) — hidden on `/login`, `/login/mfa`, `/signup`, `/forgot-password`, `/reset-password`, `/auth/**`, `/onboarding` and its own `/settings/legal/consent`; defers to PolicyUpdateManager while `hasBlockingReacceptance`. Tracking-only, always-dismissible (×, Escape, backdrop); no policy-acceptance list, no accept-wall.`
 
 | # | Element | where | control | action | destination | confirm/notes |
 |---|---|---|---|---|---|---|
 | 1 | Strictly necessary reasons | top | locked rows ×3 ("Always on") | none | | |
-| 2 | Analytics switch | purpose list | toggle | pending save (or direct grant per.Accept-all path) | | |
+| 2 | Analytics switch | purpose list | toggle | pending save (or direct grant per.Accept-all path) | | disabled while saving and for minors (`isMinor`), who see the under-18 note |
 | 3 | Session-replay switch | purpose list | toggle | same | | Requires Analytics; disabled when Analytics is off; auto-cleared on Analytics off. |
 | 4 ★ | Accept all | footer | primary button | grant both purposes in one go | close | |
 | 5 | Save choices | footer | button | persist current switches (POPUP) | close | disabled while saving |
-| 6 | Only necessary | footer | tertiary text link | decline optional purposes (withdraw state) | close | Retry on server failure (no attempt limit) |
-| 7 | Footer links | bottom | "Settings" → `/settings/legal/consent` · "Privacy policy" → `/legal/privacy…` | | |
+| 6 | Only necessary | footer | tertiary text link | `deny` for undecided purposes, `withdraw` for granted ones (distinct audit outcomes, so they stay separate requests) | close | Retry on server failure (no attempt limit, replays the same intent) |
+| 7 | Footer links | intro + bottom | intro: "Cookie Policy" → `/legal/cookies` · "Privacy Policy" → `/legal/privacy-policy`; bottom: "Settings" → `/settings/legal/consent` · "Privacy policy" → `/legal/privacy-policy` | | | |
 
 ### 26.2 PWA install prompt — `InstallPrompt` (engagement-gated)
 

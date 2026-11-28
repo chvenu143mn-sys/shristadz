@@ -40,6 +40,8 @@ export function formatFeedVideos(rows: unknown[]): any[] {
       videoUrl: signedStreamUrl(v.videoUrl, 2 * 60 * 60),
       embedUrl: feedEmbedUrl(v.videoUrl),
       thumbnailUrl: v.thumbnailUrl ? signedStreamUrl(v.thumbnailUrl, 24 * 60 * 60) : v.thumbnailUrl,
+      fastStartUrl: v.fastStartUrl ?? null,
+      fastStartFallbackUrl: v.fastStartFallbackUrl ?? null,
       duration: v.duration,
       contentType: v.contentType,
       disclosure: v.disclosure ?? null,
@@ -168,7 +170,15 @@ export async function loadFeed(
     const playable = await Promise.all(
       videos.map(async (video: any) => {
         const assets = await getBunnySignedAssetUrls(video?.videoUrl);
-        return assets ? { ...video, videoUrl: assets.videoUrl, thumbnailUrl: assets.thumbnailUrl } : video;
+        return assets
+          ? {
+              ...video,
+              videoUrl: assets.videoUrl,
+              thumbnailUrl: assets.thumbnailUrl,
+              fastStartUrl: assets.fastStartUrl,
+              fastStartFallbackUrl: assets.fastStartFallbackUrl,
+            }
+          : video;
       })
     );
     const rawCursor = feedPayload?.nextCursor ?? undefined;

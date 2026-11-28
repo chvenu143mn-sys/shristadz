@@ -70,6 +70,8 @@ export function VideoSlideView({
       <VideoSurface
         videoId={video.id}
         src={video.videoUrl}
+        fastStartUrl={video.fastStartUrl ?? null}
+        fastStartFallbackUrl={video.fastStartFallbackUrl ?? null}
         poster={video.thumbnailUrl}
         captionSrc={video.captionTrackUrl ?? null}
         label={video.title || video.description || null}

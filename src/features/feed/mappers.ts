@@ -65,6 +65,8 @@ export type RawVideo = {
   videoUrl?: string | null;
   embedUrl?: string | null;
   thumbnailUrl?: string | null;
+  fastStartUrl?: string | null;
+  fastStartFallbackUrl?: string | null;
   captionUrl?: string | null;
   duration?: number | null;
   contentType?: string | null;
@@ -123,6 +125,8 @@ export function transformApiVideo(apiVideo: RawVideo): FeedVideo {
     description: apiVideo.description || apiVideo.title || "",
     videoUrl: apiVideo.videoUrl || "",
     thumbnailUrl: apiVideo.thumbnailUrl || "",
+    fastStartUrl: apiVideo.fastStartUrl || null,
+    fastStartFallbackUrl: apiVideo.fastStartFallbackUrl || null,
     captionTrackUrl: apiVideo.captionUrl || null,
     duration: apiVideo.duration || null,
     likeCount: apiVideo.likeCount || 0,

@@ -20,6 +20,8 @@ function currentDur(v: HTMLVideoElement | null): number | undefined {
 type VideoSurfaceProps = {
   videoId: string;
   src: string | null;
+  fastStartUrl?: string | null;
+  fastStartFallbackUrl?: string | null;
   poster: string | null;
   captionSrc?: string | null;
   /** Accessible name for the <video> element (creator caption). */
@@ -37,7 +39,10 @@ type VideoSurfaceProps = {
   onAutoplayBlocked: () => void;
 };
 
-export function VideoSurface({ videoId, src, poster, captionSrc, label, active, shouldMount, preheat, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
+export function VideoSurface({ videoId, src, fastStartUrl, fastStartFallbackUrl, poster, captionSrc, label, active, shouldMount, preheat, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
+  const candidates = [fastStartUrl, fastStartFallbackUrl, src].filter((u): u is string => Boolean(u));
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const source = candidates[Math.min(sourceIndex, candidates.length - 1)] ?? src;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const sessionRef = useRef<HlsSession | null>(null);
   const attachedSourceRef = useRef<string | null>(null);
@@ -70,7 +75,8 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
   // starts in the same state the browser puts the track in.
   const [ccOn, setCcOn] = useState(() => Boolean(captionSrc));
 
-  const isHls = src?.includes(".m3u8") ?? false;
+  const isHls = source?.includes(".m3u8") ?? false;
+  useEffect(() => setSourceIndex(0), [src]);
   const soundOnRef = useRef(soundOn);
   const watchedRef = useRef<string | null>(null);
   const reducedMotionRef = useRef(false);
@@ -183,10 +189,10 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!src) return;
+    if (!source) return;
 
     const engage = !!video && shouldMount && (active || preheat);
-    engagedSrcRef.current = engage ? src : null;
+    engagedSrcRef.current = engage ? source : null;
 
     const teardown = () => {
       sessionRef.current?.destroy();
@@ -212,46 +218,46 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
     // Centralized PlaybackManager owns the hls.js instance, retry policy and
     // fatal handling; this component only guards which source is wanted.
     const attach = () => {
-      if (attachedSourceRef.current === src || pendingAttachRef.current) return;
+      if (attachedSourceRef.current === source || pendingAttachRef.current) return;
       if (isHls) {
         pendingAttachRef.current = true;
         void (async () => {
           try {
             const session = await createHlsSession({
               video,
-              src,
+              src: source,
               config: hlsConfigForNetwork(network),
               onFatal: handleFatal,
             });
             // Cancel only when the slide stopped wanting this source (left the
             // window, or switched slides). A preheat -> active flip keeps
-            // engagedSrcRef === src, so the in-flight session still attaches.
-            if (engagedSrcRef.current !== src) {
+            // engagedSrcRef === source, so the in-flight session still attaches.
+            if (engagedSrcRef.current !== source) {
               session?.destroy();
               return;
             }
             if (session) {
               sessionRef.current = session;
-              attachedSourceRef.current = src;
+              attachedSourceRef.current = source;
             } else {
               // MSE/HLS unsupported: fall back to the native source.
-              video.src = src;
-              attachedSourceRef.current = src;
+              video.src = source;
+              attachedSourceRef.current = source;
             }
           } finally {
             pendingAttachRef.current = false;
           }
         })();
       } else {
-        video.src = src;
-        attachedSourceRef.current = src;
+        video.src = source;
+        attachedSourceRef.current = source;
       }
     };
     attach();
 
     if (!active) {
       return () => {
-        if (engagedSrcRef.current !== src) teardown();
+        if (engagedSrcRef.current !== source) teardown();
       };
     }
 
@@ -350,6 +356,10 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
     };
     const onError = () => {
       setBuffering(false);
+      if (sourceIndex < candidates.length - 1) {
+        setSourceIndex(sourceIndex + 1);
+        return;
+      }
       setFailed(true);
       reportPlayback(false);
       if (!reportedErrorRef.current) {
@@ -373,9 +383,9 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       video.removeEventListener("pause", onPause);
       video.removeEventListener("canplay", onCanPlay);
       video.removeEventListener("error", onError);
-      if (attachedSourceRef.current !== src) teardown();
+      if (attachedSourceRef.current !== source) teardown();
     };
-  }, [active, preheat, shouldMount, src, isHls, handleFatal, onAutoplayBlocked]);
+  }, [active, preheat, shouldMount, source, isHls, handleFatal, onAutoplayBlocked, sourceIndex, candidates.length]);
 
   // blockedRef only guards the one-shot muted replay in tryPlay: an autoplay
   // block flips it, but it must not veto the sound prop, or the speaker toggle
@@ -432,6 +442,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
           playsInline
           loop
           muted
+          crossOrigin="anonymous"
           preload="none"
           poster={poster ?? undefined}
           onClick={togglePlay}

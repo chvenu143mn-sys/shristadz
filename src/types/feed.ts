@@ -6,6 +6,8 @@ export type FeedVideo = {
   description: string;
   videoUrl: string;
   thumbnailUrl: string;
+  fastStartUrl?: string | null;
+  fastStartFallbackUrl?: string | null;
   captionTrackUrl?: string | null;
   duration: number | null;
   likeCount: number;

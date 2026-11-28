@@ -125,6 +125,15 @@ export default async function FeedPage({
       {firstVideo?.thumbnailUrl && (
         <link rel="preload" as="image" href={firstVideo.thumbnailUrl} fetchPriority="high" />
       )}
+      {firstVideo?.fastStartUrl && (
+        <link
+          rel="preload"
+          as="fetch"
+          href={firstVideo.fastStartUrl}
+          crossOrigin="anonymous"
+          fetchPriority="high"
+        />
+      )}
       <section className="fn-sr" aria-labelledby="feed-heading">
         <h1 id="feed-heading">Getnayi - Video Product Discovery</h1>
         <p className="sr-only">

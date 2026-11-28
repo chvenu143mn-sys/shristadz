@@ -11,9 +11,12 @@
  */
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { colors, zIndex } from "@/design-system";
 
 export function SplashScreen() {
+  const pathname = usePathname();
+  const onFeed = pathname === "/" || pathname === "/feed";
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(true);
   const [fading, setFading] = useState(false);
@@ -21,6 +24,11 @@ export function SplashScreen() {
 
   useEffect(() => {
     setMounted(true);
+    if (onFeed) {
+      sessionStorage.setItem("getnayi:splash-shown", "1");
+      setVisible(false);
+      return;
+    }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const splashShown = sessionStorage.getItem("getnayi:splash-shown");
     if (splashShown) {
@@ -83,7 +91,7 @@ export function SplashScreen() {
       if (loadTimer !== undefined) window.clearTimeout(loadTimer);
       window.removeEventListener("load", onReady);
     };
-  }, []);
+  }, [onFeed]);
 
   if (!mounted || !visible) return null;
 

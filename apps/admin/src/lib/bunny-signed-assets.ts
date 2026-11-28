@@ -19,7 +19,12 @@ const TRANSIENT_TTL_MS = 30 * 1000;
 // a ceiling a warm instance keeps one entry for every video it has ever served.
 const MAX_ENTRIES = 1000;
 
-export type SignedAssets = { videoUrl: string; thumbnailUrl: string };
+export type SignedAssets = {
+  videoUrl: string;
+  thumbnailUrl: string;
+  fastStartUrl: string;
+  fastStartFallbackUrl: string;
+};
 
 type CacheEntry = { value: SignedAssets | null; expiresAt: number };
 
@@ -77,6 +82,8 @@ export async function getBunnySignedAssetUrls(
   const value: SignedAssets = {
     videoUrl: playlistUrl,
     thumbnailUrl: `${prefix}${marker}thumbnail.jpg`,
+    fastStartUrl: `${prefix}${marker}play_480p.mp4`,
+    fastStartFallbackUrl: `${prefix}${marker}play_240p.mp4`,
   };
   remember(guid, value, Math.max(cacheUntil - Date.now(), 60_000));
   return value;

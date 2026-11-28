@@ -1,43 +1,38 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Tag, TriangleAlert } from "lucide-react";
-import { apiVideo } from "@/features/feed/mappers";
+import { Tag } from "lucide-react";
 import { getFlowState } from "@/lib/flow/server";
 import { getContent } from "@/lib/content";
+import { siteUrl } from "@/lib/site";
+import { LoadError } from "@/components/states/LoadError";
+import {
+  HashtagVideoGrid,
+  normalizeHashtagVideos,
+} from "@/features/hashtags/HashtagVideoGrid";
 import "@/features/search/search.css";
 import "@/features/hashtags/hashtags-explore.css";
 
 export const dynamic = "force-dynamic";
 
-async function fetchHashtagVideos(tag: string, cursor?: string | null, sort: "top" | "recent" = "top") {
-  const params = new URLSearchParams({
-    tag,
-    limit: "20",
-    sort,
-  });
+async function fetchHashtagVideos(tag: string, cursor: string | null, sort: "top" | "recent") {
+  const params = new URLSearchParams({ tag, limit: "20", sort });
   if (cursor) params.set("cursor", cursor);
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || ""}/api/hashtags/videos?${params}`, {
-    next: { tags: [`hashtag:${tag}`] },
+  const res = await fetch(`${siteUrl()}/api/hashtags/videos?${params}`, {
+    cache: "no-store",
   });
 
-  if (!res.ok) {
-    throw new Error("Failed to load hashtag videos");
-  }
-
-  return res.json();
+  if (!res.ok) throw new Error(`videos_by_hashtag responded ${res.status}`);
+  return (await res.json()) as { videos?: unknown; nextCursor?: unknown };
 }
 
 async function fetchHashtagDetail(tag: string) {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || ""}/api/hashtags/${encodeURIComponent(tag)}/detail`, {
-    next: { tags: [`hashtag-detail:${tag}`] },
+  const res = await fetch(`${siteUrl()}/api/hashtags/${encodeURIComponent(tag)}/detail`, {
+    cache: "no-store",
   });
 
-  if (!res.ok) {
-    throw new Error("Failed to load hashtag detail");
-  }
-
-  return res.json();
+  if (!res.ok) throw new Error(`hashtag detail responded ${res.status}`);
+  return (await res.json()) as HashtagDetail;
 }
 
 export async function generateMetadata({
@@ -46,10 +41,18 @@ export async function generateMetadata({
   params: Promise<{ tag: string }>;
 }): Promise<Metadata> {
   const { tag } = await params;
-  const safeTag = tag.replace(/^#/, "");
+  const safeTag = tag.replace(/^#/, "").toLowerCase();
+  const href = `/h/${encodeURIComponent(safeTag)}`;
   return {
     title: `#${safeTag} · Videos`,
     description: `Discover product reviews, demos, and tutorials tagged #${safeTag} on Getnayi.`,
+    alternates: { canonical: href },
+    openGraph: {
+      title: `#${safeTag} · Videos`,
+      description: `Discover product reviews, demos, and tutorials tagged #${safeTag} on Getnayi.`,
+      url: href,
+      type: "website",
+    },
   };
 }
 
@@ -78,9 +81,11 @@ export default async function HashtagPage({
   searchParams: Promise<{ cursor?: string; sort?: "top" | "recent" }>;
 }) {
   const { tag: rawTag } = await params;
-  const { cursor, sort: rawSort } = await searchParams;
+  const { cursor: rawCursor, sort: rawSort } = await searchParams;
   const tag = rawTag.replace(/^#/, "").toLowerCase();
   const sort = rawSort === "recent" ? "recent" : "top";
+  const cursor = typeof rawCursor === "string" && rawCursor ? rawCursor.slice(0, 120) : null;
+  const tagHref = `/h/${encodeURIComponent(tag)}`;
   // Request-cached: the (main) layout's enforceFlow() already resolved this.
   const flow = await getFlowState();
 
@@ -95,28 +100,28 @@ export default async function HashtagPage({
       getContent("states.hashtag_error_sub", "Couldn't load videos for #{tag}. Please try again."),
     ]);
 
-  let videos: any[] = [];
+  let videos: ReturnType<typeof normalizeHashtagVideos> = [];
   let nextCursor: string | null = null;
-  let error = false;
   let detail: HashtagDetail | null = null;
+  let error = false;
 
   try {
     const [videoData, detailData] = await Promise.all([
-      fetchHashtagVideos(tag, cursor ?? null, sort).catch(() => ({ videos: [], nextCursor: null })),
+      fetchHashtagVideos(tag, cursor, sort),
       fetchHashtagDetail(tag).catch(() => null),
     ]);
 
-    videos = videoData.videos ?? [];
-    nextCursor = videoData.nextCursor ?? null;
+    videos = normalizeHashtagVideos(videoData.videos);
+    nextCursor = typeof videoData.nextCursor === "string" && videoData.nextCursor ? videoData.nextCursor : null;
     detail = detailData;
   } catch (err) {
     console.error("[hashtag] load failed:", err);
     error = true;
   }
 
-  if (error && !videos.length) {
+  if (error) {
     return (
-      <div className="sr-page">
+      <div className="sr-page hn-detail">
         <div className="sr-header">
           <Link href="/discover" className="sr-back">
             ← Back
@@ -124,30 +129,33 @@ export default async function HashtagPage({
           <h1 className="sr-tag-title">#{tag}</h1>
         </div>
         <div className="sr-empty">
-          <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <h3 className="sr-empty-title">{errorTitle}</h3>
-          <p className="sr-empty-sub">{errorSub.replace("{tag}", tag)}</p>
+          <LoadError
+            title={errorTitle}
+            description={errorSub.replace("{tag}", tag)}
+            compact
+          />
         </div>
       </div>
     );
   }
 
-  const mapped = videos.map(apiVideo);
+  const isEmpty = videos.length === 0 && !nextCursor;
 
   return (
-    <div className="sr-page">
+    <div className="sr-page hn-detail">
       <div className="sr-header">
         <Link href="/discover" className="sr-back">
           ← Back
         </Link>
         <h1 className="sr-tag-title">#{tag}</h1>
         {detail && detail.videoCount !== undefined && (
-          <span className="sr-tag-count">{detail.videoCount} video{detail.videoCount !== 1 ? "s" : ""}</span>
+          <span className="sr-tag-count">
+            {detail.videoCount} video{detail.videoCount !== 1 ? "s" : ""}
+          </span>
         )}
       </div>
 
-      {/* Stats + Top Creator */}
-      {detail && (
+      {detail && (detail.viewCount > 0 || detail.topCreator) && (
         <div className="hn-detail-row">
           {detail.viewCount > 0 && (
             <span className="hn-detail-sub">{detail.viewCount.toLocaleString()} views</span>
@@ -160,29 +168,28 @@ export default async function HashtagPage({
         </div>
       )}
 
-      {/* Sort tabs */}
       <div className="sr-tabs" style={{ padding: "0 16px" }}>
         <Link
-          href={`/h/${tag}?sort=top`}
+          href={`${tagHref}?sort=top`}
           className={`sr-tab ${sort === "top" ? "active" : ""}`}
+          aria-current={sort === "top" ? "page" : undefined}
         >
           {topTab}
         </Link>
         <Link
-          href={`/h/${tag}?sort=recent`}
+          href={`${tagHref}?sort=recent`}
           className={`sr-tab ${sort === "recent" ? "active" : ""}`}
+          aria-current={sort === "recent" ? "page" : undefined}
         >
           {recentTab}
         </Link>
       </div>
 
-      {mapped.length === 0 && !nextCursor && !error ? (
+      {isEmpty ? (
         <div className="sr-empty">
           <Tag size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <h3 className="sr-empty-title">{emptyTitle}</h3>
-          <p className="sr-empty-sub">
-            {emptySub.replace("{tag}", tag)}
-          </p>
+          <p className="sr-empty-sub">{emptySub.replace("{tag}", tag)}</p>
           {flow.canUpload ? (
             <Link href="/upload" className="sr-tab active" style={{ marginTop: 16, width: "fit-content" }}>
               {createCta}
@@ -190,43 +197,25 @@ export default async function HashtagPage({
           ) : null}
         </div>
       ) : (
-        <>
-          <div className="sr-grid">
-            {mapped.map((v: any) => (
-              <Link key={v.id} href={`/feed?v=${v.id}`} className="sr-card">
-                <img src={v.thumbnailUrl} alt={v.title} loading="lazy" />
-                <span className="sr-card-scrim" />
-                <span className="sr-card-meta">
-                  <span className="sr-card-creator">
-                    <span>{v.creator.displayName || v.creator.username}</span>
-                    <span>@{v.creator.username}</span>
-                  </span>
-                </span>
-              </Link>
-            ))}
-          </div>
-
-          {nextCursor && (
-            <form method="get" action={`/h/${tag}`} style={{ marginTop: 24, textAlign: "center" }}>
-              <input type="hidden" name="cursor" value={nextCursor} />
-              <input type="hidden" name="sort" value={sort} />
-              <button type="submit" className="sr-tab active">
-                Load more
-              </button>
-            </form>
-          )}
-        </>
+        <HashtagVideoGrid
+          key={`${tag}:${sort}`}
+          tag={tag}
+          sort={sort}
+          initialVideos={videos}
+          initialCursor={nextCursor}
+        />
       )}
 
-      {/* Related hashtags */}
       {detail?.relatedHashtags && detail.relatedHashtags.length > 0 && (
         <div style={{ padding: "16px 16px 0" }}>
-          <h2 className="sr-h2" style={{ margin: "0 0 8px 0" }}>Related hashtags</h2>
+          <h2 className="sr-h2" style={{ margin: "0 0 8px 0" }}>
+            Related hashtags
+          </h2>
           <div className="hn-related-list">
             {detail.relatedHashtags.map((h) => (
               <Link
                 key={h.tag}
-                href={`/h/${h.tag}`}
+                href={`/h/${encodeURIComponent(h.tag)}`}
                 className="hn-related-chip"
               >
                 #{h.tag}

@@ -64,11 +64,14 @@ export async function POST(request: Request) {
     const priceBand = String(formData.get("priceBand") ?? "").trim().toUpperCase();
     const audience = String(formData.get("audience") ?? "").trim().toLowerCase() === "followers" ? "followers" : "everyone";
 
-    const hashtagsRaw = String(formData.get("hashtags") ?? "").trim();
-    const pHashtags = hashtagsRaw
-      .split(",")
-      .map((s) => s.trim().toLowerCase())
-      .filter((t) => t.length > 0 && t.length <= 100);
+    const pHashtags = Array.from(
+      new Set(
+        String(formData.get("hashtags") ?? "")
+          .split(",")
+          .map((s) => s.trim().replace(/^#+/, "").toLowerCase().trim())
+          .filter((t) => t.length > 0 && t.length <= 100)
+      )
+    ).slice(0, 100);
 
     const legacyPaidPartnership = formData.get("paidPartnership") != null
       && String(formData.get("paidPartnership") ?? "").trim() === "true";
@@ -79,9 +82,9 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    if (!isValidGuid(guid) || caption.length > 200) {
+    if (!isValidGuid(guid) || caption.length > 280) {
       return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "Upload id or caption is too long" } },
+        { error: { code: "VALIDATION_ERROR", message: "Upload id is invalid or caption is too long" } },
         { status: 400 }
       );
     }
@@ -453,17 +456,6 @@ export async function POST(request: Request) {
         });
       } catch (disclosureError) {
         console.error("[publish] disclosure record failed", disclosureError);
-      }
-    }
-
-    if (pHashtags.length > 0 && publishedVideoId) {
-      try {
-        await supabase.rpc("assign_tags_to_video", {
-          p_video_id: publishedVideoId,
-          p_tags: pHashtags,
-        });
-      } catch (tagErr: unknown) {
-        console.error("[publish] hashtag assignment failed:", (tagErr as Error).message);
       }
     }
 

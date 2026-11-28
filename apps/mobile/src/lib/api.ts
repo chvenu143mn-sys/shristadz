@@ -99,7 +99,16 @@ export async function apiFetch<T>(
     if (res.status === 401) invalidateAccessToken();
 
     if (!res.ok) {
-      throw new Error(`API error ${res.status}: ${res.statusText}`);
+      // Surface the endpoint's own message when it sends one ("Sign in to save
+      // your interests." reads far better in a form than "API error 401").
+      let detail = "";
+      try {
+        const payload = (await res.json()) as { error?: unknown };
+        if (typeof payload?.error === "string") detail = payload.error;
+      } catch {
+        // error body was not JSON
+      }
+      throw new Error(detail || `API error ${res.status}: ${res.statusText}`);
     }
 
     if (res.status === 204) return undefined as T;

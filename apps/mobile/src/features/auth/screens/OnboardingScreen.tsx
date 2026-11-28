@@ -16,6 +16,7 @@ import {
   View,
 } from 'react-native';
 import type { AuthNavigationProps } from '../../../navigation/types';
+import { apiPost } from '../../../lib/api';
 
 const HASHTAGS = [
   '#beauty',
@@ -54,15 +55,19 @@ export function OnboardingScreen({ onComplete }: Props) {
   };
 
   const handleContinue = async () => {
+    // Nothing picked is a skip: no request, nothing to persist.
+    if (selected.size === 0) {
+      onComplete();
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('https://www.getnayi.com/api/onboarding/hashtags', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hashtags: Array.from(selected) }),
+      // `apiPost` attaches the Supabase access token; the endpoint rejects
+      // anonymous callers, and a bare `fetch` here always 401'd.
+      await apiPost('/api/onboarding/hashtags', {
+        hashtags: Array.from(selected),
       });
-      if (!res.ok) throw new Error(`Server error: ${res.status}`);
       onComplete();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to save interests');

@@ -1,6 +1,4 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { parseHashtags } from "@/lib/hashtags";
 
 type HashtagTextProps = {
@@ -9,7 +7,6 @@ type HashtagTextProps = {
 };
 
 export function HashtagText({ text, className }: HashtagTextProps) {
-  const router = useRouter();
   const parts = parseHashtags(text);
 
   if (parts.length === 1 && parts[0].type === "text") {
@@ -20,26 +17,14 @@ export function HashtagText({ text, className }: HashtagTextProps) {
     <span className={className}>
       {parts.map((part, i) =>
         part.type === "hashtag" ? (
-          <button
+          <Link
             key={`${part.value}-${i}`}
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              router.push(`/h/${encodeURIComponent(part.tag!)}`);
-            }}
+            href={`/h/${encodeURIComponent(part.tag!)}`}
+            onClick={(e) => e.stopPropagation()}
             className="hashtag-link"
-            style={{
-              color: "var(--color-accent, #E8491D)",
-              fontWeight: 600,
-              background: "none",
-              border: 0,
-              padding: 0,
-              cursor: "pointer",
-              font: "inherit",
-            }}
           >
             {part.value}
-          </button>
+          </Link>
         ) : (
           <span key={`t-${i}`}>{part.value}</span>
         )

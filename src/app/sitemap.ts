@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BEST_QUERIES } from "@/lib/bestQueries";
 import { siteUrl } from "@/lib/site";
 import { toW3cLastmod } from "@/lib/lastmod";
+import { getGrievanceOfficer } from "@/lib/grievance-officer";
 
 export const dynamic = "force-dynamic";
 
@@ -48,11 +49,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  // `/legal` is always live. The grievance page 404s until the officer block is
+  // configured, and a sitemap must never contain a URL that is not 200 OK, so
+  // it is listed only when the AppSetting keys exist.
+  const officer = await getGrievanceOfficer();
+  const legalRoutes: MetadataRoute.Sitemap = [
+    { url: `${SITE_URL}/legal`, changeFrequency: "monthly", priority: 0.4 },
+  ];
+  if (officer) {
+    legalRoutes.push({
+      url: `${SITE_URL}/legal/grievance-policy`,
+      changeFrequency: "monthly",
+      priority: 0.3,
+    });
+  }
+
   let supabaseData: {
     videos?: { id: string; updatedAt: string }[];
     creators?: { username: string; updatedAt: string }[];
     brands?: { id: string; updatedAt: string }[];
     categories?: { id: string; createdAt: string }[];
+    hashtags?: { tag: string; createdAt: string }[];
   } = {};
   try {
     const supabase = await createClient();
@@ -96,12 +113,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
+  const hashtagRoutes: MetadataRoute.Sitemap = (d.hashtags ?? [])
+    .filter((h) => Boolean(h.tag) && !E2E_MARKER_RE.test(h.tag))
+    .map((h) => ({
+      url: `${SITE_URL}/h/${encodeURIComponent(h.tag)}`,
+      lastModified: toW3cLastmod(h.createdAt),
+      changeFrequency: "daily",
+      priority: 0.5,
+    }));
+
   return [
     ...staticRoutes,
     ...bestRoutes,
+    ...legalRoutes,
     ...videoRoutes,
     ...creatorRoutes,
     ...brandRoutes,
     ...categoryRoutes,
+    ...hashtagRoutes,
   ];
 }

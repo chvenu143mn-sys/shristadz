@@ -64,6 +64,21 @@ body {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+/* Inline #hashtag links inside captions and comments. */
+.hashtag-link {
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-accent);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.hashtag-link:hover {
+  text-decoration: underline;
+}
+
 /* Bypass-blocks link: hidden until it takes keyboard focus, then pinned to the
    top-left of the viewport (above the 232px SideNav) so it is always reachable. */
 .skip-to-content {

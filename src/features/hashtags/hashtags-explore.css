@@ -196,6 +196,20 @@
 
 /* ─── Hashtag detail page additions ─── */
 
+/* `/h/<tag>` is server-rendered inside `.sr-page`, so it never gets `.hn-root`.
+   Alias the same tokens here or every `var(--hn-*)` below is invalid-at-value
+   time and the chips/detail row silently inherit the wrong colours. */
+.hn-detail {
+  --hn-bg: var(--bg);
+  --hn-surface: var(--color-surface);
+  --hn-surface-2: var(--color-surface2);
+  --hn-ink: var(--text);
+  --hn-ink-2: var(--text-2);
+  --hn-ink-3: var(--text-3);
+  --hn-line: var(--line);
+  --hn-brand: var(--brand);
+}
+
 .hn-detail-row {
   display: flex; align-items: center; gap: 16px;
   padding: 8px 16px 0; margin-bottom: 12px;
@@ -225,4 +239,14 @@
 .hn-related-count {
   font-size: 11px; color: var(--hn-ink-3);
   font-variant-numeric: tabular-nums;
+}
+
+/* ─── Detail page load-more (client pagination, no full page reload) ─── */
+
+.hn-loadmore {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  margin: 24px 0 8px;
+}
+.hn-loadmore-error {
+  margin: 0; font-size: 12.5px; color: var(--hn-ink-3); text-align: center;
 }

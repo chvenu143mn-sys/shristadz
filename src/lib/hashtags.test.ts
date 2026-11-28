@@ -1,5 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { highlightMatch, suggestHashtags } from "./hashtags";
+import {
+  HASHTAG_REGEX,
+  extractHashtags,
+  highlightMatch,
+  normalizeHashtag,
+  parseHashtags,
+  suggestHashtags,
+  validateHashtag,
+} from "./hashtags";
 
 describe("highlightMatch", () => {
   it("returns plain text when query is empty", () => {
@@ -89,5 +97,107 @@ describe("suggestHashtags", () => {
     // "lip" matches both "lipstick" (index 1) and "lipgloss" (index 3)
     // lipstick has higher priority (lower index)
     expect(suggestHashtags("lip", tags)).toEqual(["lipstick", "lipgloss"]);
+  });
+});
+
+describe("normalizeHashtag", () => {
+  it("drops the marker, trims and lowercases", () => {
+    expect(normalizeHashtag("#Beauty")).toBe("beauty");
+    expect(normalizeHashtag("  #SKINCARE  ")).toBe("skincare");
+    expect(normalizeHashtag("Tech")).toBe("tech");
+  });
+
+  it("is idempotent", () => {
+    expect(normalizeHashtag(normalizeHashtag("#HomeDecor"))).toBe("homedecor");
+  });
+});
+
+describe("validateHashtag", () => {
+  it("accepts a bare or marked tag", () => {
+    expect(validateHashtag("beauty")).toBe(true);
+    expect(validateHashtag("#beauty")).toBe(true);
+    expect(validateHashtag("  #beauty  ")).toBe(true);
+  });
+
+  it("accepts letters, digits, underscores and accented characters", () => {
+    expect(validateHashtag("grwm_2026")).toBe(true);
+    expect(validateHashtag("café")).toBe(true);
+    expect(validateHashtag("sảnphẩm")).toBe(true);
+  });
+
+  it("rejects empty input and a lone marker", () => {
+    expect(validateHashtag("")).toBe(false);
+    expect(validateHashtag("   ")).toBe(false);
+    expect(validateHashtag("#")).toBe(false);
+  });
+
+  it("rejects punctuation and whitespace inside the tag", () => {
+    expect(validateHashtag("#home-decor")).toBe(false);
+    expect(validateHashtag("#two words")).toBe(false);
+    expect(validateHashtag("#a#b")).toBe(false);
+    expect(validateHashtag("#!")).toBe(false);
+  });
+
+  it("enforces the 100 character limit, measuring without the marker", () => {
+    expect(validateHashtag("a".repeat(100))).toBe(true);
+    expect(validateHashtag("#" + "a".repeat(100))).toBe(true);
+    expect(validateHashtag("a".repeat(101))).toBe(false);
+    expect(validateHashtag("#" + "a".repeat(101))).toBe(false);
+  });
+});
+
+describe("HASHTAG_REGEX", () => {
+  it("matches marked words and stops at punctuation", () => {
+    expect("#beauty, #skincare!".match(HASHTAG_REGEX)).toEqual(["#beauty", "#skincare"]);
+  });
+
+  it("does not match a bare marker or a hash followed by a space", () => {
+    expect("# notatag".match(HASHTAG_REGEX)).toBeNull();
+  });
+});
+
+describe("extractHashtags", () => {
+  it("returns tags without the marker, in order", () => {
+    expect(extractHashtags("Loving #beauty and #skincare today")).toEqual([
+      "beauty",
+      "skincare",
+    ]);
+  });
+
+  it("keeps the first occurrence's casing but dedupes case-insensitively", () => {
+    expect(extractHashtags("#Beauty #beauty #BEAUTY #tech")).toEqual(["Beauty", "tech"]);
+  });
+
+  it("returns an empty array for text without tags", () => {
+    expect(extractHashtags("no tags here")).toEqual([]);
+    expect(extractHashtags("")).toEqual([]);
+  });
+});
+
+describe("parseHashtags", () => {
+  it("splits text and hashtag segments", () => {
+    expect(parseHashtags("hi #tag end")).toEqual([
+      { type: "text", value: "hi " },
+      { type: "hashtag", value: "#tag", tag: "tag" },
+      { type: "text", value: " end" },
+    ]);
+  });
+
+  it("handles a leading hashtag and a trailing hashtag", () => {
+    expect(parseHashtags("#one two #three")).toEqual([
+      { type: "hashtag", value: "#one", tag: "one" },
+      { type: "text", value: " two " },
+      { type: "hashtag", value: "#three", tag: "three" },
+    ]);
+  });
+
+  it("returns a single text part when there is nothing to split", () => {
+    expect(parseHashtags("plain caption")).toEqual([{ type: "text", value: "plain caption" }]);
+    expect(parseHashtags("")).toEqual([{ type: "text", value: "" }]);
+  });
+
+  it("does not depend on prior HASHTAG_REGEX state", () => {
+    const caption = "#a #b";
+    expect(parseHashtags(caption)).toEqual(parseHashtags(caption));
   });
 });

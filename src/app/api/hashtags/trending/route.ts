@@ -32,11 +32,12 @@ export async function GET(request: NextRequest) {
     } = await supabase.auth.getUser();
     const viewerKey = user?.id ?? "anon";
 
-    const rKey = cacheKey("hashtags:trending:v1", { page, viewer: q ? undefined : viewerKey, q, limit });
+    const probeNext = limit < 50;
+    const rKey = cacheKey("hashtags:trending:v2", { page, viewer: viewerKey, q, limit });
     const result = await cachedJson<TrendingHashtagsData>(rKey, 60, async () => {
       const { data, error } = await withTimeout(
         supabase.rpc("get_trending_hashtags", {
-          p_limit: limit,
+          p_limit: probeNext ? limit + 1 : limit,
           p_offset: offset,
           p_query: q || undefined,
         }),
@@ -51,13 +52,14 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    const hashtags = result?.hashtags ?? [];
+    const fetched = result?.hashtags ?? [];
+    const hashtags = fetched.slice(0, limit);
 
     return applyHeaders(
       NextResponse.json({
         hashtags,
         nextPage: page + 1,
-        hasNext: hashtags.length === limit,
+        hasNext: probeNext ? fetched.length > limit : fetched.length === limit,
       }),
       viewerKey === "anon" ? ANON_CACHE : USER_CACHE
     );

@@ -135,6 +135,7 @@ const PUBLIC_EXACT = new Set([
 
 const PUBLIC_PREFIXES = [
   "/video/",
+  "/deals/",
   "/u/",
   "/category/",
   "/product/",

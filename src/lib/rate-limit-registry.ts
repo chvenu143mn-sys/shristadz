@@ -170,23 +170,6 @@ const adminWrite = (limit = 20): RateLimitDefault => ({
 /* -------------------------------------------------------------------------- */
 
 export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
-  /* alerts */
-  {
-    pattern: "/api/alerts",
-    category: "read",
-    auth: "authenticated",
-    notes: "Alert list (GET) and create (POST).",
-    defaults: { GET: userRead(60), POST: userWrite(20) },
-  },
-  {
-    pattern: "/api/alerts/[id]",
-    category: "write",
-    auth: "authenticated",
-    notes: "Dismiss a single alert.",
-    defaults: { DELETE: userWrite(20) },
-  },
-
-
   /* metrics (token-gated, fail-closed) */
   {
     pattern: "/api/metrics",

@@ -38,10 +38,7 @@ const SECTIONS = [
   },
   {
     labelKey: "settings.note_section_shopping",
-    fields: [
-      { key: "product_updates" as const, labelKey: "settings.note_product_updates" },
-      { key: "price_drops" as const, labelKey: "settings.note_price_drops" },
-    ],
+    fields: [{ key: "product_updates" as const, labelKey: "settings.note_product_updates" }],
   },
   {
     labelKey: "settings.note_section_creator",
@@ -87,7 +84,6 @@ export function NotificationsSettingsClient({
     "settings.note_mentions": "Mentions",
     "settings.note_section_shopping": "Shopping",
     "settings.note_product_updates": "Product updates",
-    "settings.note_price_drops": "Price drops",
     "settings.note_section_creator": "Creator",
     "settings.note_creator_updates": "Creator updates",
     "settings.note_brand_opportunities": "Brand opportunities",

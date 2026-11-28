@@ -16,7 +16,6 @@ const KIND_MAP: Record<string, NotificationKind> = {
   SECURITY: "system",
   broadcast: "system",
   PRODUCT_UPDATE: "system",
-  PRICE_DROP: "system",
   CREATOR_UPDATE: "system",
   BRAND_OPPORTUNITY: "system",
   SYSTEM: "system",
@@ -36,7 +35,6 @@ function deepLink(type: string, data: Record<string, unknown> | null, actorUsern
     case "FOLLOW":
       return actorUsername ? `/u/${actorUsername}` : typeof d.actorId === "string" ? `/creator/${d.actorId}` : "/activity";
     case "PRODUCT_UPDATE":
-    case "PRICE_DROP":
       return typeof d.productId === "string" && d.productId ? `/product/${d.productId}` : "/activity";
     case "POLICY_UPDATE":
       return typeof d.slug === "string" && d.slug ? `/legal/${d.slug}` : "/settings/legal";

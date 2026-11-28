@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
@@ -20,15 +20,10 @@ const baseProps = {
   canUpload: false,
 };
 
-describe("Discover Deals entry (ungated)", () => {
-  it("renders the Deals chip without a hasDeals prop", () => {
+describe("Discover Deals entry (removed)", () => {
+  it("does not render the hard-coded Deals chip", () => {
     render(<DiscoverNext {...baseProps} />);
-    expect(screen.getByRole("button", { name: "Deals" })).toBeInTheDocument();
-  });
-
-  it("navigates to /deals when tapped", () => {
-    render(<DiscoverNext {...baseProps} />);
-    fireEvent.click(screen.getByRole("button", { name: "Deals" }));
-    expect(pushMock).toHaveBeenCalledWith("/deals");
+    expect(screen.queryByRole("button", { name: "Deals" })).not.toBeInTheDocument();
+    expect(screen.queryByText("%")).not.toBeInTheDocument();
   });
 });

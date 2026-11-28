@@ -16,7 +16,7 @@ import { useEffect } from "react";
  * requests to the critical path on slow connections. The list below is
  * therefore the non-overlapping secondary surfaces only: the tabs the user
  * reaches AFTER the feed (discover, trending, products, suggestions, deals,
- * saved, alerts, notifications).
+ * saved, notifications).
  *
  * WHY IT REPEATS:
  *
@@ -34,7 +34,6 @@ const WARM_URLS = [
   // Authenticated surfaces
   "/api/notifications?limit=1",
   "/api/saved?limit=1",
-  "/api/alerts",
   "/api/deals?limit=1",
   // Interactive checks: username availability + search are hit on every
   // keystroke, so a cold lambda there is immediately visible to the user.

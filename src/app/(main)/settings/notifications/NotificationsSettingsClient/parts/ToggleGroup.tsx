@@ -4,7 +4,6 @@ export type NotificationPreferences = {
   followers: boolean;
   mentions: boolean;
   product_updates: boolean;
-  price_drops: boolean;
   creator_updates: boolean;
   brand_opportunities: boolean;
   platform_updates: boolean;

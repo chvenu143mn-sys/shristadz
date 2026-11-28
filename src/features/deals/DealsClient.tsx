@@ -4,8 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Tag, Truck, RefreshCw } from "lucide-react";
 import { OptimizedImage } from "@/lib/ui/OptimizedImage";
-import { openStoreLink } from "@/lib/open-store";
-import { trackDealTap } from "@/services/analytics";
+import { CouponCopy } from "@/lib/ui/CouponCopy";
 import { type DealCard } from "@/lib/deals";
 import type { DealCategory } from "./loadDeals";
 
@@ -101,10 +100,15 @@ export function DealsClient({ initialItems, categories, error }: Props) {
     }
   }, []);
 
-  const onDeal = (deal: DealCard) => {
-    trackDealTap(deal.id, "deals_page");
-    void fetch(`/api/deals/${deal.id}/tap`, { method: "POST" }).catch(() => undefined);
-    openStoreLink(deal.url, deal.id);
+  const goDeal = (id: string) => {
+    router.push(`/deals/${id}`);
+  };
+
+  const onCardKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, id: string) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      goDeal(id);
+    }
   };
 
   return (
@@ -172,7 +176,15 @@ export function DealsClient({ initialItems, categories, error }: Props) {
             {items.map((deal) => {
               const left = secondsLeft(deal.endsAt);
               return (
-                <div key={deal.id} className="dl-card">
+                <div
+                  key={deal.id}
+                  className="dl-card"
+                  role="link"
+                  tabIndex={0}
+                  aria-label={`View details for ${deal.title}`}
+                  onClick={() => goDeal(deal.id)}
+                  onKeyDown={(event) => onCardKeyDown(event, deal.id)}
+                >
                   <div className="dl-media">
                     {deal.imageUrl ? (
                       <OptimizedImage src={deal.imageUrl} alt="" width={300} height={300} />
@@ -207,8 +219,20 @@ export function DealsClient({ initialItems, categories, error }: Props) {
                       {deal.brand.image ? <OptimizedImage src={deal.brand.image} alt="" width={18} height={18} /> : null}
                       {deal.brand.name}
                     </span>
-                    <button type="button" className="dl-cta" onClick={() => onDeal(deal)}>
-                      Open deal
+                    {deal.couponCode ? (
+                      <div className="dl-coupon-wrap">
+                        <CouponCopy code={deal.couponCode} size="sm" className="dl-coupon" />
+                      </div>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="dl-cta"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        goDeal(deal.id);
+                      }}
+                    >
+                      Show deal
                     </button>
                   </div>
                 </div>

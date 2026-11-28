@@ -153,8 +153,7 @@ body {
     min-inline-size: 44px;
   }
   .au-link,
-  .dc-seeall,
-  .nt-bell-btn {
+  .dc-seeall {
     min-block-size: 0;
     min-inline-size: 0;
   }

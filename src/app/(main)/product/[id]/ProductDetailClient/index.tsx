@@ -6,7 +6,6 @@ import type { ProductDetail } from "@/features/products/productDetail";
 import { checkedLabel, disclosureLabel } from "@/lib/product-url.shared";
 import { useFollow } from "@/hooks/useFollow";
 import { useBack } from "@/hooks/useBack";
-import { useToast } from "@/lib/ui/Toast";
 import { ProductHero } from "./parts/ProductHero";
 import { ProductHead } from "./parts/ProductHead";
 import { ProductCta } from "./parts/ProductCta";
@@ -20,9 +19,6 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
   const router = useRouter();
   const goBack = useBack();
   const { following, toggle, isOwn, busy } = useFollow(creator?.id);
-  const [alertDone, setAlertDone] = useState(false);
-  const [alertBusy, setAlertBusy] = useState(false);
-  const { toast } = useToast();
 
   const products = [detail.product, ...detail.siblings.filter((s) => s.id !== detail.product.id)];
   const [activeIdx, setActiveIdx] = useState(0);
@@ -94,16 +90,7 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
 
         <div className="pd-col-details">
           <ProductHead product={product} nonAffiliateDisclosure={nonAffiliateDisclosure} linkUnavailable={linkUnavailable} />
-          <ProductCta
-            product={product}
-            storeApproved={storeApproved}
-            linkChecked={linkChecked}
-            alertDone={alertDone}
-            alertBusy={alertBusy}
-            setAlertDone={setAlertDone}
-            setAlertBusy={setAlertBusy}
-            toast={toast}
-          />
+          <ProductCta product={product} storeApproved={storeApproved} linkChecked={linkChecked} />
           <ProductVideo video={video} creator={creator} following={following} toggle={toggle} isOwn={isOwn} busy={busy} />
         </div>
 

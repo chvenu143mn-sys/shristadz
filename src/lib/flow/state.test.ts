@@ -31,6 +31,11 @@ describe("guest allowlist", () => {
     expect(resolveDestination(guest, "/deals")).toBeNull();
   });
 
+  it("lets guests open a deal details page", () => {
+    expect(isPublicPath("/deals/deal-1")).toBe(true);
+    expect(resolveDestination(guest, "/deals/deal-1")).toBeNull();
+  });
+
   it("lets guests reach the public pricing page", () => {
     expect(isPublicPath("/pricing")).toBe(true);
     expect(resolveDestination(guest, "/pricing")).toBeNull();

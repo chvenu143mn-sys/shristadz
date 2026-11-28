@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   Flag,
   Bell,
-  BellRing,
   Globe,
   LogOut,
   Film,
@@ -103,7 +102,6 @@ export function SettingsClient({
     "settings.row_brand": "Brand",
     "settings.uploads_left": "{used}/{limit} uploads left",
     "settings.row_notifications": "Notifications",
-    "settings.row_price_alerts": "Price alerts",
     "settings.row_deals": "Deals",
     "settings.row_your_videos": "Your videos",
     "settings.row_creator_trust": "Creator trust",
@@ -165,12 +163,6 @@ export function SettingsClient({
       icon: <Bell size={20} />,
       label: t["settings.row_notifications"],
       href: "/settings/notifications",
-    },
-    {
-      id: "alerts",
-      icon: <BellRing size={20} />,
-      label: t["settings.row_price_alerts"],
-      href: "/alerts",
     },
     {
       id: "deals",

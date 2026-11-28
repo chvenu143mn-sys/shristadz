@@ -1,7 +1,6 @@
 "use client";
 
-import type { Dispatch, SetStateAction } from "react";
-import { ArrowUpRight, ShieldCheck, Bell, BellRing } from "lucide-react";
+import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { openStoreLink } from "@/lib/open-store";
 import { isAllowedProductUrl } from "@/lib/product-url";
 import type { ProductDetailProduct } from "@/features/products/productDetail";
@@ -10,23 +9,9 @@ type ProductCtaProps = {
   product: ProductDetailProduct;
   storeApproved: boolean;
   linkChecked: string | null;
-  alertDone: boolean;
-  alertBusy: boolean;
-  setAlertDone: Dispatch<SetStateAction<boolean>>;
-  setAlertBusy: Dispatch<SetStateAction<boolean>>;
-  toast: (message: string) => void;
 };
 
-export function ProductCta({
-  product,
-  storeApproved,
-  linkChecked,
-  alertDone,
-  alertBusy,
-  setAlertDone,
-  setAlertBusy,
-  toast,
-}: ProductCtaProps) {
+export function ProductCta({ product, storeApproved, linkChecked }: ProductCtaProps) {
   return (
     <>
       {product.url && product.store && storeApproved && (
@@ -48,38 +33,6 @@ export function ProductCta({
               </span>
             )}
           </p>
-          <div className="pd-cta-actions">
-            <button
-              type="button"
-              disabled={alertDone || alertBusy}
-              onClick={async () => {
-                if (alertDone) return;
-                setAlertBusy(true);
-                try {
-                  const res = await fetch("/api/alerts", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ productId: product.id, targetPrice: product.price }),
-                  });
-                  if (res.status === 401) {
-                    toast("Sign in to set a price alert");
-                    return;
-                  }
-                  if (res.ok) {
-                    setAlertDone(true);
-                    toast("Price alert set. We'll notify you on a price drop.");
-                  } else toast("Alert failed");
-                } finally {
-                  setAlertBusy(false);
-                }
-              }}
-              className={`pd-btn-secondary ${alertDone ? "pd-btn-secondary--active" : ""}`}
-              style={alertDone ? { opacity: 1, background: "#18191F", color: "rgba(255,255,255,.48)", borderColor: "rgba(255,255,255,.08)" } : undefined}
-            >
-              {alertDone ? <BellRing size={14} /> : <Bell size={14} />}
-              {alertDone ? "Alert set" : alertBusy ? "..." : "Price drop alert"}
-            </button>
-          </div>
         </div>
       )}
 

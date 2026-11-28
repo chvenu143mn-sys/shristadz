@@ -207,7 +207,7 @@ export function CreatorTrustClient() {
                 <p className="st-help" style={{ marginTop: 10 }}>
                   {hasHistory
                     ? `${approvals} of ${maxApprovals} consecutive approvals since your last strike.`
-                    : "Once a reviewer approves your videos, your progress appears here."}
+                    : `Once a reviewer approves your videos, your progress appears here. It takes ${maxApprovals} consecutive approvals since your last strike to become eligible, and auto-publish only runs while the site-wide switch is on.`}
                 </p>
                 <p className="st-help" style={{ marginTop: 6 }}>
                   {copy.decay}

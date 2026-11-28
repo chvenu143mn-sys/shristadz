@@ -54,15 +54,6 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
         </div>
       </div>
 
-      <div className="dc-cats" role="list">
-        <button className="dc-cat" onClick={() => router.push("/deals")}>
-          <span className="dc-cat-img" aria-hidden>
-            <span className="dc-cat-fallback">%</span>
-          </span>
-          <span className="dc-cat-label">Deals</span>
-        </button>
-      </div>
-
       {categories?.length > 0 && (
         <div className="dc-cats" role="list">
           {categories.slice(0, 6).map((c) => (
@@ -168,14 +159,12 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
           </div>
           <div className="dc-rail">
             {creators.slice(0, 8).map((c) => (
-              <button key={c.id} type="button" className="dc-rail-card" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "12px" }} onClick={() => router.push(`/creator/${c.id}`)}>
+              <button key={c.id} type="button" className="dc-rail-card dc-rail-card--creator" onClick={() => router.push(`/creator/${c.id}`)}>
                 {c.avatarUrl ? (
                   <OptimizedImage src={optimizedImageUrl(c.avatarUrl, { width: 96, height: 96, fit: "cover" })} alt="" width={48} height={48} className="h-12 w-12 rounded-full object-cover" />
                 ) : (
-                  <span style={{ width: "48px", height: "48px", borderRadius: "50%", background: "var(--dc-surface-2)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16, color: "var(--dc-ink-3)" }}>{(c.displayName || "?").charAt(0).toUpperCase()}</span>
+                  <span className="dc-rail-card-avatar-fallback">{(c.displayName || "?").charAt(0).toUpperCase()}</span>
                 )}
-                <span style={{ marginTop: "8px", fontSize: "12px", fontWeight: 700, color: "var(--dc-ink)" }}>{c.displayName}</span>
-                <span style={{ fontSize: "11px", color: "var(--dc-ink-3)" }}>{c.followers} followers</span>
               </button>
             ))}
           </div>

@@ -11,7 +11,6 @@ const DEFAULTS = {
   followers: true,
   mentions: true,
   product_updates: true,
-  price_drops: false,
   creator_updates: true,
   brand_opportunities: false,
   platform_updates: true,

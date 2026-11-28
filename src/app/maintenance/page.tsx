@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Wrench } from "lucide-react";
 
+import { MaintenanceActionLink } from "./MaintenanceActionLink";
 import "@/features/static/static.css";
 import { colors } from "@/design-system";
 import { getMaintenanceMessage } from "@/lib/maintenance-message";
@@ -33,12 +33,12 @@ export default async function MaintenancePage() {
         </p>
       </div>
       <div style={{ marginTop: 32, display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 448 }}>
-        <Link href="/feed" className="stc-btn stc-btn--accent" style={{ width: "100%" }}>
+        <MaintenanceActionLink href="/feed" className="stc-btn stc-btn--accent" style={{ width: "100%" }}>
           Try again
-        </Link>
-        <Link href="/" className="stc-btn" style={{ width: "100%", background: colors.surface, color: colors.ink, border: "1px solid rgba(255,255,255,.08)" }}>
+        </MaintenanceActionLink>
+        <MaintenanceActionLink href="/" className="stc-btn" style={{ width: "100%", background: colors.surface, color: colors.ink, border: "1px solid rgba(255,255,255,.08)" }}>
           Go home
-        </Link>
+        </MaintenanceActionLink>
       </div>
       <p style={{ marginTop: 40, fontSize: 11, color: "rgba(255,255,255,.48)" }}>If this persists, contact support@getnayi.com.</p>
     </div>

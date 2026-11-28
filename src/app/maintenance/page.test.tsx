@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 
@@ -43,5 +45,21 @@ describe("/maintenance", () => {
     expect(screen.getByRole("heading", { name: "Getnayi is under maintenance" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/feed");
     expect(screen.getByRole("link", { name: "Go home" })).toHaveAttribute("href", "/");
+  });
+
+  it("uses full-page anchors so the recovery actions re-run the middleware", () => {
+    const pageSource = readFileSync(
+      resolve(process.cwd(), "src", "app", "maintenance", "page.tsx"),
+      "utf8"
+    );
+    expect(pageSource).not.toMatch(/from\s+"next\/link"/);
+    expect(pageSource).toMatch(/<MaintenanceActionLink href="\/feed"/);
+    expect(pageSource).toMatch(/<MaintenanceActionLink href="\/"/);
+    const actionSource = readFileSync(
+      resolve(process.cwd(), "src", "app", "maintenance", "MaintenanceActionLink.tsx"),
+      "utf8"
+    );
+    expect(actionSource).toMatch(/preventDefault\(\)/);
+    expect(actionSource).toMatch(/window\.location\.assign\(href\)/);
   });
 });

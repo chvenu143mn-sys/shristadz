@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
@@ -19,6 +19,8 @@ export default function MaintenancePage() {
   const [cancelBusy, setCancelBusy] = useState<string | null>(null);
   const [sheetError, setSheetError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [toggleBusy, setToggleBusy] = useState(false);
+  const toggleBusyRef = useRef(false);
 
   useEffect(() => {
     fetch("/api/maintenance", { cache: "no-store" })
@@ -137,7 +139,11 @@ export default function MaintenancePage() {
             role="switch"
             aria-checked={enabled}
             aria-label="Toggle maintenance mode"
+            disabled={toggleBusy}
             onClick={async () => {
+              if (toggleBusyRef.current) return;
+              toggleBusyRef.current = true;
+              setToggleBusy(true);
               const next = !enabled;
               setEnabled(next);
               setActionError("");
@@ -155,6 +161,9 @@ export default function MaintenancePage() {
               } catch {
                 setActionError("Failed to update maintenance mode. Check your connection.");
                 setEnabled(!next);
+              } finally {
+                toggleBusyRef.current = false;
+                setToggleBusy(false);
               }
             }}
             className={enabled ? "relative h-6 w-11 rounded-full bg-warning transition-colors duration-state ease-calm" : "relative h-6 w-11 rounded-full bg-white/12 transition-colors duration-state ease-calm"}

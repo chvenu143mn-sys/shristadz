@@ -47,7 +47,7 @@ const SESSION_REFRESH_TIMEOUT_MS = 4_000;// updateSession()'s only effect is the
 const SESSION_REFRESH_SKIP_WHILE_FRESH_MS = 5 * 60_000;
 
 const PROXY = { limit: 300, windowMs: 60_000 } as const;
-const MAINTENANCE_CACHE_MS = 30_000;
+const MAINTENANCE_CACHE_MS = 2_000;
 const MAINTENANCE_FAIL_CACHE_MS = 300_000; // GF-20: circuit breaker  -  after 2 consecutive failures, stop taxing every request
 
 // Shared (cross-instance) cache key. The module-level cache below lives in
@@ -55,9 +55,11 @@ const MAINTENANCE_FAIL_CACHE_MS = 300_000; // GF-20: circuit breaker  -  after 2
 // page request paid a Supabase round trip to read a flag that another
 // instance had already read. Redis is shared by every instance, so the same
 // lookup costs one fast REST GET (hard-capped at 250ms) instead of a database
-// read on the critical path.
+// read on the critical path. Both this TTL and the per-instance cache above
+// stay at two seconds: an operator toggling maintenance off must be reflected
+// on the live site almost immediately, not a half-minute later.
 const MAINTENANCE_REDIS_KEY = "maintenance-mode:v1";
-const MAINTENANCE_REDIS_TTL_SECONDS = 30;
+const MAINTENANCE_REDIS_TTL_SECONDS = 2;
 
 let maintenanceCache: { enabled: boolean; at: number; failStreak: number } | null = null;
 
@@ -700,7 +702,11 @@ export async function middleware(request: NextRequest) {
     if (await maintenanceP) {
       const rewrite = NextResponse.rewrite(new URL("/maintenance", request.url), {
         request: { headers: requestHeaders },
-        headers: { "x-gn-rid": rid, "Retry-After": "3600" },
+        headers: {
+          "x-gn-rid": rid,
+          "Retry-After": "3600",
+          "Cache-Control": "no-store, max-age=0",
+        },
       });
       return respond(rewrite, authCookies);
     }

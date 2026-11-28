@@ -24,12 +24,13 @@ export function LoadError({
 }: LoadErrorProps) {
   const router = useRouter();
   return (
-    <ErrorState
-      title={title}
-      description={description}
-      onRetry={() => router.refresh()}
-      compact={compact}
-      className={className}
-    />
+    <div className={compact ? "contents [&>div]:min-h-[40dvh] [&>div]:py-10" : "contents"}>
+      <ErrorState
+        title={title}
+        description={description}
+        onRetry={() => router.refresh()}
+        className={className}
+      />
+    </div>
   );
 }

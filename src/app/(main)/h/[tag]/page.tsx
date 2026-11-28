@@ -128,13 +128,10 @@ export default async function HashtagPage({
           </Link>
           <h1 className="sr-tag-title">#{tag}</h1>
         </div>
-        <div className="sr-empty">
-          <LoadError
-            title={errorTitle}
-            description={errorSub.replace("{tag}", tag)}
-            compact
-          />
-        </div>
+        <LoadError
+          title={errorTitle}
+          description={errorSub.replace("{tag}", tag)}
+        />
       </div>
     );
   }

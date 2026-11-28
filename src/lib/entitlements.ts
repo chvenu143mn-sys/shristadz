@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PlanId, PlanStatus, Entitlements, Subscription } from "@/lib/entitlements/types";
 import { PlanEntitlements, planEntitlements, isPlanId, PLAN_ORDER, PAID_PLAN_IDS } from "@/lib/entitlements/types";
+import { DAILY_UPLOAD_LIMIT, parseAllowance, type UploadAllowance } from "@/lib/upload-policy";
 
 export type { PlanId, PlanStatus, Entitlements, Subscription };
 export { planEntitlements, isPlanId, PLAN_ORDER, PAID_PLAN_IDS };
@@ -117,25 +118,32 @@ export async function getRemainingVideoQuota(
 }
 
 /**
- * Atomically reserve one upload slot. Returns false when the plan limit is
- * already reached  -  callers must not proceed.
+ * Pre-check the upload allowance: the block reason, the monthly and daily
+ * counters, the live strike count and the latest enforcing hold.
  *
- * The limit is passed from here (the single config source) into the SQL
- * function, which performs the check-and-increment under a row lock so
- * concurrent requests cannot both consume the last slot. The limit derives
- * from the plan row alone  -  the usage counter is not an input, so it is not
- * read here.
+ * A `null` result means "no opinion": the caller proceeds. That is the correct
+ * direction for a pre-check, because the authoritative refusal lives inside
+ * `create_upload_session`, which fails closed. A pre-check that failed closed
+ * would turn one transient RPC error into a total upload outage.
  */
-export async function reserveVideoUpload(userId: string, subscription?: Subscription): Promise<boolean> {
-  const sub = subscription ?? (await getSubscription(userId));
-  const limit = entitlementsFor(sub).videoLimit;
-  const admin = createAdminClient();
-  const { data, error } = await admin.rpc("reserve_video_upload", {
-    p_user_id: userId,
-    p_limit: limit,
-  });
-  if (error) throw error;
-  return data === true;
+export async function resolveUploadAllowance(
+  userId: string,
+  planLimit: number,
+  dailyLimit: number = DAILY_UPLOAD_LIMIT,
+): Promise<UploadAllowance | null> {
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin.rpc("resolve_upload_allowance", {
+      p_user_id: userId,
+      p_plan_limit: planLimit,
+      p_daily_limit: dailyLimit,
+    });
+    if (error) throw error;
+    return parseAllowance(data);
+  } catch (error) {
+    console.error("[entitlements] resolve_upload_allowance failed", error);
+    return null;
+  }
 }
 
 /** Release a reserved slot when the upload produced no video. */
@@ -318,15 +326,18 @@ export type UploadGateResult =
 /**
  * The single gate every upload path must pass. Server-side only.
  *
- * Order matters: approval first (cheap, no reservation), then the atomic
- * quota reservation. A caller that reserves and then fails must call
- * releaseVideoUpload() so an abandoned upload does not consume the slot.
+ * Order matters: approval first (cheap, no reservation), then the quota read.
+ * The reservation itself lives in `create_upload_session`, which is the only
+ * writer of the monthly counter, so this gate never charges a slot.
  */
 export async function creatorApprovalRequired(): Promise<boolean> {
   return creatorApprovalRequiredInternal();
 }
 
-export async function gateVideoUpload(userId: string): Promise<UploadGateResult> {
+export async function gateVideoUpload(
+  userId: string,
+  subscription?: Subscription,
+): Promise<UploadGateResult> {
   if (await creatorApprovalRequiredInternal()) {
     if (!(await isApprovedCreator(userId))) {
       // Honest blocked-copy: distinguish never-applied from awaiting-review
@@ -370,13 +381,13 @@ export async function gateVideoUpload(userId: string): Promise<UploadGateResult>
     }
   }
 
-  // One plan read serves the reservation (limit), the denial message and the
-  // post-reservation usage read  -  the chain used to re-read the plan row twice.
-  const subscription = await getSubscription(userId);
-  const limit = entitlementsFor(subscription).videoLimit;
+  // One plan read serves the limit and the denial message. Callers that
+  // already hold the subscription pass it in.
+  const sub = subscription ?? (await getSubscription(userId));
+  const limit = entitlementsFor(sub).videoLimit;
 
-  const reserved = await reserveVideoUpload(userId, subscription);
-  if (!reserved) {
+  const { remaining } = await videoUploadUsage(userId, limit);
+  if (remaining <= 0) {
     return {
       ok: false,
       code: "UPLOAD_LIMIT_REACHED",
@@ -384,6 +395,5 @@ export async function gateVideoUpload(userId: string): Promise<UploadGateResult>
     };
   }
 
-  const { remaining } = await videoUploadUsage(userId, limit);
   return { ok: true, remaining };
 }

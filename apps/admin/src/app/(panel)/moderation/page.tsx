@@ -11,6 +11,7 @@ import { Play, Check, Trash2, Eye, TriangleAlert } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { riskPresentation, riskToneClass } from "@/lib/moderation-display";
 import { PAGE_SIZE, pageIndexFor, pushCursor, shouldReturnToHead } from "@/lib/review-page";
+import { CreatorTrustDrawer } from "./CreatorTrustDrawer";
 import {
   RISK_BANDS,
   VIDEO_STATUS_FILTERS,
@@ -65,6 +66,8 @@ export default function ModerationPage() {
   const [statusFilter, setStatusFilter] = useState<VideoStatusFilter>("all");
   const [minRisk, setMinRisk] = useState(0);
   const [duplicatesOnly, setDuplicatesOnly] = useState(false);
+  const [sampledOnly, setSampledOnly] = useState(false);
+  const [drawerCreatorId, setDrawerCreatorId] = useState<string | null>(null);
   const [filteredTotal, setFilteredTotal] = useState<number | null>(null);
   const [videoNext, setVideoNext] = useState<string | null>(null);
   const [reportNext, setReportNext] = useState<string | null>(null);
@@ -94,7 +97,7 @@ export default function ModerationPage() {
     const pageIndex = pageIndexFor(page, videoCursors);
     const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
     for (const [key, value] of Object.entries(
-      videoFilterParams({ status: statusFilter, minRisk, duplicatesOnly })
+      videoFilterParams({ status: statusFilter, minRisk, duplicatesOnly, sampledOnly })
     )) {
       params.set(key, value);
     }
@@ -134,7 +137,7 @@ export default function ModerationPage() {
       .finally(() => {
         if (seq === requestSeq.current) setLoading(false);
       });
-  }, [page, videoCursors, reportCursors, tab, statusFilter, minRisk, duplicatesOnly, resetToHead]);
+  }, [page, videoCursors, reportCursors, tab, statusFilter, minRisk, duplicatesOnly, sampledOnly, resetToHead]);
 
   useEffect(() => {
     load();
@@ -301,6 +304,9 @@ export default function ModerationPage() {
               type="button"
               onClick={() => {
                 setStatusFilter(s);
+                // `sampled=1` only exists on the auto-published view, and the
+                // parser rejects it elsewhere, so drop it when leaving.
+                if (s !== "auto-published") setSampledOnly(false);
                 resetToHead();
               }}
               className={cn(
@@ -342,6 +348,22 @@ export default function ModerationPage() {
           >
             Auto-flagged duplicates
           </button>
+          {statusFilter === "auto-published" && (
+            <button
+              type="button"
+              aria-pressed={sampledOnly}
+              onClick={() => {
+                setSampledOnly((v) => !v);
+                resetToHead();
+              }}
+              className={cn(
+                "rounded-full border px-3 py-1.5 text-micro font-medium transition-colors duration-state ease-calm",
+                sampledOnly ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
+              )}
+            >
+              Sampled only
+            </button>
+          )}
         </div>
       )}
 
@@ -408,7 +430,17 @@ export default function ModerationPage() {
                     {v.caption}
                   </button>
                   <p className="flex flex-wrap items-center gap-2 pt-0.5 text-label text-ink-2">
-                    <span>{v.creator}</span>
+                    {v.creatorId ? (
+                      <button
+                        type="button"
+                        onClick={() => setDrawerCreatorId(v.creatorId ?? null)}
+                        className="hover:text-ink hover:underline"
+                      >
+                        {v.creator}
+                      </button>
+                    ) : (
+                      <span>{v.creator}</span>
+                    )}
                     {v.priority && <PriorityBadge />}
                     <span>· {v.views.toLocaleString()} views</span>
                   </p>
@@ -449,7 +481,7 @@ export default function ModerationPage() {
           })}
           {flagged.length === 0 && (
             <p className="rounded-rmd border border-line bg-surface py-12 text-center text-label text-ink-3">
-              {isVideoFilterActive({ status: statusFilter, minRisk, duplicatesOnly })
+              {isVideoFilterActive({ status: statusFilter, minRisk, duplicatesOnly, sampledOnly })
                 ? "No videos match these filters."
                 : "Queue is clear. Nice work."}
             </p>
@@ -540,6 +572,11 @@ export default function ModerationPage() {
           </div>
         </div>
       </Sheet>
+
+      <CreatorTrustDrawer
+        creatorId={drawerCreatorId}
+        onClose={() => setDrawerCreatorId(null)}
+      />
     </>
   );
 }

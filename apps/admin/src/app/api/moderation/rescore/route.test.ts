@@ -5,6 +5,7 @@ const h = vi.hoisted(() => {
     video: null as any,
     rescore: null as any,
     calls: [] as Array<{ table: string; method: string; args: any[] }>,
+    rpcs: [] as Array<{ fn: string; args: any }>,
     audits: [] as any[],
   };
   function builder(table: string) {
@@ -20,7 +21,13 @@ const h = vi.hoisted(() => {
   }
   return {
     state,
-    admin: { from: (table: string) => builder(table) },
+    admin: {
+      from: (table: string) => builder(table),
+      rpc: async (fn: string, args: any) => {
+        state.rpcs.push({ fn, args });
+        return { data: null, error: null };
+      },
+    },
     rescoreVideo: vi.fn(async () => state.rescore),
     logAdminAction: vi.fn(async (input: any) => {
       state.audits.push(input);
@@ -77,6 +84,7 @@ beforeEach(() => {
     decisionSource: "automatic",
   };
   h.state.calls = [];
+  h.state.rpcs = [];
   h.state.audits = [];
   h.rescoreVideo.mockClear();
   h.logAdminAction.mockClear();
@@ -170,5 +178,13 @@ describe("POST /api/moderation/rescore", () => {
     expect(body.moderationDecision).toBe("MANUAL_REMOVED");
     expect(body.status).toBe("REMOVED");
     expect(body.decisionSource).toBe("status");
+  });
+
+  it("never touches the creator-trust ledger: a re-score is not a new verdict", async () => {
+    // Re-scoring the same stored row must not re-write the verdict, mint a
+    // strike or move a trust counter, or one click would farm approvals.
+    await post({ id: ID });
+    expect(h.state.rpcs).toEqual([]);
+    expect(h.state.audits.map((a) => a.action)).toEqual(["video.risk.rescore"]);
   });
 });

@@ -49,6 +49,9 @@ export async function PATCH(request: NextRequest) {
     const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
+    // One id per request: it is the RPC's action key (so a 200-video removal
+    // records one strike, not 200) and it still groups the audit rows below.
+    const batchId = crypto.randomUUID();
     const body = await request.json().catch(() => ({}));
 
     const parsed = parseBulkRequest(body, "status", VIDEO_STATUSES, "Valid status is required");
@@ -106,37 +109,37 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const movableIds = movable.map((video) => video.id);
-    const decision = MANUAL_DECISIONS[nextStatus];
-    const update: {
-      status: string;
-      moderationDecision?: string;
-      moderatedAt?: string;
-      rejectionReason?: string | null;
-    } = { status: nextStatus };
-    if (decision) {
-      update.moderationDecision = decision;
-      update.moderatedAt = new Date().toISOString();
-    }
-    if (reason && (nextStatus === "REJECTED" || nextStatus === "REMOVED")) {
-      update.rejectionReason = reason;
-    } else if (nextStatus === "PUBLISHED") {
-      update.rejectionReason = null;
-    }
+    const decision = MANUAL_DECISIONS[nextStatus] ?? null;
+    const expected: Record<string, string> = {};
+    for (const video of movable) expected[video.id] = video.status;
 
-    const { data: updatedRows, error } = await admin
-      .from("Video")
-      .update(update)
-      .in("id", movableIds)
-      .select("id");
+    // One definer call journals the verdicts and any strike in the same
+    // transaction as the transition. The reply owns the per-item outcome, so
+    // the old "Update did not apply" reconciliation loop is gone.
+    const { data: reply, error } = await admin.rpc("record_moderation_bulk_verdict", {
+      p_video_ids: movable.map((video) => video.id),
+      p_expected: expected,
+      p_status: nextStatus,
+      p_decision: decision,
+      p_reason: reason ?? null,
+      p_action_key: `bulk:${batchId}`,
+      p_actor_id: auth.user.id,
+    });
     if (error) throw error;
 
-    const updatedIds = (updatedRows ?? []).map((row) => (row as { id: string }).id);
-    const updatedSet = new Set(updatedIds);
-    for (const id of movableIds) {
-      if (!updatedSet.has(id)) skipped.push({ id, reason: "Update did not apply" });
+    const bulk = reply as
+      | { ok?: boolean; error?: string; updated?: string[]; skipped?: Skipped[] }
+      | null;
+    if (bulk?.ok !== true) {
+      throw new Error(`record_moderation_bulk_verdict failed: ${bulk?.error ?? "unknown"}`);
     }
 
+    const updatedIds = Array.isArray(bulk.updated) ? bulk.updated : [];
+    for (const item of bulk.skipped ?? []) {
+      if (item && typeof item.id === "string") skipped.push(item);
+    }
+
+    const updatedSet = new Set(updatedIds);
     const moved = movable.filter((video) => updatedSet.has(video.id));
     const alerts = moved
       .filter((video) => video.creatorId)
@@ -164,7 +167,6 @@ export async function PATCH(request: NextRequest) {
     // single click groupable; `adminId` is passed so 200 rows cost 200 inserts
     // rather than 200 extra auth lookups. `logAdminAction` never throws, so a
     // failed row cannot un-succeed an update that already committed.
-    const batchId = crypto.randomUUID();
     await mapLimit(moved, AUDIT_CONCURRENCY, (video) =>
       logAdminAction({
         action: "video.bulk_status_update",

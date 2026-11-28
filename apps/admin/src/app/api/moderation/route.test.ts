@@ -5,6 +5,8 @@ const h = vi.hoisted(() => {
   const state = {
     results: {} as Record<string, Result[]>,
     calls: [] as Array<{ table: string; method: string; args: any[] }>,
+    rpcs: [] as Array<{ fn: string; args: any }>,
+    rpcResult: { ok: true } as any,
   };
   const dequeue = (table: string): Result => {
     const queue = state.results[table];
@@ -12,27 +14,48 @@ const h = vi.hoisted(() => {
   };
   function builder(table: string) {
     const q: any = {};
-    for (const method of ["select", "eq", "in", "gte", "order", "or", "limit"]) {
+    for (const method of ["select", "eq", "in", "gte", "order", "or", "limit", "update"]) {
       q[method] = (...args: any[]) => {
-        if (["select", "eq", "in", "gte", "or", "limit"].includes(method)) {
+        if (["select", "eq", "in", "gte", "or", "limit", "update"].includes(method)) {
           state.calls.push({ table, method, args });
         }
         return q;
       };
     }
+    q.maybeSingle = async () => dequeue(table);
     q.then = (onF: any, onR: any) => Promise.resolve(dequeue(table)).then(onF, onR);
     return q;
   }
-  return { state, admin: { from: (table: string) => builder(table) } };
+  return {
+    state,
+    admin: {
+      from: (table: string) => builder(table),
+      rpc: async (fn: string, args: any) => {
+        state.rpcs.push({ fn, args });
+        return { data: state.rpcResult, error: null };
+      },
+    },
+  };
 });
 
 vi.mock("@/lib/session", () => ({
-  requireAdminWithRateLimit: vi.fn(async () => ({ user: { id: "admin-1" } })),
+  requireAdminWithRateLimit: vi.fn(async () => ({
+    user: { id: "admin-1", role: "ADMIN", isAdmin: true },
+  })),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => h.admin }));
 vi.mock("@/lib/bunny-signed-assets", () => ({ getBunnySignedAssetUrls: vi.fn(async () => null) }));
+vi.mock("@/lib/bunny-readiness", () => ({
+  bunnyPlaybackReady: vi.fn(async () => ({ ready: true })),
+}));
+vi.mock("@/lib/audit", () => ({ logAdminAction: vi.fn(async () => {}) }));
+vi.mock("@/lib/notify", () => ({
+  notifyUser: vi.fn(async () => {}),
+  notifyUsers: vi.fn(async () => {}),
+  videoStatusAlert: vi.fn(() => ({ title: "Status changed", body: "Your video changed status." })),
+}));
 
-import { GET } from "./route";
+import { GET, PATCH } from "./route";
 import { encodeVideoCursor, parseVideoCursor, videoAfterFilter } from "@/lib/review-cursor";
 
 const ID_A = "11111111-1111-1111-1111-111111111111";
@@ -188,5 +211,92 @@ describe("GET /api/moderation — filters", () => {
     expect(body.videoFilteredTotal).toBeNull();
     // list + pending + flagged, and no fourth count for a filter that is not set.
     expect(h.state.calls.filter((c) => c.method === "select" && c.table === "Video")).toHaveLength(3);
+  });
+});
+
+function patch(body: unknown): Promise<Response> {
+  return PATCH(
+    new Request("http://localhost/api/moderation", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }) as any,
+  ) as Promise<Response>;
+}
+
+function seedVerdict(
+  before: Record<string, unknown> | null = {
+    status: "PENDING",
+    creatorId: "creator-1",
+    title: "Video",
+    videoUrl: "https://cdn.example/v.m3u8",
+  },
+  creator: Record<string, unknown> | null = { id: "creator-1", role: "USER", isAdmin: false },
+  rpcResult: any = { ok: true },
+) {
+  h.state.results["Video"] = [{ data: before }];
+  h.state.results["User"] = [{ data: creator }];
+  h.state.rpcResult = rpcResult;
+}
+
+describe("PATCH /api/moderation — one RPC per verdict", () => {
+  beforeEach(() => {
+    h.state.results = {};
+    h.state.calls = [];
+    h.state.rpcs = [];
+    h.state.rpcResult = { ok: true };
+  });
+
+  it("rejects a malformed reason before reading anything", async () => {
+    const res = await patch({ id: ID_A, status: "REJECTED", reason: "   " });
+    expect(res.status).toBe(400);
+    expect(h.state.calls).toEqual([]);
+    expect(h.state.rpcs).toEqual([]);
+  });
+
+  it("rejects an unknown status", async () => {
+    const res = await patch({ id: ID_A, status: "DELETED", reason: "nope" });
+    expect(res.status).toBe(400);
+    expect(h.state.rpcs).toEqual([]);
+  });
+
+  it("rejects a transition the state machine forbids", async () => {
+    seedVerdict({ status: "PUBLISHED", creatorId: "creator-1", title: "Video", videoUrl: null });
+    const res = await patch({ id: ID_A, status: "PENDING", reason: "nope" });
+    expect(res.status).toBe(400);
+    expect(h.state.rpcs).toEqual([]);
+  });
+
+  it("records the verdict through the RPC and never writes the row directly", async () => {
+    seedVerdict();
+
+    const res = await patch({ id: ID_A, status: "REJECTED", reason: "Off policy" });
+
+    expect(res.status).toBe(200);
+    expect(h.state.rpcs).toHaveLength(1);
+    const [{ fn, args }] = h.state.rpcs;
+    expect(fn).toBe("record_moderation_verdict");
+    expect(args).toEqual({
+      p_video_id: ID_A,
+      p_expected_status: "PENDING",
+      p_status: "REJECTED",
+      p_decision: "MANUAL_REJECTED",
+      p_reason: "Off policy",
+      p_action_key: `single:${ID_A}:PENDING->REJECTED`,
+      p_actor_id: "admin-1",
+    });
+    expect(h.state.calls.filter((c) => c.method === "update")).toEqual([]);
+  });
+
+  it("409s a lost race instead of overwriting the newer verdict", async () => {
+    seedVerdict(undefined, undefined, { ok: false, error: "STATUS_CHANGED" });
+    const res = await patch({ id: ID_A, status: "REJECTED", reason: "Off policy" });
+    expect(res.status).toBe(409);
+  });
+
+  it("404s a video that disappeared between the read and the verdict", async () => {
+    seedVerdict(null, null, { ok: false, error: "NOT_FOUND" });
+    const res = await patch({ id: ID_A, status: "REJECTED", reason: "Off policy" });
+    expect(res.status).toBe(404);
   });
 });

@@ -52,14 +52,23 @@ export async function GET(request: Request) {
     // paging would page over a set the operator cannot see and reintroduce the
     // skips the cursor exists to prevent. The cursor predicate is applied on
     // top of these, so a page boundary stays valid while the set shrinks.
+    // A filter that replaces the status predicate (`auto-published`,
+    // `reupload`) returns `null`; `sampledOnly` only exists on the
+    // auto-published view, and parsing enforces that.
+    const statusList = videoStatusList(filter);
     let videoQuery = admin
       .from("Video")
       .select(`
         id, title, description, thumbnailUrl, videoUrl, status, viewCount, createdAt,
         "riskScore", "moderationDecision", "moderationReasons", "moderatedAt",
         creator:User!Video_creatorId_fkey(id, name, username, image, plan, "planStatus")
-      `)
-      .in("status", videoStatusList(filter));
+      `);
+    if (statusList) videoQuery = videoQuery.in("status", statusList);
+    if (filter.status === "auto-published") {
+      videoQuery = videoQuery.not("autoPublishedAt", "is", null);
+    }
+    if (filter.status === "reupload") videoQuery = videoQuery.eq("reuploadMatch", true);
+    if (filter.sampledOnly) videoQuery = videoQuery.eq("autoPublishSample", true);
     if (filter.minRisk > 0) videoQuery = videoQuery.gte("riskScore", filter.minRisk);
     if (filter.duplicatesOnly) {
       videoQuery = videoQuery.eq("moderationDecision", "AUTO_DUPLICATE");
@@ -102,10 +111,13 @@ export async function GET(request: Request) {
     // an unfiltered queue for a filtered pager would read "50 of 3000" on a
     // filter matching 60 rows.
     const countFilteredVideos = async (): Promise<number | null> => {
-      let query = admin
-        .from("Video")
-        .select("id", { count: "exact", head: true })
-        .in("status", videoStatusList(filter));
+      let query = admin.from("Video").select("id", { count: "exact", head: true });
+      if (statusList) query = query.in("status", statusList);
+      if (filter.status === "auto-published") {
+        query = query.not("autoPublishedAt", "is", null);
+      }
+      if (filter.status === "reupload") query = query.eq("reuploadMatch", true);
+      if (filter.sampledOnly) query = query.eq("autoPublishSample", true);
       if (filter.minRisk > 0) query = query.gte("riskScore", filter.minRisk);
       if (filter.duplicatesOnly) query = query.eq("moderationDecision", "AUTO_DUPLICATE");
       const { count, error } = await query;
@@ -267,28 +279,37 @@ export async function PATCH(request: NextRequest) {
       REJECTED: "MANUAL_REJECTED",
       REMOVED: "MANUAL_REMOVED",
     };
-    const update: {
-      status: string;
-      moderationDecision?: string;
-      moderatedAt?: string;
-      rejectionReason?: string | null;
-    } = { status: nextStatus };
-    const decision = MANUAL_DECISIONS[nextStatus];
-    if (decision) {
-      update.moderationDecision = decision;
-      update.moderatedAt = new Date().toISOString();
+
+    const decision = MANUAL_DECISIONS[nextStatus] ?? null;
+    const { data: result, error } = await admin.rpc("record_moderation_verdict", {
+      p_video_id: id,
+      p_expected_status: before?.status ?? null,
+      p_status: nextStatus,
+      p_decision: decision,
+      p_reason: takedownReason,
+      p_action_key: `single:${id}:${before?.status}->${nextStatus}`,
+      p_actor_id: auth.user.id,
+    });
+    if (error) throw error;
+
+    const reply = result as
+      | { ok?: boolean; error?: string; verdictWritten?: boolean; strikeWritten?: boolean }
+      | null;
+    if (reply?.ok !== true) {
+      if (reply?.error === "NOT_FOUND") return adminError(request, "Video not found", 404);
+      if (reply?.error === "STATUS_CHANGED") {
+        return adminError(request, "This video was just updated by another operator", 409);
+      }
+      throw new Error(`record_moderation_verdict failed: ${reply?.error ?? "unknown"}`);
     }
-    if (takedownReason && (nextStatus === "REJECTED" || nextStatus === "REMOVED")) {
-      update.rejectionReason = takedownReason;
-    } else if (nextStatus === "PUBLISHED") {
-      update.rejectionReason = null;
+    if (reply.verdictWritten || reply.strikeWritten) {
+      console.info("[moderation] verdict", {
+        id,
+        verdictWritten: reply.verdictWritten === true,
+        strikeWritten: reply.strikeWritten === true,
+      });
     }
 
-    const { data: updated, error } = await admin.from("Video").update(update).eq("id", id).select("id");
-    if (error) throw error;
-    if (!updated || updated.length === 0) {
-      return adminError(request, "Video not found", 404);
-    }
     await logAdminAction({
       action: "video.status.update",
       resourceType: "Video",

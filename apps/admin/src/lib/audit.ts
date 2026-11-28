@@ -35,7 +35,7 @@ export type AdminAuditInput = {
  * reader can tell "no request context" apart from "request context we could not
  * attribute".
  */
-function extractClientIp(request?: Request): string | null {
+export function extractClientIp(request?: Request): string | null {
   if (!request) return null;
   return ipKey(request);
 }

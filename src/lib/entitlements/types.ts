@@ -1,3 +1,5 @@
+import { PLAN_VIDEO_LIMITS } from "../upload-policy";
+
 export type PlanId = "FREE" | "PRO" | "GOLD" | "ELITE";
 
 /**
@@ -40,7 +42,7 @@ export type Subscription = {
 
 export const PlanEntitlements: Record<PlanId, Entitlements> = {
   FREE: {
-    videoLimit: 4,
+    videoLimit: PLAN_VIDEO_LIMITS.FREE,
     dealLimit: 0,
     analytics: false,
     maxResolution: "720p",
@@ -48,7 +50,7 @@ export const PlanEntitlements: Record<PlanId, Entitlements> = {
     verifiedBadge: false,
   },
   PRO: {
-    videoLimit: 20,
+    videoLimit: PLAN_VIDEO_LIMITS.PRO,
     dealLimit: 10,
     analytics: true,
     maxResolution: "1080p",
@@ -56,7 +58,7 @@ export const PlanEntitlements: Record<PlanId, Entitlements> = {
     verifiedBadge: true,
   },
   GOLD: {
-    videoLimit: 60,
+    videoLimit: PLAN_VIDEO_LIMITS.GOLD,
     dealLimit: 50,
     analytics: true,
     maxResolution: "1080p",
@@ -64,7 +66,7 @@ export const PlanEntitlements: Record<PlanId, Entitlements> = {
     verifiedBadge: true,
   },
   ELITE: {
-    videoLimit: 100,
+    videoLimit: PLAN_VIDEO_LIMITS.ELITE,
     dealLimit: 200,
     analytics: true,
     maxResolution: "1080p",

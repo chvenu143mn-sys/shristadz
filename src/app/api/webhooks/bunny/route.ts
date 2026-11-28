@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/client";
 import { getStreamVideo } from "@/lib/bunny";
+import { assetFingerprintFor } from "@/lib/media-fingerprint";
 import { isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import type { Json } from "@/types/database.types";
@@ -11,6 +12,7 @@ const SIGNATURE_VERSION = "v1";
 const SIGNATURE_ALGORITHM = "hmac-sha256";
 
 let allowlistWarned = false;
+let fingerprintWarned = false;
 
 function safeEqualHex(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -187,10 +189,13 @@ export async function POST(request: Request) {
     // 4.2: verify the transcoded asset is actually playable before declaring
     // success  -  a webhook with status 3/4 but a missing/locked asset means
     // the video would be dead on arrival.
+    let assetFingerprint: string | null = null;
     if (statusClass === "finished") {
+      let duration = 0;
+      let info: Awaited<ReturnType<typeof getStreamVideo>> = null;
       try {
-        const info = await getStreamVideo(guid);
-        const duration = Number(info?.length ?? 0);
+        info = await getStreamVideo(guid);
+        duration = Number(info?.length ?? 0);
         if (!(duration > 0)) {
           error_message = "Encoding finished but stream has no playable duration";
           resolved = false;
@@ -208,6 +213,20 @@ export async function POST(request: Request) {
         error_message = "Encoding finished but stream lookup failed";
         resolved = false;
       }
+
+      if (resolved) {
+        assetFingerprint = await assetFingerprintFor(guid, {
+          storageSize: Number(info?.storageSize ?? 0),
+          lengthSeconds: duration,
+        });
+        // Once per process: a referer-gated CDN that rejects every read would
+        // otherwise log on every delivery. The durable signal is the admin
+        // drawer's fingerprintCoverage count.
+        if (!assetFingerprint && !fingerprintWarned) {
+          fingerprintWarned = true;
+          console.error("[webhooks/bunny] asset fingerprint unavailable");
+        }
+      }
     }
 
     // One definer call journals the event and, only on first delivery, runs
@@ -222,6 +241,7 @@ export async function POST(request: Request) {
       p_error_message: error_message,
       p_resolved: resolved,
       p_broken: assetBroken,
+      p_asset_fingerprint: assetFingerprint,
     });
     if (error) throw error;
     return NextResponse.json({ ok: true, result });

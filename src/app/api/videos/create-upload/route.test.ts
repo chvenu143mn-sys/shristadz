@@ -1,34 +1,48 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
 const mocks = vi.hoisted(() => ({
+  user: { id: "u1" } as { id: string } | null,
+  videoLimit: 4,
   createVideo: vi.fn(async () => "g-new"),
-  rpcArgs: null as Record<string, unknown> | null,
+  deleteVideo: vi.fn(async () => true),
+  rpcCalls: [] as Array<{ fn: string; args: Record<string, unknown> }>,
+  rpcError: null as { message: string } | null,
+  sessionReply: null as unknown,
   uploadRow: null as { guid: string; status: string } | null,
   gate: { ok: true, remaining: 3 } as
     | { ok: true; remaining: number }
     | { ok: false; code: string; message: string },
-  released: 0,
-  bindOk: true,
-  todayUploads: 0,
+  allowanceQueue: [] as unknown[],
+  allowanceCalls: 0,
+  detail: { monthly: { used: 4, limit: 4, remaining: 0 } },
 }));
 
 vi.mock("@/lib/session", () => ({
-  getCurrentUser: async () => ({ id: "u1" }),
+  getCurrentUser: async () => mocks.user,
 }));
 
 vi.mock("@/lib/entitlements", () => ({
+  getSubscription: async () => ({ id: "sub" }),
+  entitlementsFor: () => ({ videoLimit: mocks.videoLimit }),
   gateVideoUpload: async () => mocks.gate,
-  releaseVideoUpload: async () => {
-    mocks.released += 1;
+  resolveUploadAllowance: async () => {
+    mocks.allowanceCalls += 1;
+    if (mocks.allowanceQueue.length > 0) return mocks.allowanceQueue.shift() ?? null;
+    return null;
   },
 }));
 
 vi.mock("@/lib/bunny", () => ({
   isStreamConfigured: () => true,
-  createStreamVideo: mocks.createVideo,
-  deleteStreamVideo: async () => true,
-  streamUrls: (guid: string) => ({ hls: `https://cdn.example/${guid}/playlist.m3u8` }),
+  createStreamVideo: (...args: unknown[]) => mocks.createVideo(...(args as [])),
+  deleteStreamVideo: (...args: unknown[]) => mocks.deleteVideo(...(args as [])),
+  streamUrls: (guid: string) => ({
+    hls: `https://cdn.example/${guid}/playlist.m3u8`,
+    thumbnail: `https://cdn.example/${guid}/thumbnail.jpg`,
+    preview: `https://cdn.example/${guid}/preview.webp`,
+    iframe: `https://iframe.example/${guid}`,
+  }),
 }));
 
 vi.mock("@/lib/rate-limit", () => ({
@@ -40,9 +54,6 @@ vi.mock("@/lib/rate-limit", () => ({
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    // VideoUpload is the only table this route touches. It is read two ways:
-    // the idempotency lookup (.eq().eq().maybeSingle()) and the daily-cap count
-    // (.eq().gte()).
     from: (table: string) => {
       if (table !== "VideoUpload") throw new Error(`unexpected table ${table}`);
       return {
@@ -51,14 +62,19 @@ vi.mock("@/lib/supabase/server", () => ({
             eq: () => ({
               maybeSingle: async () => ({ data: mocks.uploadRow, error: null }),
             }),
-            gte: async () => ({ count: mocks.todayUploads, error: null }),
           }),
         }),
       };
     },
-    rpc: async (_fn: string, args: Record<string, unknown>) => {
-      mocks.rpcArgs = args;
-      return { data: mocks.bindOk, error: null };
+  }),
+}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      mocks.rpcCalls.push({ fn, args });
+      if (mocks.rpcError) return { data: null, error: mocks.rpcError };
+      return { data: mocks.sessionReply, error: null };
     },
   }),
 }));
@@ -69,102 +85,97 @@ function post(body: Record<string, unknown>) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    })
+    }),
   );
 }
 
 const base = { title: "t", fileType: "video/mp4", fileSize: 100 };
 
-describe("POST /api/videos/create-upload idempotency", () => {
-  beforeEach(() => {
-    mocks.createVideo.mockClear();
-    mocks.rpcArgs = null;
-    mocks.uploadRow = null;
-    mocks.gate = { ok: true, remaining: 3 };
-    mocks.released = 0;
-    mocks.bindOk = true;
-    mocks.todayUploads = 0;
+const HOLD_ALLOWANCE = {
+  reason: "UPLOAD_HOLD",
+  holdEndsAt: "2027-01-15T00:00:00.000Z",
+  monthly: { used: 0, limit: 4, remaining: 4 },
+  daily: { used: 0, limit: 20, remaining: 20 },
+  liveStrikes: 3,
+  autoPublishEligible: false,
+  approvalsSinceStrike: 0,
+  hold: {
+    startsAt: "2026-12-01T00:00:00.000Z",
+    endsAt: "2027-01-15T00:00:00.000Z",
+    source: "STRIKE_THRESHOLD",
+    reason: "hold",
+  },
+};
+
+beforeEach(() => {
+  mocks.user = { id: "u1" };
+  mocks.videoLimit = 4;
+  mocks.createVideo.mockReset();
+  mocks.createVideo.mockResolvedValue("g-new");
+  mocks.deleteVideo.mockReset();
+  mocks.deleteVideo.mockResolvedValue(true);
+  mocks.rpcCalls = [];
+  mocks.rpcError = null;
+  mocks.sessionReply = { ok: true };
+  mocks.uploadRow = null;
+  mocks.gate = { ok: true, remaining: 3 };
+  mocks.allowanceQueue = [];
+  mocks.allowanceCalls = 0;
+});
+
+describe("POST /api/videos/create-upload — allowance pre-check", () => {
+  it("401s without a session", async () => {
+    mocks.user = null;
+    const res = await post(base);
+    expect(res.status).toBe(401);
   });
 
-  it("replays an existing pending key without minting a new video", async () => {
-    mocks.uploadRow = { guid: "g-old", status: "pending" };
-    const res = await post({ ...base, idempotencyKey: "testkey-01" });
-    expect(res.status).toBe(200);
-    expect((await res.json()).data.guid).toBe("g-old");
+  it("403s a held creator before minting anything on Bunny", async () => {
+    mocks.allowanceQueue = [HOLD_ALLOWANCE];
+
+    const res = await post(base);
+
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.error.code).toBe("UPLOAD_HOLD");
+    expect(body.error.message).toContain("paused until");
+    expect(mocks.createVideo).not.toHaveBeenCalled();
+    expect(mocks.rpcCalls).toHaveLength(0);
+  });
+
+  it("429s an exhausted monthly quota before minting anything", async () => {
+    mocks.allowanceQueue = [
+      { ...HOLD_ALLOWANCE, reason: "PLAN_QUOTA_EXHAUSTED", hold: null, holdEndsAt: null },
+    ];
+
+    const res = await post(base);
+
+    expect(res.status).toBe(429);
+    expect((await res.json()).error.code).toBe("PLAN_QUOTA_EXHAUSTED");
     expect(mocks.createVideo).not.toHaveBeenCalled();
   });
 
-  it("rejects a malformed idempotency key", async () => {
-    const res = await post({ ...base, idempotencyKey: "!!!" });
-    expect(res.status).toBe(400);
-  });
+  it("proceeds when the allowance RPC has no opinion", async () => {
+    const res = await post(base);
 
-  it("forwards a fresh key to the bind RPC", async () => {
-    const res = await post({ ...base, idempotencyKey: "testkey-02" });
     expect(res.status).toBe(200);
-    expect((await res.json()).data.guid).toBe("g-new");
-    expect(mocks.rpcArgs?.p_idempotency_key).toBe("testkey-02");
-  });
-
-  it("rejects a missing fileType", async () => {
-    const res = await post({ title: "t", fileSize: 100 });
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects a missing fileSize", async () => {
-    const res = await post({ title: "t", fileType: "video/mp4" });
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects an unsupported fileType", async () => {
-    const res = await post({ title: "t", fileType: "application/pdf", fileSize: 100 });
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects a non-numeric fileSize", async () => {
-    const res = await post({ title: "t", fileType: "video/mp4", fileSize: "100" });
-    expect(res.status).toBe(400);
+    expect(mocks.allowanceCalls).toBe(1);
+    expect(mocks.createVideo).toHaveBeenCalledTimes(1);
   });
 });
 
-describe("POST /api/videos/create-upload entitlement gate", () => {
-  beforeEach(() => {
-    mocks.createVideo.mockClear();
-    mocks.rpcArgs = null;
-    mocks.uploadRow = null;
-    mocks.gate = { ok: true, remaining: 3 };
-    mocks.released = 0;
-    mocks.bindOk = true;
-    mocks.todayUploads = 0;
-  });
-
-  it("429s once today's VideoUpload sessions hit the cap, before spending on Bunny", async () => {
-    // Regression (BUG-018): the cap counted published Video rows, which are
-    // only written by a later publish request  -  so the effective limit was 21
-    // and an abandoned-upload streak never counted at all.
-    mocks.todayUploads = 20;
-    const res = await post(base);
-    expect(res.status).toBe(429);
-    expect((await res.json()).error.code).toBe("DAILY_UPLOAD_LIMIT");
-    expect(mocks.createVideo).not.toHaveBeenCalled();
-  });
-
-  it("still allows the last slot below the cap", async () => {
-    mocks.todayUploads = 19;
-    const res = await post(base);
-    expect(res.status).toBe(200);
-  });
-
+describe("POST /api/videos/create-upload — entitlement gate", () => {
   it("403s an unapproved creator and never mints a Bunny video", async () => {
     mocks.gate = {
       ok: false,
       code: "CREATOR_APPROVAL_REQUIRED",
       message: "Only approved creators can upload.",
     };
+
     const res = await post(base);
+
     expect(res.status).toBe(403);
     expect((await res.json()).error.code).toBe("CREATOR_APPROVAL_REQUIRED");
-    // Critical: quota/approval is checked BEFORE any Bunny spend.
     expect(mocks.createVideo).not.toHaveBeenCalled();
   });
 
@@ -174,29 +185,126 @@ describe("POST /api/videos/create-upload entitlement gate", () => {
       code: "UPLOAD_LIMIT_REACHED",
       message: "You have used all 4 uploads for this month.",
     };
+
     const res = await post(base);
+
     expect(res.status).toBe(429);
     expect((await res.json()).error.code).toBe("UPLOAD_LIMIT_REACHED");
     expect(mocks.createVideo).not.toHaveBeenCalled();
   });
+});
 
-  it("releases the reserved slot when the session bind fails", async () => {
-    mocks.bindOk = false;
-    const res = await post(base);
-    expect(res.status).toBe(429);
-    expect(mocks.released).toBe(1);
-  });
+describe("POST /api/videos/create-upload — session bind", () => {
+  it("binds the session with server-derived ids and the two limits", async () => {
+    mocks.videoLimit = 20;
 
-  it("releases the reserved slot when Bunny video creation throws", async () => {
-    mocks.createVideo.mockRejectedValueOnce(new Error("bunny down"));
-    const res = await post(base);
-    expect(res.status).toBe(500);
-    expect(mocks.released).toBe(1);
-  });
+    const res = await post({ ...base, userId: "attacker" });
 
-  it("does not release the slot on a successful upload", async () => {
-    const res = await post(base);
     expect(res.status).toBe(200);
-    expect(mocks.released).toBe(0);
+    expect(mocks.rpcCalls).toHaveLength(1);
+    const [{ fn, args }] = mocks.rpcCalls;
+    expect(fn).toBe("create_upload_session");
+    expect(args).toEqual({
+      p_user_id: "u1",
+      p_guid: "g-new",
+      p_idempotency_key: null,
+      p_plan_limit: 20,
+      p_daily_limit: 20,
+    });
+  });
+
+  it("deletes the minted video when the bind refuses, and maps the reason", async () => {
+    mocks.allowanceQueue = [null, { ...HOLD_ALLOWANCE, reason: "PLAN_QUOTA_EXHAUSTED", hold: null, holdEndsAt: null }];
+    mocks.sessionReply = { ok: false, reason: "PLAN_QUOTA_EXHAUSTED" };
+
+    const res = await post(base);
+
+    expect(res.status).toBe(429);
+    expect(mocks.deleteVideo).toHaveBeenCalledWith("g-new");
+    expect((await res.json()).error.code).toBe("PLAN_QUOTA_EXHAUSTED");
+    expect(mocks.allowanceCalls).toBe(2);
+  });
+
+  it("500s a refusal it cannot explain, without inventing a message", async () => {
+    mocks.allowanceQueue = [null, null];
+    mocks.sessionReply = { ok: false, reason: "DAILY_LIMIT_REACHED" };
+
+    const res = await post(base);
+
+    expect(res.status).toBe(500);
+    expect(mocks.deleteVideo).toHaveBeenCalledTimes(1);
+  });
+
+  it("500s an unreadable session reply", async () => {
+    mocks.sessionReply = { ok: false };
+    mocks.rpcError = { message: "constraint violated" };
+
+    const res = await post(base);
+
+    expect(res.status).toBe(500);
+    expect(mocks.deleteVideo).toHaveBeenCalledTimes(1);
+  });
+
+  it("surfaces replayed on a replayed bind", async () => {
+    mocks.sessionReply = { ok: true, replayed: true };
+
+    const res = await post(base);
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).data.replayed).toBe(true);
+  });
+
+  it("500s and binds nothing when Bunny minting throws", async () => {
+    mocks.createVideo.mockRejectedValueOnce(new Error("bunny down"));
+
+    const res = await post(base);
+
+    expect(res.status).toBe(500);
+    expect(mocks.rpcCalls).toHaveLength(0);
+  });
+});
+
+describe("POST /api/videos/create-upload — idempotency", () => {
+  it("replays an existing pending key without minting a new video", async () => {
+    mocks.uploadRow = { guid: "g-old", status: "pending" };
+
+    const res = await post({ ...base, idempotencyKey: "testkey-01" });
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).data.guid).toBe("g-old");
+    expect(mocks.createVideo).not.toHaveBeenCalled();
+    expect(mocks.rpcCalls).toHaveLength(0);
+  });
+
+  it("409s a key that was already published", async () => {
+    mocks.uploadRow = { guid: "g-old", status: "used" };
+
+    const res = await post({ ...base, idempotencyKey: "testkey-02" });
+
+    expect(res.status).toBe(409);
+    expect((await res.json()).error.code).toBe("UPLOAD_ALREADY_PUBLISHED");
+  });
+
+  it("rejects a malformed idempotency key", async () => {
+    const res = await post({ ...base, idempotencyKey: "!!!" });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe("POST /api/videos/create-upload — input validation", () => {
+  it("rejects a missing fileType", async () => {
+    expect((await post({ title: "t", fileSize: 100 })).status).toBe(400);
+  });
+
+  it("rejects a missing fileSize", async () => {
+    expect((await post({ title: "t", fileType: "video/mp4" })).status).toBe(400);
+  });
+
+  it("rejects an unsupported fileType", async () => {
+    expect((await post({ title: "t", fileType: "application/pdf", fileSize: 100 })).status).toBe(400);
+  });
+
+  it("rejects a non-numeric fileSize", async () => {
+    expect((await post({ title: "t", fileType: "video/mp4", fileSize: "100" })).status).toBe(400);
   });
 });

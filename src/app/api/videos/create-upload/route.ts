@@ -2,8 +2,20 @@ import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { createStreamVideo, deleteStreamVideo, isStreamConfigured, streamUrls } from "@/lib/bunny";
-import { gateVideoUpload, releaseVideoUpload } from "@/lib/entitlements";
+import {
+  entitlementsFor,
+  gateVideoUpload,
+  getSubscription,
+  resolveUploadAllowance,
+} from "@/lib/entitlements";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ipKey, rateLimit, rateLimitedResponse, UPLOAD } from "@/lib/rate-limit";
+import {
+  DAILY_UPLOAD_LIMIT,
+  UPLOAD_BLOCK_MESSAGES,
+  UPLOAD_BLOCK_STATUS,
+  parseUploadSession,
+} from "@/lib/upload-policy";
 import { createClient } from "@/lib/supabase/server";
 import { isValidGuid } from "@/lib/validate";
 import { apiError } from "@/lib/http";
@@ -11,7 +23,6 @@ import { apiError } from "@/lib/http";
 const TUS_VERSION = "1.0.0";
 const MAX_TITLE_LENGTH = 80;
 const MAX_FILE_SIZE = 2 * 1024 * 1024 * 1024;
-const MAX_UPLOADS_PER_DAY = 20;
 
 const VIDEO_MIME_TYPES = new Set([
   "video/mp4",
@@ -26,11 +37,6 @@ function isSupportedVideoInput(fileType: string): boolean {
   const lower = fileType.trim().toLowerCase();
   if (lower.startsWith("video/")) return VIDEO_MIME_TYPES.has(lower);
   return VIDEO_EXTENSIONS.has(lower.startsWith(".") ? lower : `.${lower}`);
-}
-
-function startOfTodayUtc(): string {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
 }
 
 // Bunny TUS spec: AuthorizationSignature = SHA256(libraryId + apiKey + expirationTime + videoId)
@@ -144,42 +150,26 @@ export async function POST(request: Request) {
       }
     }
 
-    // Daily cap, pre-checked here so a capped user never mints a Bunny object.
-    // It MUST count the same rows create_upload_session() counts: VideoUpload
-    // sessions created today. Counting published Video rows lagged by one (the
-    // 20th Video row does not exist until publish_video in a later request),
-    // so the effective cap was 21  -  and a user who abandoned 20 uploads never
-    // hit it at all.
-    //
-    // The select column is `guid`, not `id`: VideoUpload is keyed by guid (there
-    // is no id column), unlike the Video table this query used to read. PostgREST
-    // validates the column list even for a HEAD/count request, so `id` made every
-    // call fail with an empty-message PostgrestError and the route answer 500
-    // before the entitlement gate could run  -  i.e. every upload, for every user,
-    // was broken. The count is unaffected by which column is named.
-    const { count, error } = await supabase
-      .from("VideoUpload")
-      .select("guid", { count: "exact", head: true })
-      .eq("userId", user.id)
-      .gte("createdAt", startOfTodayUtc());
-    if (error) throw error;
-    if ((count ?? 0) >= MAX_UPLOADS_PER_DAY) {
+    // One plan read serves the allowance pre-check and the entitlement gate.
+    const sub = await getSubscription(user.id);
+    const limit = entitlementsFor(sub).videoLimit;
+
+    // Pre-check before the Bunny mint, so a held or capped creator never
+    // creates an object that must then be deleted. A null allowance means the
+    // RPC had no opinion and the upload proceeds.
+    const allowance = await resolveUploadAllowance(user.id, limit);
+    if (allowance?.reason) {
+      const reason = allowance.reason;
       return NextResponse.json(
-        {
-          error: {
-            code: "DAILY_UPLOAD_LIMIT",
-            message: `Daily limit of ${MAX_UPLOADS_PER_DAY} uploads reached, try again tomorrow`,
-          },
-        },
-        { status: 429 }
+        { error: { code: reason, message: UPLOAD_BLOCK_MESSAGES[reason](allowance) } },
+        { status: UPLOAD_BLOCK_STATUS[reason] }
       );
     }
 
-    // Plan entitlement gate: approval (config-driven) + atomic monthly quota
-    // reservation. The client cannot influence either  -  the plan and limit are
-    // resolved server-side from the database. The slot is released on every
-    // failure path below so an abandoned upload never consumes quota.
-    const gate = await gateVideoUpload(user.id);
+    // Plan entitlement gate: approval (config-driven) + the advisory quota read.
+    // The plan and limit are resolved server-side from the database; the client
+    // cannot influence either.
+    const gate = await gateVideoUpload(user.id, sub);
     if (!gate.ok) {
       return NextResponse.json(
         { error: { code: gate.code, message: gate.message } },
@@ -188,28 +178,43 @@ export async function POST(request: Request) {
     }
 
     let guid: string;
-    try {
-      const bunnyTitle = `[UPLOAD] ${title.slice(0, MAX_TITLE_LENGTH - 8)}`;
-      guid = await createStreamVideo(bunnyTitle.trim() || "[UPLOAD]");
-    } catch (err) {
-      await releaseVideoUpload(user.id).catch(() => {});
-      throw err;
-    }
+    const bunnyTitle = `[UPLOAD] ${title.slice(0, MAX_TITLE_LENGTH - 8)}`;
+    guid = await createStreamVideo(bunnyTitle.trim() || "[UPLOAD]");
 
     // Ownership binding: the server-minted guid must be recorded against this user
     // before any TUS upload begins. publish_video rejects guids without a pending session.
-    const { data: bound, error: bindError } = await supabase.rpc("create_upload_session", {
+    // The function is service-role only and derives the user from p_user_id, which comes
+    // from the session, never from the request body.
+    const { data: bound, error: bindError } = await createAdminClient().rpc("create_upload_session", {
+      p_user_id: user.id,
       p_guid: guid,
       p_idempotency_key: idempotencyKey,
+      p_plan_limit: limit,
+      p_daily_limit: DAILY_UPLOAD_LIMIT,
     });
-    if (bindError || !bound) {
+
+    const session = parseUploadSession(bound);
+
+    if (session?.ok !== true) {
       await deleteStreamVideo(guid).catch(() => {});
-      await releaseVideoUpload(user.id).catch(() => {});
       console.error(
         "[create-upload] session bind failed",
-        bindError?.message ?? "session rejected"
+        bindError?.message ?? session?.reason ?? "session rejected"
       );
-      return rateLimitedResponse(3600_000, "Upload limit reached, try again later");
+
+      if (session?.reason) {
+        const reason = session.reason;
+        const detail = allowance ?? (await resolveUploadAllowance(user.id, limit));
+        if (!detail) {
+          return apiError(request, "Upload failed - please try again later", 500, "INTERNAL");
+        }
+        return NextResponse.json(
+          { error: { code: reason, message: UPLOAD_BLOCK_MESSAGES[reason](detail) } },
+          { status: UPLOAD_BLOCK_STATUS[reason] }
+        );
+      }
+
+      return apiError(request, "Upload failed - please try again later", 500, "INTERNAL");
     }
 
     const creds = tusCredentials(libraryId, apiKey, guid);
@@ -226,6 +231,7 @@ export async function POST(request: Request) {
           title: `v-${sha}`,
         },
         urls: streamUrls(guid),
+        replayed: session.replayed ?? false,
       },
     });
   } catch (err) {

@@ -1,6 +1,8 @@
 import type { Json } from "@/types/database.types";
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/session";
 import { uploadStorageFile, deleteStorageFile, streamUrls } from "@/lib/bunny";
 import {
@@ -272,6 +274,7 @@ export async function POST(request: Request) {
 
     let thumbnailUrl: string | null = null;
     let coverPath: string | null = null;
+    let coverFingerprint: string | null = null;
     if (cover && cover.size > 0) {
       if (cover.size > MAX_COVER_BYTES) {
         return NextResponse.json(
@@ -280,7 +283,8 @@ export async function POST(request: Request) {
         );
       }
       try {
-        const signatureExt = detectImageType(await cover.arrayBuffer());
+        const coverBytes = await cover.arrayBuffer();
+        const signatureExt = detectImageType(coverBytes);
         if (!signatureExt) {
           return NextResponse.json(
             { error: { code: "VALIDATION_ERROR", message: "Cover image content is not a valid image" } },
@@ -290,6 +294,7 @@ export async function POST(request: Request) {
         const contentType = mimeForImageExt(signatureExt)!;
         coverPath = `covers/${guid}.${signatureExt}`;
         thumbnailUrl = await uploadStorageFile(coverPath, cover, contentType);
+        coverFingerprint = createHash("sha256").update(Buffer.from(coverBytes)).digest("hex");
       } catch {
         thumbnailUrl = null;
       }
@@ -391,6 +396,17 @@ export async function POST(request: Request) {
     const publishedVideo = data as { id?: unknown } | null;
     const publishedVideoId = typeof publishedVideo?.id === "string" ? publishedVideo.id : undefined;
 
+    if (publishedVideoId && coverFingerprint) {
+      try {
+        await createAdminClient()
+          .from("Video")
+          .update({ coverFingerprint })
+          .eq("id", publishedVideoId);
+      } catch (fingerprintError) {
+        console.error("[publish] cover fingerprint write failed", fingerprintError);
+      }
+    }
+
     if (publishedVideoId) {
       try {
         await applyInitialRiskAssessment({
@@ -403,6 +419,26 @@ export async function POST(request: Request) {
         // Never block a publish on a scoring failure: the row stays PENDING and
         // an unranked video simply sorts last in the review queue.
         console.error("[publish] risk assessment failed", riskError);
+      }
+
+      try {
+        const { data: pub } = await createAdminClient().rpc("try_auto_publish", {
+          p_video_id: publishedVideoId,
+        });
+        const autoPublish = pub as { reason?: unknown } | null;
+        const reason = autoPublish?.reason;
+        // NOT_TRANSCODED and AUTO_PUBLISH_OFF are the normal answer on this
+        // path (the webhook flips the video later), so logging them would fire
+        // on every single upload.
+        if (
+          typeof reason === "string" &&
+          reason !== "NOT_TRANSCODED" &&
+          reason !== "AUTO_PUBLISH_OFF"
+        ) {
+          console.warn("[publish] auto publish skipped:", reason);
+        }
+      } catch (autoPublishError) {
+        console.error("[publish] auto publish failed", autoPublishError);
       }
     }
 

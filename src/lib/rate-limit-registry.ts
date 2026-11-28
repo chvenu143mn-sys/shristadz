@@ -659,6 +659,13 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: userRead(60) },
   },
   {
+    pattern: "/api/me/creator-status",
+    category: "read",
+    auth: "authenticated",
+    notes: "Creator trust and upload allowance (uncached).",
+    defaults: { GET: userRead(60) },
+  },
+  {
     pattern: "/api/me/avatar",
     category: "upload",
     auth: "authenticated",
@@ -1141,6 +1148,13 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     auth: "admin",
     notes: "Permanent account purge — 30-day grace window already expired.",
     defaults: { POST: adminRead(3) },
+  },
+  {
+    pattern: "/api/users/[id]/moderation",
+    category: "write",
+    auth: "admin",
+    notes: "Creator trust read (GET) and grant/revoke/hold actions (PATCH).",
+    defaults: { GET: adminRead(60), PATCH: adminWrite(20) },
   },
 
   /* videos */

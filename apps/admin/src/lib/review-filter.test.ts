@@ -60,6 +60,35 @@ describe("videoStatusList", () => {
     expect(videoStatusList({ ...DEFAULT_VIDEO_FILTER, status: "flagged" })).toEqual(["FLAGGED"]);
     expect(videoStatusList(DEFAULT_VIDEO_FILTER)).toEqual(["PENDING", "FLAGGED"]);
   });
+
+  it("returns null when the filter replaces the status predicate", () => {
+    expect(videoStatusList({ ...DEFAULT_VIDEO_FILTER, status: "auto-published" })).toBeNull();
+    expect(videoStatusList({ ...DEFAULT_VIDEO_FILTER, status: "reupload" })).toBeNull();
+  });
+});
+
+describe("auto-published and reupload filters", () => {
+  it("parses both new status tokens", () => {
+    expect(value("status=auto-published").status).toBe("auto-published");
+    expect(value("status=reupload").status).toBe("reupload");
+  });
+
+  it("accepts sampled=1 only while the auto-published filter is on", () => {
+    expect(value("status=auto-published&sampled=1").sampledOnly).toBe(true);
+    expect(parse("sampled=1").ok).toBe(false);
+    expect(parse("status=pending&sampled=1").ok).toBe(false);
+    expect(parse("status=reupload&sampled=1").ok).toBe(false);
+  });
+
+  it("accepts sampled=0 with any status", () => {
+    expect(value("sampled=0").sampledOnly).toBe(false);
+    expect(value("status=pending&sampled=0").sampledOnly).toBe(false);
+  });
+
+  it("rejects a sampled value that is not 0 or 1", () => {
+    expect(parse("status=auto-published&sampled=true").ok).toBe(false);
+    expect(parse("status=auto-published&sampled=").ok).toBe(false);
+  });
 });
 
 describe("isVideoFilterActive", () => {
@@ -68,6 +97,7 @@ describe("isVideoFilterActive", () => {
     expect(isVideoFilterActive({ ...DEFAULT_VIDEO_FILTER, status: "flagged" })).toBe(true);
     expect(isVideoFilterActive({ ...DEFAULT_VIDEO_FILTER, minRisk: 30 })).toBe(true);
     expect(isVideoFilterActive({ ...DEFAULT_VIDEO_FILTER, duplicatesOnly: true })).toBe(true);
+    expect(isVideoFilterActive({ ...DEFAULT_VIDEO_FILTER, sampledOnly: true })).toBe(true);
   });
 });
 
@@ -77,7 +107,24 @@ describe("videoFilterParams", () => {
   });
 
   it("round-trips through the parser", () => {
-    const filter: VideoFilter = { status: "flagged", minRisk: 60, duplicatesOnly: true };
+    const filter: VideoFilter = {
+      status: "flagged",
+      minRisk: 60,
+      duplicatesOnly: true,
+      sampledOnly: false,
+    };
+    const params = new URLSearchParams(videoFilterParams(filter));
+    expect(parseVideoFilter(params)).toEqual({ ok: true, value: filter });
+  });
+
+  it("round-trips the sampled toggle", () => {
+    const filter: VideoFilter = {
+      status: "auto-published",
+      minRisk: 0,
+      duplicatesOnly: false,
+      sampledOnly: true,
+    };
+    expect(videoFilterParams(filter)).toEqual({ status: "auto-published", sampled: "1" });
     const params = new URLSearchParams(videoFilterParams(filter));
     expect(parseVideoFilter(params)).toEqual({ ok: true, value: filter });
   });

@@ -6,7 +6,25 @@ import {
   setUserRole,
   seedUnreadNotification,
   seedCreatorApplication,
+  service,
 } from "./helpers";
+
+/** Cookie-authenticated call to a Next API route (deals.spec pattern). */
+async function cookieRequest(
+  context: import("@playwright/test").BrowserContext,
+  request: import("@playwright/test").APIRequestContext,
+  method: "get" | "post",
+  path: string,
+  data?: unknown
+) {
+  const cookies = await context.cookies();
+  const authCookie = cookies.find((c) => c.name.includes("auth-token"));
+  const opts: { headers: Record<string, string>; data?: unknown } = {
+    headers: { cookie: authCookie ? `${authCookie.name}=${authCookie.value}` : "" },
+  };
+  if (data !== undefined) opts.data = data;
+  return method === "get" ? request.get(path, opts) : request.post(path, opts);
+}
 
 test.describe("Deals nav entry + creator upload gate", () => {
   test.describe.configure({ timeout: 60_000 });
@@ -23,7 +41,11 @@ test.describe("Deals nav entry + creator upload gate", () => {
     await expect(page.locator(".sh-nav-cta")).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".sh-nav-cta")).toHaveAttribute("href", "/deals");
     await expect(page.locator('.sh-nav a[href="/upload"]')).toHaveCount(0);
-    await expect(page.locator(".sh-nav-link")).toHaveCount(5);
+    // Four text links plus the Deals CTA (`.sh-nav-cta`, not `.sh-nav-link`) fill
+    // the five slots. This read 5 before the CTA swap and was never updated;
+    // BottomNav.test.tsx asserts the same 4.
+    await expect(page.locator(".sh-nav-link")).toHaveCount(4);
+    await expect(page.locator(".sh-nav-li")).toHaveCount(5);
   });
 
   test("plain USER gets the same Deals button and /upload still hits the funnel", async ({
@@ -38,7 +60,10 @@ test.describe("Deals nav entry + creator upload gate", () => {
     await expect(page.locator(".sh-nav-cta")).toHaveAttribute("href", "/deals");
     await expect(page.locator('.sh-nav a[href="/upload"]')).toHaveCount(0);
     // Side nav (tablet/desktop system) is in the DOM at every width on /feed.
-    await expect(page.locator('.sh-sidenav a[href="/deals"]')).toHaveCount(1);
+    // Give it the same 15s budget as the nav-CTA checks above: dev-mode client
+    // compilation can exceed Playwright's 5s default here (probe: the element
+    // is present and the assertion passes when given time).
+    await expect(page.locator('.sh-sidenav a[href="/deals"]')).toHaveCount(1, { timeout: 15_000 });
     await expect(page.locator('.sh-sidenav a[href="/upload"]')).toHaveCount(0);
 
     // /upload -> /become-creator -> its legacy forwarder lands on billing.
@@ -61,7 +86,8 @@ test.describe("Deals nav entry + creator upload gate", () => {
     await expect(page.locator(".sh-nav-cta")).toBeVisible({ timeout: 20_000 });
     await expect(page.locator(".sh-nav-cta")).toHaveAttribute("href", "/deals");
     await expect(page.locator('.sh-nav a[href="/upload"]')).toHaveCount(0);
-    await expect(page.locator('.sh-sidenav a[href="/deals"]')).toHaveCount(1);
+    // CREATOR gets the same Deals button and still reaches /upload
+    await expect(page.locator('.sh-sidenav a[href="/deals"]')).toHaveCount(1, { timeout: 15_000 });
 
     await page.goto("/upload", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/upload/, { timeout: 15_000 });
@@ -226,3 +252,74 @@ test.describe("upload affordances are creator-gated", () => {
     });
   });
 });
+
+// Account-level refusals answered by create-upload's allowance pre-check
+// (`upload_block_reason`), asserted on the JSON body rather than rendered copy:
+// the code is the contract the uploader switches on, and the message's date is
+// locale-formatted. Both cases are checked BEFORE any Bunny call, so the
+// refusals are the route's own answer, not a downstream failure.
+test.describe("create-upload account-level refusals", () => {
+  test.describe.configure({ timeout: 90_000 });
+
+  test.afterEach(async () => {
+    // The three creator-trust tables have no FK/cascade, so cleanupE2eUser
+    // cannot reach them; delete our own hold rows first, while the id is still
+    // readable.
+    const userId = lastE2eUserId();
+    if (userId) {
+      const { error } = await service().from("CreatorUploadHold").delete().eq("creatorId", userId);
+      if (error) console.error(`[cleanup] CreatorUploadHold (${userId}): ${error.message}`);
+    }
+    await cleanupE2eUser();
+  });
+
+  test("a SUSPENDED account is refused with ACCOUNT_SUSPENDED", async ({ context, request }) => {
+    await loginAsFreshUser(context);
+    const userId = lastE2eUserId();
+    expect(userId).toBeTruthy();
+
+    const { error } = await service().from("User").update({ role: "SUSPENDED" }).eq("id", userId!);
+    if (error) throw new Error(`setUserRole SUSPENDED failed: ${error.message}`);
+
+    const res = await cookieRequest(context, request, "post", "/api/videos/create-upload", {
+      title: "E2E suspended upload",
+      fileType: "video/mp4",
+      fileSize: 1024 * 1024,
+    });
+    expect(res.status()).toBe(403);
+    const body = await res.json();
+    expect(body?.error?.code).toBe("ACCOUNT_SUSPENDED");
+    expect(body?.error?.message).toMatch(/account is suspended/i);
+  });
+
+  test("an ADMIN hold is refused with UPLOAD_HOLD naming the end date", async ({
+    context,
+    request,
+  }) => {
+    await loginAsFreshUser(context);
+    const userId = lastE2eUserId();
+    expect(userId).toBeTruthy();
+    await setUserRole(userId!, "CREATOR");
+
+    const endsAt = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    const { error } = await service().from("CreatorUploadHold").insert({
+      // @ts-expect-error no Database generic, so column keys are not checked
+      creatorId: userId,
+      endsAt,
+      source: "ADMIN",
+      reason: "E2E admin hold",
+    });
+    if (error) throw new Error(`CreatorUploadHold insert failed: ${error.message}`);
+
+    const res = await cookieRequest(context, request, "post", "/api/videos/create-upload", {
+      title: "E2E held upload",
+      fileType: "video/mp4",
+      fileSize: 1024 * 1024,
+    });
+    expect(res.status()).toBe(403);
+    const body = await res.json();
+    expect(body?.error?.code).toBe("UPLOAD_HOLD");
+    expect(body?.error?.message).toMatch(/^Uploads are paused until .+\.$/);
+  });
+});
+

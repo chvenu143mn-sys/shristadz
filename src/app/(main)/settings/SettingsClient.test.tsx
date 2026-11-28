@@ -62,8 +62,28 @@ describe("Your Getnayi Account", () => {
   it("creator ACTIVE row routes to the workspace (capability, not role)", () => {
     render(<SettingsClient {...props} accountSection={{ ...accountSection,
       creator: { state: "ACTIVE", label: "Active", href: "/creator/workspace" } }} />);
-    fireEvent.click(screen.getByRole("button", { name: /Creator/ }));
+    // "Creator trust" is a second row whose title also starts with "Creator",
+    // so anchor on the exact row title instead of a name regex.
+    const creatorRow = screen
+      .getByText("Creator", { selector: ".st-row-title" })
+      .closest("button");
+    expect(creatorRow).toBeTruthy();
+    fireEvent.click(creatorRow!);
     expect(pushMock).toHaveBeenCalledWith("/creator/workspace");
+  });
+  it("creator capability reveals the Creator trust row, which routes to its page", () => {
+    render(<SettingsClient {...props} accountSection={{ ...accountSection,
+      creator: { state: "ACTIVE", label: "Active", href: "/creator/workspace" } }} />);
+    const row = screen
+      .getByText("Creator trust", { selector: ".st-row-title" })
+      .closest("button");
+    expect(row).toBeTruthy();
+    fireEvent.click(row!);
+    expect(pushMock).toHaveBeenCalledWith("/settings/creator");
+  });
+  it("an account without creator capability has no Creator trust row", () => {
+    render(<SettingsClient {...props} accountSection={accountSection} />);
+    expect(screen.queryByText("Creator trust", { selector: ".st-row-title" })).toBeNull();
   });
   it("suspended rows carry no navigation", () => {
     render(<SettingsClient {...props} accountSection={{ ...accountSection,

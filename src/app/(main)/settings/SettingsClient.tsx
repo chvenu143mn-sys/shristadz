@@ -6,6 +6,7 @@ import { useBack } from "@/hooks/useBack";
 import {
   ChevronLeft,
   Shield,
+  ShieldCheck,
   Flag,
   Bell,
   BellRing,
@@ -105,6 +106,7 @@ export function SettingsClient({
     "settings.row_price_alerts": "Price alerts",
     "settings.row_deals": "Deals",
     "settings.row_your_videos": "Your videos",
+    "settings.row_creator_trust": "Creator trust",
     "settings.row_plan_billing": "Plan & billing",
     "settings.row_privacy": "Privacy",
     "settings.row_security": "Security",
@@ -188,6 +190,12 @@ export function SettingsClient({
             icon: <Film size={20} />,
             label: t["settings.row_your_videos"],
             href: "/settings/media",
+          },
+          {
+            id: "creator-trust",
+            icon: <ShieldCheck size={20} />,
+            label: t["settings.row_creator_trust"],
+            href: "/settings/creator",
           },
         ]
       : []),

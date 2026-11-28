@@ -1,201 +1,174 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import type { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => {
   const state = {
-    queries: [] as Array<{ table: string; updated?: unknown; inIds?: string[] }>,
-    results: {} as Record<string, Array<{ data?: any; error?: any }>>,
-  };
-  const dequeue = (table: string) => {
-    const queue = state.results[table];
-    return queue && queue.length ? queue.shift()! : { data: [], error: null };
+    videos: [] as any[],
+    rpcCalls: [] as Array<{ fn: string; args: any }>,
+    rpcReply: { ok: true, updated: [], skipped: [] } as any,
+    rpcError: null as any,
+    updates: [] as any[],
+    audits: [] as any[],
   };
   function builder(table: string) {
-    const record = { table, updated: undefined as unknown, inIds: undefined as string[] | undefined };
-    state.queries.push(record);
+    if (table !== "Video") throw new Error(`unexpected table ${table}`);
     const q: any = {};
-    for (const m of ["select", "update", "eq", "in", "order", "range"]) {
-      q[m] = (...args: any[]) => {
-        if (m === "update") record.updated = args[0];
-        if (m === "in" && args[0] === "id") record.inIds = args[1];
-        return q;
-      };
-    }
-    q.maybeSingle = async () => dequeue(table);
-    q.single = async () => dequeue(table);
-    q.then = (onF: any, onR: any) => Promise.resolve(dequeue(table)).then(onF, onR);
+    const ids: string[] = [];
+    for (const method of ["select", "eq"]) q[method] = () => q;
+    q.in = (_column: string, values: string[]) => {
+      ids.push(...values);
+      return q;
+    };
+    q.update = (payload: any) => {
+      state.updates.push(payload);
+      return q;
+    };
+    q.then = (onF: any, onR: any) => {
+      const rows = state.videos.filter((row) => ids.length === 0 || ids.includes(row.id));
+      return Promise.resolve({ data: rows, error: null }).then(onF, onR);
+    };
     return q;
   }
-  return { state, admin: { from: (table: string) => builder(table) } };
+  return {
+    state,
+    admin: {
+      from: (table: string) => builder(table),
+      rpc: async (fn: string, args: any) => {
+        state.rpcCalls.push({ fn, args });
+        return { data: state.rpcReply, error: state.rpcError };
+      },
+    },
+  };
 });
-
-const readiness = vi.hoisted(() => ({
-  byUrl: {} as Record<string, { ready: boolean; reason?: string }>,
-  fallback: { ready: true, reason: undefined as string | undefined },
-}));
 
 vi.mock("@/lib/session", () => ({
   requireAdminWithRateLimit: vi.fn(async () => ({ user: { id: "admin-1" } })),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => h.admin }));
-vi.mock("@/lib/audit", () => ({ logAdminAction: vi.fn(async () => undefined) }));
+vi.mock("@/lib/audit", () => ({
+  logAdminAction: vi.fn(async (input: any) => {
+    h.state.audits.push(input);
+  }),
+}));
 vi.mock("@/lib/notify", () => ({
-  notifyUsers: vi.fn(async () => undefined),
-  notifyUser: vi.fn(async () => undefined),
-  videoStatusAlert: vi.fn(() => null),
+  notifyUsers: vi.fn(async () => {}),
+  videoStatusAlert: vi.fn(() => ({ title: "Status changed", body: "Your video changed status." })),
 }));
 vi.mock("@/lib/bunny-readiness", () => ({
-  bunnyPlaybackReady: vi.fn(async (url: string | null) => {
-    if (url && readiness.byUrl[url]) return readiness.byUrl[url];
-    return { ...readiness.fallback };
-  }),
+  bunnyPlaybackReady: vi.fn(async () => ({ ready: true })),
 }));
 
 import { PATCH } from "./route";
-import { logAdminAction } from "@/lib/audit";
 
-function patchReq(body: unknown): NextRequest {
-  return new Request("http://localhost/api/admin/videos/bulk", {
-    method: "PATCH",
-    body: JSON.stringify(body),
-    headers: { "content-type": "application/json" },
-  }) as NextRequest;
+const ID_A = "11111111-1111-1111-1111-111111111111";
+const ID_B = "22222222-2222-2222-2222-222222222222";
+const ID_C = "33333333-3333-3333-3333-333333333333";
+const ID_MISSING = "44444444-4444-4444-4444-444444444444";
+
+function row(id: string, status = "PENDING") {
+  return { id, status, creatorId: "creator-1", title: "Video", videoUrl: "https://cdn.example/v.m3u8" };
 }
 
-const VIDEO = (id: string, status: string, videoUrl: string | null = null) => ({
-  id,
-  status,
-  creatorId: null,
-  title: `Video ${id}`,
-  videoUrl,
+function patch(body: unknown): Promise<Response> {
+  return PATCH(
+    new Request("http://localhost/api/videos/bulk", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }) as any,
+  ) as Promise<Response>;
+}
+
+beforeEach(() => {
+  h.state.videos = [row(ID_A), row(ID_B)];
+  h.state.rpcCalls = [];
+  h.state.rpcReply = { ok: true, updated: [ID_A, ID_B], skipped: [] };
+  h.state.rpcError = null;
+  h.state.updates = [];
+  h.state.audits = [];
 });
 
-describe("PATCH /api/videos/bulk — per-item outcomes", () => {
-  beforeEach(() => {
-    h.state.queries.length = 0;
-    h.state.results = {};
-    readiness.byUrl = {};
-    readiness.fallback = { ready: true, reason: undefined };
-    vi.mocked(logAdminAction).mockClear();
-  });
+describe("PATCH /api/videos/bulk — one RPC per click", () => {
+  it("journals the whole batch in a single RPC keyed by one batch id", async () => {
+    const res = await patch({ ids: [ID_A, ID_B], status: "REJECTED", reason: "Off policy" });
 
-  it("updates the movable ids and reports the unmovable ones instead of failing the batch", async () => {
-    h.state.results["Video"] = [
-      { data: [VIDEO("a", "PENDING"), VIDEO("b", "PUBLISHED")], error: null },
-      { data: [{ id: "a" }], error: null },
-    ];
-
-    const res = await PATCH(patchReq({ ids: ["a", "b"], status: "PUBLISHED" }));
     expect(res.status).toBe(200);
+    expect(h.state.rpcCalls).toHaveLength(1);
+    const [{ fn, args }] = h.state.rpcCalls;
+    expect(fn).toBe("record_moderation_bulk_verdict");
+    expect(args.p_video_ids).toEqual([ID_A, ID_B]);
+    expect(args.p_expected).toEqual({ [ID_A]: "PENDING", [ID_B]: "PENDING" });
+    expect(args.p_status).toBe("REJECTED");
+    expect(args.p_decision).toBe("MANUAL_REJECTED");
+    expect(args.p_action_key).toMatch(/^bulk:[0-9a-f-]{36}$/);
+    expect(args.p_actor_id).toBe("admin-1");
 
     const body = await res.json();
-    expect(body).toMatchObject({ ok: true, count: 1, updated: ["a"] });
-    expect(body.skipped).toEqual([
-      { id: "b", reason: "Cannot move from PUBLISHED to PUBLISHED" },
-    ]);
-
-    const update = h.state.queries.find((q) => q.updated !== undefined);
-    expect(update!.inIds).toEqual(["a"]);
+    expect(body.count).toBe(2);
+    expect(body.updated).toEqual([ID_A, ID_B]);
   });
 
-  it("writes one audit row per moved video so the per-video trail is not empty", async () => {
-    h.state.results["Video"] = [
-      { data: [VIDEO("a", "PENDING"), VIDEO("b", "FLAGGED")], error: null },
-      { data: [{ id: "a" }, { id: "b" }], error: null },
-    ];
+  it("never writes a Video row directly", async () => {
+    await patch({ ids: [ID_A], status: "REJECTED", reason: "Off policy" });
+    expect(h.state.updates).toEqual([]);
+  });
 
-    const res = await PATCH(patchReq({ ids: ["a", "b"], status: "REMOVED", reason: "  Spam  " }));
-    expect(res.status).toBe(200);
+  it("groups the per-video audit rows under the same batch id", async () => {
+    await patch({ ids: [ID_A, ID_B], status: "REJECTED", reason: "Off policy" });
 
-    const calls = vi.mocked(logAdminAction).mock.calls.map(([input]) => input);
-    expect(calls).toHaveLength(2);
-    expect(calls.map((call) => call.resourceId).sort()).toEqual(["a", "b"]);
-
-    for (const call of calls) {
-      expect(call).toMatchObject({
-        action: "video.bulk_status_update",
-        resourceType: "Video",
-        adminId: "admin-1",
-      });
-      expect(call.before).toEqual({ status: expect.any(String) });
-      expect(call.after).toMatchObject({
-        status: "REMOVED",
-        decision: "MANUAL_REMOVED",
-        reason: "Spam",
-        bulk: true,
-      });
-    }
-
-    // Rows from one click must be groupable after the fact.
-    const batchIds = new Set(calls.map((call) => (call.after as { batchId: string }).batchId));
+    expect(h.state.audits).toHaveLength(2);
+    const batchIds = new Set(h.state.audits.map((a) => a.after.batchId));
     expect(batchIds.size).toBe(1);
-
-    // No joined-id row: `resource_id = ids.join(",")` is what hid bulk actions
-    // from /videos/[id].
-    expect(calls.some((call) => call.resourceId?.includes(","))).toBe(false);
+    expect(h.state.audits[0].after.batchId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(h.state.audits.map((a) => a.resourceId)).toEqual([ID_A, ID_B]);
   });
 
-  it("skips ids that no longer exist rather than reporting a green success", async () => {
-    h.state.results["Video"] = [
-      { data: [VIDEO("a", "PENDING")], error: null },
-      { data: [{ id: "a" }], error: null },
-    ];
-
-    const res = await PATCH(patchReq({ ids: ["a", "gone"], status: "PUBLISHED" }));
-    const body = await res.json();
-
-    expect(body.updated).toEqual(["a"]);
-    expect(body.skipped).toContainEqual({ id: "gone", reason: "Video not found" });
-  });
-
-  it("skips an unencoded video but still publishes the ready ones", async () => {
-    h.state.results["Video"] = [
-      {
-        data: [VIDEO("a", "PENDING", "https://vz-x.b-cdn.net/a/playlist.m3u8"), VIDEO("b", "PENDING", "https://vz-x.b-cdn.net/b/playlist.m3u8")],
-        error: null,
-      },
-      { data: [{ id: "a" }], error: null },
-    ];
-    readiness.byUrl = {
-      "https://vz-x.b-cdn.net/b/playlist.m3u8": { ready: false, reason: "Bunny encoding not finished (status 0)" },
+  it("surfaces the RPC's per-item skips instead of reporting a clean sweep", async () => {
+    h.state.rpcReply = {
+      ok: true,
+      updated: [ID_A],
+      skipped: [{ id: ID_B, reason: "STATUS_CHANGED" }],
     };
 
-    const res = await PATCH(patchReq({ ids: ["a", "b"], status: "PUBLISHED" }));
+    const res = await patch({ ids: [ID_A, ID_B], status: "REJECTED", reason: "Off policy" });
     const body = await res.json();
 
-    expect(body.updated).toEqual(["a"]);
-    expect(body.skipped).toContainEqual({
-      id: "b",
-      reason: "Bunny encoding not finished (status 0)",
-    });
+    expect(res.status).toBe(200);
+    expect(body.count).toBe(1);
+    expect(body.updated).toEqual([ID_A]);
+    expect(body.skipped).toEqual([{ id: ID_B, reason: "STATUS_CHANGED" }]);
   });
 
-  it("returns 200 with an empty update when nothing is movable", async () => {
-    h.state.results["Video"] = [{ data: [VIDEO("b", "REMOVED")], error: null }];
+  it("reports missing and non-transitionable ids without feeding them to the RPC", async () => {
+    h.state.videos = [row(ID_A, "REJECTED"), row(ID_C, "PUBLISHED")];
 
-    const res = await PATCH(patchReq({ ids: ["b"], status: "PUBLISHED" }));
-    expect(res.status).toBe(200);
-
+    const res = await patch({ ids: [ID_A, ID_C, ID_MISSING], status: "PENDING", reason: "Mistake" });
     const body = await res.json();
-    expect(body).toMatchObject({ ok: true, count: 0, updated: [] });
-    expect(body.skipped).toHaveLength(1);
-    expect(h.state.queries.some((q) => q.updated !== undefined)).toBe(false);
+
+    expect(res.status).toBe(200);
+    expect(h.state.rpcCalls[0].args.p_video_ids).toEqual([ID_A]);
+    expect(h.state.rpcCalls[0].args.p_expected).toEqual({ [ID_A]: "REJECTED" });
+    const reasons = body.skipped.map((s: any) => s.id).sort();
+    expect(reasons).toEqual([ID_C, ID_MISSING].sort());
   });
 
-  it("records the decision and the reason on removal", async () => {
-    h.state.results["Video"] = [
-      { data: [VIDEO("a", "FLAGGED")], error: null },
-      { data: [{ id: "a" }], error: null },
-    ];
+  it("skips unready videos on a publish sweep and calls no RPC when none are ready", async () => {
+    const { bunnyPlaybackReady } = await import("@/lib/bunny-readiness");
+    vi.mocked(bunnyPlaybackReady).mockResolvedValue({ ready: false, reason: "not encoded" } as any);
 
-    const res = await PATCH(patchReq({ ids: ["a"], status: "REMOVED", reason: "  Sexual content  " }));
+    const res = await patch({ ids: [ID_A], status: "PUBLISHED" });
+    const body = await res.json();
+
     expect(res.status).toBe(200);
+    expect(body.count).toBe(0);
+    expect(body.skipped).toEqual([{ id: ID_A, reason: "not encoded" }]);
+    expect(h.state.rpcCalls).toEqual([]);
+  });
 
-    const update = h.state.queries.find((q) => q.updated !== undefined);
-    expect(update!.updated).toMatchObject({
-      status: "REMOVED",
-      moderationDecision: "MANUAL_REMOVED",
-      rejectionReason: "Sexual content",
-    });
+  it("500s a rejected RPC instead of claiming success", async () => {
+    h.state.rpcReply = { ok: false, error: "boom" };
+
+    const res = await patch({ ids: [ID_A], status: "REJECTED", reason: "Off policy" });
+
+    expect(res.status).toBe(500);
   });
 });

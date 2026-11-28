@@ -1128,6 +1128,13 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     notes: "Permanent account purge — 30-day grace window already expired.",
     defaults: { POST: adminRead(3) },
   },
+  {
+    pattern: "/api/users/[id]/moderation",
+    category: "write",
+    auth: "admin",
+    notes: "Creator trust read (GET) and grant/revoke/hold actions (PATCH).",
+    defaults: { GET: adminRead(60), PATCH: adminWrite(20) },
+  },
 
   /* videos */
   {

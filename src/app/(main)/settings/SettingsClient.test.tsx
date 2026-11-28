@@ -75,7 +75,7 @@ describe("Your Getnayi Account", () => {
     render(<SettingsClient {...props} accountSection={{ ...accountSection,
       creator: { state: "ACTIVE", label: "Active", href: "/creator/workspace" } }} />);
     const row = screen
-      .getByText("Creator trust", { selector: ".st-row-title" })
+      .getByText("Creator status", { selector: ".st-row-title" })
       .closest("button");
     expect(row).toBeTruthy();
     fireEvent.click(row!);
@@ -83,7 +83,7 @@ describe("Your Getnayi Account", () => {
   });
   it("an account without creator capability has no Creator trust row", () => {
     render(<SettingsClient {...props} accountSection={accountSection} />);
-    expect(screen.queryByText("Creator trust", { selector: ".st-row-title" })).toBeNull();
+    expect(screen.queryByText("Creator status", { selector: ".st-row-title" })).toBeNull();
   });
   it("suspended rows carry no navigation", () => {
     render(<SettingsClient {...props} accountSection={{ ...accountSection,

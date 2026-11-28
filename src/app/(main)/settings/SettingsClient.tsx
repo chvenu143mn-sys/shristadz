@@ -104,7 +104,7 @@ export function SettingsClient({
     "settings.row_notifications": "Notifications",
     "settings.row_deals": "Deals",
     "settings.row_your_videos": "Your videos",
-    "settings.row_creator_trust": "Creator trust",
+    "settings.row_creator_trust": "Creator status",
     "settings.row_plan_billing": "Plan & billing",
     "settings.row_privacy": "Privacy",
     "settings.row_security": "Security",

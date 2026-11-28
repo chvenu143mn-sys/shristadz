@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Check, ChevronLeft, Loader2, ShieldAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useBack } from "@/hooks/useBack";
 import { UPLOAD_BLOCK_MESSAGES, parseAllowance, type UploadAllowance } from "@/lib/upload-policy";
@@ -128,7 +128,7 @@ export function CreatorTrustClient() {
           <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <h1 className="st-topbar-title">Creator trust</h1>
+          <h1 className="st-topbar-title">Creator status</h1>
         </div>
       </header>
 
@@ -163,32 +163,21 @@ export function CreatorTrustClient() {
               <p className="st-help">Status is unavailable right now. Try again shortly.</p>
             ) : (
               <>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <ShieldCheck
-                    size={18}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                    style={{ color: "var(--st-ink-3)", flex: "none" }}
-                  />
-                  <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "var(--st-ink)" }}>
-                    {allowance.autoPublishEligible
-                      ? copy.eligible
-                      : hasHistory
-                        ? copy.progress
-                        : "No moderation history yet."}
-                  </p>
-                </div>
-
+                <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "var(--st-ink)" }}>
+                  {allowance.autoPublishEligible ? "Eligible for auto-publish" : "Not eligible yet"}
+                </p>
+                <p style={{ margin: "6px 0 0", fontSize: 14, color: "var(--st-ink-2)" }}>
+                  {approvals} of {maxApprovals} approvals
+                </p>
                 <div
                   role="progressbar"
                   aria-label="Approvals toward auto-publish"
                   aria-valuemin={0}
                   aria-valuemax={maxApprovals}
                   aria-valuenow={approvals}
-                  aria-disabled={!hasHistory}
                   style={{
-                    marginTop: 14,
-                    height: 6,
+                    marginTop: 12,
+                    height: 4,
                     borderRadius: 999,
                     background: "var(--st-line)",
                     overflow: "hidden",
@@ -197,20 +186,59 @@ export function CreatorTrustClient() {
                   <div
                     style={{
                       height: "100%",
-                      width: hasHistory ? `${progressPct}%` : "0%",
+                      width: `${progressPct}%`,
                       background: "var(--st-ink)",
                       transition: "width 150ms ease",
                     }}
                   />
                 </div>
-
-                <p className="st-help" style={{ marginTop: 10 }}>
-                  {hasHistory
-                    ? `${approvals} of ${maxApprovals} consecutive approvals since your last strike.`
-                    : `Once a reviewer approves your videos, your progress appears here. It takes ${maxApprovals} consecutive approvals since your last strike to become eligible, and auto-publish only runs while the site-wide switch is on.`}
+                <ul
+                  aria-label="Approval checklist"
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 6,
+                    listStyle: "none",
+                    margin: "14px 0 0",
+                    padding: 0,
+                  }}
+                >
+                  {Array.from({ length: maxApprovals }, (_, index) => {
+                    const complete = index < approvals;
+                    return (
+                      <li
+                        key={index}
+                        aria-label={`Approval ${index + 1}`}
+                        aria-current={complete ? "step" : undefined}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          minHeight: 28,
+                          padding: "0 8px",
+                          border: "1px solid var(--st-line)",
+                          borderRadius: "var(--st-radius-pill)",
+                          background: complete ? "var(--st-surface-2)" : "transparent",
+                          color: complete ? "var(--st-ink)" : "var(--st-ink-3)",
+                          fontSize: 11,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {complete ? <Check size={12} aria-hidden="true" /> : null}
+                        Approval {index + 1}
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="st-help" style={{ margin: "12px 0 0" }}>
+                  {allowance.autoPublishEligible
+                    ? "Your approval progress meets the eligibility threshold."
+                    : hasHistory
+                      ? `${Math.max(0, maxApprovals - approvals)} more approvals needed`
+                      : "Your checklist updates as your videos are reviewed."}
                 </p>
-                <p className="st-help" style={{ marginTop: 6 }}>
-                  {copy.decay}
+                <p className="st-help" style={{ margin: "8px 0 0" }}>
+                  Auto-publishing runs only while the site-wide switch is on.
                 </p>
               </>
             )}
@@ -221,12 +249,28 @@ export function CreatorTrustClient() {
               <p className="st-help">Allowance is unavailable right now. Try again shortly.</p>
             ) : (
               <>
-                <p style={{ margin: 0, fontSize: 14, color: "var(--st-ink)" }}>
-                  {allowance.monthly.used} of {allowance.monthly.limit} this month
-                </p>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--st-ink-3)" }}>
-                  {allowance.daily.used} of {allowance.daily.limit} today
-                </p>
+                <div
+                  style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}
+                >
+                  <div className="st-card st-card--surface2 st-card-pad">
+                    <p className="st-row-title">Daily uploads</p>
+                    <p style={{ margin: "8px 0 0", fontSize: 16, fontWeight: 600, color: "var(--st-ink)" }}>
+                      {allowance.daily.used} of {allowance.daily.limit} used
+                    </p>
+                    <p className="st-help" style={{ margin: "4px 0 0" }}>
+                      {allowance.daily.remaining} remaining today
+                    </p>
+                  </div>
+                  <div className="st-card st-card--surface2 st-card-pad">
+                    <p className="st-row-title">Monthly uploads</p>
+                    <p style={{ margin: "8px 0 0", fontSize: 16, fontWeight: 600, color: "var(--st-ink)" }}>
+                      {allowance.monthly.used} of {allowance.monthly.limit} used
+                    </p>
+                    <p className="st-help" style={{ margin: "4px 0 0" }}>
+                      {allowance.monthly.remaining} remaining this month
+                    </p>
+                  </div>
+                </div>
                 {allowance.reason ? (
                   <p className="st-error" role="alert" style={{ marginTop: 10 }}>
                     {UPLOAD_BLOCK_MESSAGES[allowance.reason](allowance)}
@@ -263,6 +307,32 @@ export function CreatorTrustClient() {
                 </p>
               </div>
             ) : null}
+          </Section>
+
+          <Section title="Creator status FAQ">
+            <div className="st-faq" style={{ marginTop: 0 }}>
+              <details className="st-faqItem">
+                <summary className="st-faqQ">How do strikes affect my approval progress?</summary>
+                <p className="st-faqA">
+                  {copy.decay} A hold pauses uploads until the date shown above. The live-strike
+                  window and hold threshold are shown in your status.
+                </p>
+              </details>
+              <details className="st-faqItem">
+                <summary className="st-faqQ">Does eligibility mean my videos publish automatically?</summary>
+                <p className="st-faqA">
+                  Eligibility is based on your approval progress. Auto-publishing also requires the
+                  site-wide switch to be on.
+                </p>
+              </details>
+              <details className="st-faqItem">
+                <summary className="st-faqQ">Why are there daily and monthly upload limits?</summary>
+                <p className="st-faqA">
+                  These are separate allowances. The daily limit applies independently of your
+                  plan’s monthly upload allowance.
+                </p>
+              </details>
+            </div>
           </Section>
         </div>
       ) : null}

@@ -2,23 +2,19 @@ import { isAdminRole } from "./gate-security";
 
 export type ModerationTarget = { id: string; role?: string | null; isAdmin?: boolean | null };
 
-export function adminSuperUsers(): Set<string> {
-  const raw = process.env.ADMIN_SUPER_USER_IDS ?? "";
-  return new Set(raw.split(",").map((s) => s.trim()).filter(Boolean));
-}
-
 /**
  * Destructive moderation must never be self-directed, and a peer admin may
- * only be targeted by a configured super user. Returns null when allowed.
+ * only be targeted by a super user. Returns null when allowed.
  */
 export function moderationPermissionDenied(
   actor: { id: string; role: string; isAdmin: boolean },
-  target: ModerationTarget
+  target: ModerationTarget,
+  mayActOnTarget = false
 ): { code: string; message: string } | null {
   if (actor.id === target.id) {
     return { code: "self_action_forbidden", message: "You cannot moderate your own content" };
   }
-  if (isAdminRole(target) && !adminSuperUsers().has(actor.id)) {
+  if (isAdminRole(target) && !mayActOnTarget) {
     return {
       code: "admin_target_requires_super_user",
       message: "Only a super user can moderate another admin",

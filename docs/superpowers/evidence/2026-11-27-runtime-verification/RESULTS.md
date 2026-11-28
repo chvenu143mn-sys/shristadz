@@ -8,17 +8,17 @@ Environment: repository working tree `C:\Users\venug\OneDrive\Desktop\SHRISTY`, 
 | --- | --- |
 | P1 `.next` outside OneDrive | **pass** — root and admin `.next` are junctions to `C:\Users\venug\AppData\Local\getnayi\next-cache\{root,admin}\build` |
 | P2 main dev server | **pass** — `/api/version` 200; unauthenticated `/settings` and `/upload` answer 307 to `/login` |
-| P3 admin dev server | **not exercised** — no admin session, so no admin route was called |
-| P4 test identities | **not available** — no Admin A / Admin B / Creator C; the disposable viewer account was the only identity used |
-| P5 `ADMIN_SUPER_USER_IDS` | **unset** — absent from both `apps/admin/.env.local` and the root `.env.local`, so `adminSuperUsers()` returns an empty set locally |
+| P3 admin dev server | **pass (2026-11-28)** — synthetic admin sessions completed gate + password + TOTP and reached `/api/moderation` |
+| P4 test identities | **pass (2026-11-28)** — disposable `SUPER_ADMIN` / two ordinary admins and three disposable videos, all hard-deleted afterwards |
+| P5 `ADMIN_SUPER_USER_IDS` | **obsolete** — the moderation route now uses DB `admin_role = 'SUPER_ADMIN'` via `mayActOn()`, matching `/api/users` and `/api/brands`; no env var is needed |
 
 ## Decision table
 
 | Flow | Reported symptom | Reproduced? | Decisive evidence | Action |
 | --- | --- | --- | --- | --- |
-| Moderation | Moderation action fails / is denied | **not executed** | No admin session exists (gate cookie + password + TOTP) and creating an `isAdmin` user would be a real privilege grant. Source: `/api/moderation` calls only `moderationPermissionDenied` (`route.ts:252`), which denies an admin target unless the actor is in `ADMIN_SUPER_USER_IDS`; that list is empty locally. | no change — re-open with the acting admin account and the target video's `isAdmin`/`role` |
+| Moderation | Moderation action fails / is denied | **yes** | Root cause: `/api/moderation` used the undocumented, empty `ADMIN_SUPER_USER_IDS` env list while every other peer-admin surface uses DB `admin_role = 'SUPER_ADMIN'`. Live with disposable sessions: super admin → **200** on a peer admin's video; same super admin → **403** on their own video; ordinary admin → **403** on a peer admin's video. | **fixed** — `moderationPermissionDenied` now takes the `mayActOn()` result; env helper removed |
 | Sign-out | Confirmation sheet does not appear / behaves wrongly | **yes** | Closed dialog is painted and hit-testable on `/settings` at all three viewports (`open:false, display:flex, pointer-events:auto`, band 687–844 / 842–1000 / 718–876) and Playwright logged `<dialog …> intercepts pointer events` while clicking the Sign out row at 1440×900. When opened it anchors to `top:0` (`bottom:157/158`). Cancel and Confirm themselves are correct (`POST /settings` → 303, `sb-*` cleared, lands on `/login`). | **fixed** (shared `ui.css` regression) |
-| Password recovery | Reset link fails / goes to the feed / says expired | **not executed** for the valid link; **yes** for the invalid branches | No deliverable inbox: only `@getnayi.test` accounts are creatable and GoTrue rejects reserved `.test` domains. Live: `GET /auth/callback/recovery` → `307 /forgot-password?error=missing_code`; `?code=zzzz-invalid-probe-code` → `307 /forgot-password?error=expired`; all three error pages 200 with distinct copy and a live retry form. | no change — valid-link branch needs one real inbox |
+| Password recovery | Reset link fails / goes to the feed / says expired | **yes** for both invalid branches; **valid branch verified 2026-11-28** | Real PKCE flow without an inbox: `/forgot-password` sets the code verifier, GoTrue issues a real `code` (read from `auth.flow_state`), callback lands on `/reset-password`, form updates the password, redirect to `/login?message=password-updated-sign-in`, old password rejected and new password accepted. Invalid: `307 missing_code`, `307 expired`, three 200 error pages. | **no change** — all four reported symptoms disproved live |
 | Upload product control | A control persistently covers the add-product button | **yes** | At 390×844 the `Link product` card (y 689–759) is overlapped by the closed "Discard this post?" panel (y 665–844) and `document.elementFromPoint` at the card's centre returns an `h2` **inside that dialog**. At 768×1024 there is no overlap and the card is hittable. Back with a typed caption opens the discard sheet (`:modal:true`, `top:0`); Back on an empty form navigates instead. | **fixed** (shared `ui.css` regression) |
 
 Two rows share one root cause: `src/features/ui/ui.css:159` sets `display:flex` on `.ui-sheet-panel` with no `[open]` guard, and no `dialog:not([open])` rule exists anywhere under `src/**/*.css`, so every always-mounted `Sheet` paints while closed. `c1204831` (2026-11-26) introduced it by moving sheets to a native `<dialog>`. Full analysis: `ui-sheet-regression.md`.
@@ -36,9 +36,13 @@ documented anchor (390: `665–844`; 768: `838–1000`, `left 252–732`; 1440 `
 `588–1068` = centered 480px card with `bottom:24px`). Measurements in `probe8-*.json` and
 `probe9-*.json` (injected) and `probe14-*.json` (applied); details in `ui-sheet-regression.md`.
 
-Gates after the change: `verify:css` 27 stylesheets clean, `verify:tokens` clean, `verify:illustrations`
-1186 files clean, `npm run typecheck` clean, and `npm run test:visual` = 20 passed / 12 skipped /
-0 failed with **zero** baseline updates.
+Final gates (after both fixes): `npm run typecheck` and `npm run typecheck:admin` clean;
+`npm run lint` 0 errors (74 pre-existing warnings); `verify:css` 27 stylesheets clean;
+`verify:tokens` clean; `verify:illustrations` 1202 tracked files clean; `npm test` = 193 + 40 + 1 + 6
+test files, **2175 tests passed, 0 failed**; `npm run test:visual -- --workers=1` = 20 passed /
+12 skipped / 0 failed with **zero** baseline updates. `npm run lint --prefix apps/admin` is red on
+**one pre-existing, unrelated error** in `apps/admin/src/app/(panel)/moderation/CreatorTrustDrawer.tsx:127`
+(`react-hooks/set-state-in-effect`); that file is untouched by this work and the root lint gate passes.
 
 ## New defect found while verifying
 
@@ -68,15 +72,17 @@ These are production-only or privilege-granting paths and were refused, as the r
 - deleting an account, purging a user's data, or reversing a soft delete
 - sending a notification campaign, approving or cancelling one
 - changing a user's plan or granting Elite
-- creating an `isAdmin` / `ADMIN` user to obtain a moderation session
-- performing a moderation action on any real user's video
+- creating an `isAdmin` / `ADMIN` user to obtain a moderation session — superseded on 2026-11-28 by the user's explicit "fix" instruction: three synthetic admins with TOTP were created and hard-deleted; no real account or role was changed
+- performing a moderation action on any real user's video — only three disposable videos were moderated, then deleted
 
 The Stage 1 plans cover the confirmed defects with their own tests, and these production paths remain covered by those tests rather than by live execution.
 
-## Follow-up instruction for each unverified row
+## Former follow-ups — both closed
 
-- **Moderation** — no implementation change; the reported symptom was not reproducible in this environment; re-open only with the user's exact device/browser/step sequence, plus the acting admin account and whether the target video's owner has `isAdmin = true` or `role = "ADMIN"`. That single fact selects between "expected control" and "real defect".
-- **Password recovery (valid link)** — no implementation change; the reported symptom was not reproducible in this environment; re-open only with the user's exact device/browser/step sequence, plus one deliverable address the user controls so `/auth/callback/recovery` can be followed with a live code.
+- **Moderation** — root-caused and fixed. `apps/admin/src/lib/permissions.ts` no longer reads `ADMIN_SUPER_USER_IDS`; `/api/moderation` now derives peer-admin authority from the DB via `mayActOn()` (TDD: the new allow test failed 403 before the fix, passes after). Details and the live matrix: `moderation.md`, `moderation-probe.json`.
+- **Password recovery (valid link)** — verified with a real GoTrue PKCE code and the real form; no inbox was needed and no code change was made. Details: `recovery.md`, `recovery-probe.json`.
+
+No row of the decision table remains open.
 
 ## Discrepancies and corrections
 
@@ -90,11 +96,17 @@ The Stage 1 plans cover the confirmed defects with their own tests, and these pr
 
 ## Tree state
 
-`src/` changes from this session: `src/features/ui/ui.css` (3 lines: `top:auto`, the
-`dialog.ui-sheet-panel:not([open])` guard) and `src/features/native/native.css` (1 line: the `[open]`
-scoping of the consent rule). No component, route or API code was modified. Everything else written is
-under `docs/superpowers/{specs,plans,evidence}/`.
+Rendering fixes from the first pass (already committed): `src/features/ui/ui.css` (3 lines:
+`top:auto`, the `dialog.ui-sheet-panel:not([open])` guard) and `src/features/native/native.css`
+(1 line: the `[open]` scoping of the consent rule).
 
-Every throwaway probe (`tests/e2e/zz-probe*.spec.ts`, matching `test-results/zz-probe*`) was deleted
-after the run; the `probe*.json` files and six screenshots are the retained artefacts. The user's
-pre-existing working-tree changes were never staged or reverted.
+Changes closing the last two rows: `apps/admin/src/lib/permissions.ts`,
+`apps/admin/src/lib/permissions.test.ts`, `apps/admin/src/app/api/moderation/route.ts` and
+`apps/admin/src/app/api/moderation/route.test.ts` (server-side admin API only — no rendering code),
+plus the evidence files in `docs/superpowers/evidence/2026-11-27-runtime-verification/`.
+
+Every throwaway probe (`tests/e2e/zz-probe*.spec.ts`, matching `test-results/zz-probe*`, and the
+temporary `scripts/tmp-*-probe.mjs` drivers) was deleted after the run; the `probe*.json`,
+`recovery-probe.json`, `moderation-probe.json` files and six screenshots are the retained artefacts.
+All synthetic accounts, videos and related rows were removed. The user's pre-existing working-tree
+changes were never staged or reverted.

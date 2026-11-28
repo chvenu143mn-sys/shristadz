@@ -299,4 +299,54 @@ describe("PATCH /api/moderation — one RPC per verdict", () => {
     const res = await patch({ id: ID_A, status: "REJECTED", reason: "Off policy" });
     expect(res.status).toBe(404);
   });
+
+  it("allows a DB SUPER_ADMIN to moderate another admin's video", async () => {
+    seedVerdict(
+      { status: "PENDING", creatorId: "peer-admin", title: "Video", videoUrl: "https://cdn.example/v.m3u8" },
+      { id: "peer-admin", role: "ADMIN", isAdmin: true }
+    );
+    h.state.results["User"].push(
+      { data: { admin_role: "SUPER_ADMIN" } },
+      { data: { isAdmin: true, role: "ADMIN" } }
+    );
+
+    const res = await patch({ id: ID_A, status: "REJECTED", reason: "Off policy" });
+
+    expect(res.status).toBe(200);
+    expect(h.state.rpcs).toHaveLength(1);
+  });
+
+  it("denies a peer admin who is not a DB SUPER_ADMIN", async () => {
+    seedVerdict(
+      { status: "PENDING", creatorId: "peer-admin", title: "Video", videoUrl: "https://cdn.example/v.m3u8" },
+      { id: "peer-admin", role: "ADMIN", isAdmin: true }
+    );
+    h.state.results["User"].push(
+      { data: { admin_role: "ADMIN" } },
+      { data: { isAdmin: true, role: "ADMIN" } }
+    );
+
+    const res = await patch({ id: ID_A, status: "REJECTED", reason: "Off policy" });
+
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe("Only a super user can moderate another admin");
+    expect(h.state.rpcs).toEqual([]);
+  });
+
+  it("still forbids a DB SUPER_ADMIN from moderating their own video", async () => {
+    seedVerdict(
+      { status: "PENDING", creatorId: "admin-1", title: "Video", videoUrl: "https://cdn.example/v.m3u8" },
+      { id: "admin-1", role: "ADMIN", isAdmin: true }
+    );
+    h.state.results["User"].push(
+      { data: { admin_role: "SUPER_ADMIN" } },
+      { data: { isAdmin: true, role: "ADMIN" } }
+    );
+
+    const res = await patch({ id: ID_A, status: "REJECTED", reason: "Off policy" });
+
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe("You cannot moderate your own content");
+    expect(h.state.rpcs).toEqual([]);
+  });
 });

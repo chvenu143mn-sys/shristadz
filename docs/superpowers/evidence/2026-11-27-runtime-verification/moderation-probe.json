@@ -1,0 +1,95 @@
+{
+  "startedAt": "2026-11-28T02:25:30.323Z",
+  "steps": [
+    {
+      "step": "created_synthetic_admins",
+      "at": "2026-11-28T02:25:32.943Z",
+      "super": "35761659-38db-43d8-827d-3928e0a6e980",
+      "peer": "7da28bfa-3c7c-49c4-85d0-b0252c9813e2",
+      "plain": "48fc6a98-3e1e-4108-af51-46b260d705f9"
+    },
+    {
+      "step": "created_synthetic_videos",
+      "at": "2026-11-28T02:25:33.191Z",
+      "peer": "01480a7b-06be-478b-b4ff-ff2919864413",
+      "deny": "a9f2f667-a932-4879-85ee-b9eeb29e4b3f",
+      "super": "b3fba1f0-b72b-4b59-8b94-f510d641bce9"
+    },
+    {
+      "step": "super_admin_on_peer_admin_video",
+      "at": "2026-11-28T02:25:44.380Z",
+      "status": 200,
+      "body": "{\"ok\":true}"
+    },
+    {
+      "step": "super_admin_on_own_video",
+      "at": "2026-11-28T02:25:45.783Z",
+      "status": 403,
+      "body": "{\"error\":\"You cannot moderate your own content\",\"requestId\":\"f13dbd3f-0735-49cb-abb6-c2f5742f5d33\"}"
+    },
+    {
+      "step": "plain_admin_on_peer_admin_video",
+      "at": "2026-11-28T02:25:53.610Z",
+      "status": 403,
+      "body": "{\"error\":\"Only a super user can moderate another admin\",\"requestId\":\"c42ae202-6ecd-4e2a-af7b-789e382d63c7\"}"
+    },
+    {
+      "step": "video_states_after",
+      "at": "2026-11-28T02:25:53.669Z",
+      "rows": [
+        {
+          "id": "a9f2f667-a932-4879-85ee-b9eeb29e4b3f",
+          "status": "PENDING"
+        },
+        {
+          "id": "b3fba1f0-b72b-4b59-8b94-f510d641bce9",
+          "status": "PENDING"
+        },
+        {
+          "id": "01480a7b-06be-478b-b4ff-ff2919864413",
+          "status": "REJECTED"
+        }
+      ]
+    },
+    {
+      "step": "cleanup_videos",
+      "at": "2026-11-28T02:25:53.889Z",
+      "deleted": 3
+    },
+    {
+      "step": "cleanup_related",
+      "at": "2026-11-28T02:25:53.958Z",
+      "table": "CreatorModerationVerdict",
+      "deleted": 1
+    },
+    {
+      "step": "cleanup_related",
+      "at": "2026-11-28T02:25:54.028Z",
+      "table": "AuditLog",
+      "deleted": 0
+    },
+    {
+      "step": "cleanup_related_skipped",
+      "at": "2026-11-28T02:25:54.109Z",
+      "table": "admin_audit_log",
+      "error": "audit log is append-only"
+    },
+    {
+      "step": "cleanup_related",
+      "at": "2026-11-28T02:25:54.191Z",
+      "table": "Notification",
+      "deleted": 1
+    },
+    {
+      "step": "cleanup_public_users",
+      "at": "2026-11-28T02:25:54.285Z",
+      "deleted": 3
+    },
+    {
+      "step": "cleanup_auth_users_done",
+      "at": "2026-11-28T02:25:55.054Z"
+    }
+  ],
+  "ok": true,
+  "finishedAt": "2026-11-28T02:25:55.118Z"
+}

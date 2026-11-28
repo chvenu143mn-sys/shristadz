@@ -1,26 +1,21 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { moderationPermissionDenied, moderationReason } from "./permissions";
 
 const actor = { id: "actor-1", role: "ADMIN", isAdmin: true };
 
-afterEach(() => {
-  delete process.env.ADMIN_SUPER_USER_IDS;
-});
-
 describe("moderationPermissionDenied", () => {
   it("forbids self-action", () => {
-    expect(moderationPermissionDenied(actor, { id: "actor-1" })?.code).toBe("self_action_forbidden");
+    expect(moderationPermissionDenied(actor, { id: "actor-1" }, true)?.code).toBe("self_action_forbidden");
   });
 
-  it("forbids targeting an admin when no super users are configured", () => {
+  it("forbids targeting an admin when the caller may not act on them", () => {
     expect(moderationPermissionDenied(actor, { id: "other", role: "ADMIN", isAdmin: true })?.code).toBe(
       "admin_target_requires_super_user"
     );
   });
 
-  it("allows a configured super user to target an admin", () => {
-    process.env.ADMIN_SUPER_USER_IDS = "actor-1, someone-else";
-    expect(moderationPermissionDenied(actor, { id: "other", role: "ADMIN", isAdmin: true })).toBeNull();
+  it("allows a super user to target an admin", () => {
+    expect(moderationPermissionDenied(actor, { id: "other", role: "ADMIN", isAdmin: true }, true)).toBeNull();
   });
 
   it("allows targeting a normal user", () => {

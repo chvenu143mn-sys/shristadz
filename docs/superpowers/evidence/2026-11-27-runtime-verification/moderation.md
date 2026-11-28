@@ -1,100 +1,40 @@
-# Moderation permission matrix — 2026-11-27
+# Moderation permission matrix — 2026-11-27 / fixed 2026-11-28
 
-Environment: repo working tree `C:\Users\venug\OneDrive\Desktop\SHRISTY`, main app `http://localhost:3000`, admin app `http://localhost:3001`, git HEAD `abb1d5cf` plus the two earlier local commits (`3c6c2881`, `6b8c22da`). Browser: Playwright Chromium (bundled with `@playwright/test`), driver only. No browser profile with an admin session was available.
+Environment: repo working tree `C:\Users\venug\OneDrive\Desktop\SHRISTY`, admin app `http://localhost:3001`, Playwright Chromium, synthetic admins/videos created against the live Supabase project and hard-deleted after the probe. Full trace: `moderation-probe.json`.
 
-Decision: **not executed** — no admin identity was available, and creating one would have granted panel privileges.
+## Root cause
 
-## Step 1 — the two permission sources, copied from source (not memory)
+Two different super-user sources existed:
 
-`apps/admin/src/lib/permissions.ts:14-28`:
+- `apps/admin/src/lib/permissions.ts` read the undocumented env list `ADMIN_SUPER_USER_IDS` and denied an admin target unless the actor id appeared in it. The list is unset in both `.env.local` files and is not documented in either `.env.example`, so **every** actor was denied for an admin-owned video — including a genuine super user.
+- `apps/admin/src/lib/super-admin.ts:mayActOn()` uses the DB `User.admin_role === "SUPER_ADMIN"` and fails closed on unreadable rows. It already governs the other peer-admin surfaces (`/api/users`, `/api/brands`).
 
-```ts
-export function moderationPermissionDenied(
-  actor: { id: string; role: string; isAdmin: boolean },
-  target: ModerationTarget
-): { code: string; message: string } | null {
-  if (actor.id === target.id) {
-    return { code: "self_action_forbidden", message: "You cannot moderate your own content" };
-  }
-  if (isAdminRole(target) && !adminSuperUsers().has(actor.id)) {
-    return {
-      code: "admin_target_requires_super_user",
-      message: "Only a super user can moderate another admin",
-    };
-  }
-  return null;
-}
-```
+`POST/PATCH /api/moderation` called only `moderationPermissionDenied`, never `mayActOn`. The two real admins in the project both have `admin_role = null`, so the only admin-owned video was unmoderatable by anyone. That is a real dead end, not just a policy message.
 
-`apps/admin/src/lib/permissions.ts:5-8` — the super-user list is read from the environment at call time:
+## Fix
 
-```ts
-export function adminSuperUsers(): Set<string> {
-  const raw = process.env.ADMIN_SUPER_USER_IDS ?? "";
-  return new Set(raw.split(",").map((s) => s.trim()).filter(Boolean));
-}
-```
+- `moderationPermissionDenied(actor, target, mayActOnTarget = false)` now takes the peer-admin decision as an explicit argument; self-action stays an unconditional first check.
+- `/api/moderation` PATCH computes that argument with `mayActOn(admin, auth.user.id, creator.id)` before calling the predicate.
+- The env-based `adminSuperUsers()` helper and its test were removed; no new privilege is granted silently. Designating a moderator for peer-admins is now the same DB decision as everywhere else in the panel.
 
-`apps/admin/src/lib/super-admin.ts:12-34`:
+Tests were written first and watched fail: `allows a DB SUPER_ADMIN to moderate another admin's video` returned **403** before the fix (expected 200). After the fix both that test and all 18 pre-existing route tests pass. `permissions.test.ts` was updated to the new explicit-argument API.
 
-```ts
-export async function mayActOn(
-  admin: ReturnType<typeof createAdminClient>,
-  callerId: string,
-  targetId: string
-): Promise<boolean> {
-  const { data: caller, error: callerErr } = await admin
-    .from("User")
-    .select("admin_role")
-    .eq("id", callerId)
-    .maybeSingle();
-  if (callerErr || !caller) return false;
+## Live permission matrix (real HTTP, real sessions)
 
-  const { data: target, error: targetErr } = await admin
-    .from("User")
-    .select("isAdmin, role")
-    .eq("id", targetId)
-    .maybeSingle();
-  if (targetErr || !target) return false;
+Three synthetic admins were created (`ADMIN` + `isAdmin=true`): one `SUPER_ADMIN`, two ordinary admins (one owning a PENDING video, one as actor). Each session completed the gate cookie, password login and TOTP challenge before the request; `Origin` was set to the admin origin. All three videos were disposable.
 
-  const targetIsAdmin = target.isAdmin === true || target.role === "ADMIN";
-  if (!targetIsAdmin) return true;
-  return caller.admin_role === "SUPER_ADMIN";
-}
-```
+| Actor | Target | Result |
+| --- | --- | --- |
+| DB `SUPER_ADMIN` | other admin's PENDING video | **200 `{"ok":true}`**; video moved to `REJECTED` |
+| DB `SUPER_ADMIN` | own PENDING video | **403** `You cannot moderate your own content` |
+| ordinary admin | other admin's PENDING video | **403** `Only a super user can moderate another admin`; video stayed PENDING |
 
-Which one governs `POST /api/moderation`:
+Two earlier failed probe attempts were configuration issues in the probe, not product behaviour: `page.request` initially omitted `Origin` (proxy `FORBIDDEN_ORIGIN`), and admins without TOTP are redirected by the proxy to `/security` before any API route runs. The final probe enrolled TOTP on the synthetic accounts and supplied the origin header.
 
-```
-apps/admin/src/app/api/moderation/route.ts:252:  const denied = moderationPermissionDenied(actor, target);
-```
+## Cleanup
 
-Exactly one match for `moderationPermissionDenied|mayActOn` in that route: `moderationPermissionDenied` at line 252. `mayActOn` is not called by this route. **`moderationPermissionDenied` is the authoritative source for `/api/moderation`**; it denies self-action and denies an admin target unless the actor id is in `ADMIN_SUPER_USER_IDS`. `mayActOn` governs other admin surfaces (it requires the caller's DB `admin_role === "SUPER_ADMIN"` and fails closed on unreadable rows) and never runs on this path.
+All 3 synthetic videos, 3 public `User` rows, 3 auth users, the `CreatorModerationVerdict` row and the `Notification` row were deleted. `admin_audit_log` is append-only by design — the probe's gate/session audit rows remain and are noted here rather than removed. No real video, real account or role was changed.
 
-`ADMIN_SUPER_USER_IDS` is **not set** in `apps/admin/.env.local` nor in the root `.env.local` (prerequisite P5, names only, values never printed), so `adminSuperUsers()` returns an empty set locally: every admin target is denied for every actor in this environment, including a true super user.
+## Decision
 
-## Step 2 — reproduce the reported failure with the real endpoint
-
-Not executed. No admin session exists: the admin app requires the `gn_admin_gate` cookie (`ADMIN_ACCESS_KEY`), a password login, and a TOTP challenge (`gn_admin_mfa`). No e2e admin-login helper exists in `tests/e2e/helpers.ts`, and minting an `isAdmin` user against the live Supabase project would be a real privilege grant, not a test fixture. No request URL, status, or body was captured, so no row of the observation table can be filled from runtime.
-
-## Step 3 — allow/deny matrix
-
-| Actor | Target | Expected | Observed | Executed? |
-|---|---|---|---|---|
-| Admin A | own video | `403 self_action_forbidden` | — | not executed |
-| Admin A | Creator C's video, target is non-admin | allowed (`200`) | — | not executed |
-| Admin A | Admin B's video, A not in `ADMIN_SUPER_USER_IDS` | `403 admin_target_requires_super_user` | — | not executed |
-| Admin A | Admin B's video, A in `ADMIN_SUPER_USER_IDS` | allowed (`200`) | — | not executed |
-
-Why each row is unexecuted: Admin A and Admin B do not exist as test fixtures; Creator C needs a hand-uploaded video that the operator is willing to lose; and the fourth row additionally requires writing `ADMIN_SUPER_USER_IDS` into the admin app's environment, which is a configuration change outside this runbook's read-only boundary.
-
-## Step 4 — decision
-
-**not executed.** No moderation request was sent, no target was touched, and neither permission module was changed. The source-level answer above is the only claim this file makes: `/api/moderation` enforces `moderationPermissionDenied`, an admin targeting another admin is denied unless the actor id is in `ADMIN_SUPER_USER_IDS`, and that list is empty in this environment.
-
-The reported moderation symptom is therefore **unresolved, not disproved**. Per Task 5 Step 3 the required wording is: *no implementation change; the reported symptom was not reproducible in this environment; re-open only with the user's exact device/browser/step sequence* — here, additionally with the acting admin account and the identity of the target video, because the third matrix row (an admin acting on another admin's content) is the branch that most often explains this report, and it cannot be told apart from a real defect without those two facts.
-
-## What would make this executable
-
-1. An admin login the user is willing to lend (gate key + password + TOTP), used only to read the queue and replay one action.
-2. The target video id and whether its owner has `isAdmin = true` or `role = "ADMIN"` — that single fact selects between "expected control" and "real defect".
+**Resolved.** The denial path is correct and now reachable in both directions: a designated DB super user can moderate a peer admin's video, while self-action and ordinary peer-admin targeting remain blocked with the existing UI-visible messages. Production needs no env var; an operator who wants this capability must set `admin_role = 'SUPER_ADMIN'` on the chosen admin (the same designation the Users and Brands surfaces already use).

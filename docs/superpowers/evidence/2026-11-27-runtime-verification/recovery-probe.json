@@ -1,0 +1,116 @@
+{
+  "startedAt": "2026-11-28T01:56:08.336Z",
+  "steps": [
+    {
+      "step": "create_user",
+      "at": "2026-11-28T01:56:08.820Z",
+      "userId": "cb947971-2057-4fd9-9b28-4519b524bde5",
+      "email": "recovery-probe-1795830968341@getnayi.test"
+    },
+    {
+      "step": "after_submit_probe",
+      "at": "2026-11-28T01:56:20.099Z",
+      "url": "http://localhost:3000/forgot-password",
+      "alerts": [
+        ""
+      ],
+      "bodyText": "Skip to content\nCheck your email\n\nIf an account exists for recovery-probe-1795830968341@getnayi.test, we've sent password reset instructions. Please check your inbox.\n\nThe link expires in 1 hour.\n\nBack to sign in"
+    },
+    {
+      "step": "forgot_password_submitted",
+      "at": "2026-11-28T01:56:20.127Z",
+      "url": "http://localhost:3000/forgot-password"
+    },
+    {
+      "step": "cookies_after_submit",
+      "at": "2026-11-28T01:56:20.132Z",
+      "names": [
+        "sb-zsxlcjgickerzatlzqnj-auth-token-flow-ca13221e768a69e81889397310871b60-code-verifier",
+        "sb-zsxlcjgickerzatlzqnj-auth-token-flows-code-verifier",
+        "sb-zsxlcjgickerzatlzqnj-auth-token-code-verifier"
+      ]
+    },
+    {
+      "0": {
+        "auth_code": "<redacted - consumed one-time code>",
+        "method": "s256",
+        "has_challenge": true,
+        "provider_type": "recovery",
+        "created_at": "2026-11-28 01:56:24.428366+00"
+      },
+      "step": "flow_state_rows",
+      "at": "2026-11-28T01:56:21.118Z"
+    },
+    {
+      "step": "callback_landed",
+      "at": "2026-11-28T01:56:39.254Z",
+      "url": "http://localhost:3000/reset-password",
+      "path": "/reset-password"
+    },
+    {
+      "step": "submit_result",
+      "at": "2026-11-28T01:56:52.972Z",
+      "passwordUpdatedVisible": true
+    },
+    {
+      "step": "post_reset_redirect",
+      "at": "2026-11-28T01:56:59.211Z",
+      "url": "http://localhost:3000/login?message=password-updated-sign-in"
+    },
+    {
+      "step": "old_password_login",
+      "at": "2026-11-28T01:56:59.481Z",
+      "rejected": true,
+      "error": "Invalid login credentials"
+    },
+    {
+      "step": "new_password_login",
+      "at": "2026-11-28T01:56:59.774Z",
+      "ok": true,
+      "userIdMatches": true,
+      "error": null
+    },
+    {
+      "step": "cleanup_flow_state",
+      "at": "2026-11-28T01:57:00.628Z",
+      "deleted": 0
+    },
+    {
+      "step": "cleanup_delete_user",
+      "at": "2026-11-28T01:57:00.775Z",
+      "userId": "cb947971-2057-4fd9-9b28-4519b524bde5",
+      "ok": true,
+      "error": null
+    }
+  ],
+  "ok": true,
+  "console": [
+    "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+    "debug: [vital] {name: TTFB, value: 2547.699999988079, id: TTFB-0-seda7k9, rating: poor, delta: 2547.699999988079}",
+    "debug: [vital] {name: LCP, value: 2812, id: LCP-2812-f35m84k, rating: needs-improvement, delta: 2812}",
+    "debug: [vital] {name: FCP, value: 2812, id: FCP-2812-1trmjem, rating: needs-improvement, delta: 2812}",
+    "log: %c[Vercel Speed Insights]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit",
+    "log: %c[Vercel Speed Insights]%c [vitals] color: rgb(120, 120, 120) color: inherit {speed: 4g, metrics: Array(2), scriptVersion: 0.1.3, sdkName: @vercel/speed-insights/next, sdkVersion: 2.0.0} /_vercel/speed-insights/vitals",
+    "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "log: [Fast Refresh] rebuilding",
+    "log: [Fast Refresh] done in 3805ms",
+    "log: [Fast Refresh] rebuilding",
+    "log: [Fast Refresh] done in 4972ms",
+    "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+    "debug: [vital] {name: TTFB, value: 16363.5, id: TTFB-0-ndfyxfp, rating: poor, delta: 16363.5}",
+    "debug: [vital] {name: LCP, value: 16532, id: LCP-16532-gofwcfm, rating: poor, delta: 16532}",
+    "debug: [vital] {name: FCP, value: 16532, id: FCP-16532-n0rz0fz, rating: poor, delta: 16532}",
+    "log: %c[Vercel Speed Insights]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit",
+    "log: %c[Vercel Speed Insights]%c [vitals] color: rgb(120, 120, 120) color: inherit {speed: 4g, metrics: Array(2), scriptVersion: 0.1.3, sdkName: @vercel/speed-insights/next, sdkVersion: 2.0.0} /_vercel/speed-insights/vitals",
+    "log: [Fast Refresh] rebuilding",
+    "log: [Fast Refresh] rebuilding",
+    "log: [Fast Refresh] done in 1703ms",
+    "log: [Fast Refresh] done in 7174ms",
+    "log: [Fast Refresh] rebuilding",
+    "log: [Fast Refresh] done in 3534ms"
+  ],
+  "finishedAt": "2026-11-28T01:57:00.775Z"
+}

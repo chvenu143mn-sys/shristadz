@@ -7,6 +7,7 @@ import { isInSet, VIDEO_STATUSES, videoTransitionOk } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
 import { isPriorityCreator } from "@/lib/priority";
 import { moderationPermissionDenied, moderationReason } from "@/lib/permissions";
+import { mayActOn } from "@/lib/super-admin";
 import { bunnyPlaybackReady } from "@/lib/bunny-readiness";
 import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
 import { mapLimit } from "@/lib/concurrency";
@@ -261,7 +262,8 @@ export async function PATCH(request: NextRequest) {
         .eq("id", before.creatorId)
         .maybeSingle();
       if (creator) {
-        const denied = moderationPermissionDenied(auth.user, creator);
+        const mayAct = await mayActOn(admin, auth.user.id, creator.id);
+        const denied = moderationPermissionDenied(auth.user, creator, mayAct);
         if (denied) {
           await logAdminAction({
             action: "moderation.permission_denied",

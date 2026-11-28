@@ -73,8 +73,24 @@ export function CreatorTrustDrawer({
   creatorId: string | null;
   onClose: () => void;
 }) {
+  return (
+    <CreatorTrustDrawerContent
+      key={creatorId ?? "closed"}
+      creatorId={creatorId}
+      onClose={onClose}
+    />
+  );
+}
+
+function CreatorTrustDrawerContent({
+  creatorId,
+  onClose,
+}: {
+  creatorId: string | null;
+  onClose: () => void;
+}) {
   const [data, setData] = useState<TrustData | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(creatorId !== null);
   const [loadError, setLoadError] = useState("");
   const [action, setAction] = useState<TrustAction | null>(null);
   const [reason, setReason] = useState("");
@@ -82,55 +98,70 @@ export function CreatorTrustDrawer({
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
 
-  const load = useCallback(async () => {
-    if (!creatorId) return;
-    setLoading(true);
-    setLoadError("");
+  const fetchTrust = useCallback(async (): Promise<
+    { data: TrustData } | { error: string } | null
+  > => {
+    if (!creatorId) return null;
     try {
       const res = await fetch(`/api/users/${creatorId}/moderation`, { cache: "no-store" });
       if (!res.ok) throw new Error(`status ${res.status}`);
       const body = (await res.json()) as { ok?: boolean; data?: unknown };
       const payload = isRecord(body.data) ? body.data : null;
       if (!payload || payload.user === null || payload.user === undefined) {
-        setData(null);
-        setLoadError("User not found.");
-        return;
+        return { error: "User not found." };
       }
       const user = payload.user as TrustUser;
       const coverage = isRecord(payload.fingerprintCoverage) ? payload.fingerprintCoverage : {};
-      setData({
-        user,
-        eligible: payload.eligible === true,
-        approvalsSinceStrike:
-          typeof payload.approvalsSinceStrike === "number" ? payload.approvalsSinceStrike : 0,
-        approvalsNeeded: typeof payload.approvalsNeeded === "number" ? payload.approvalsNeeded : 10,
-        liveStrikes: typeof payload.liveStrikes === "number" ? payload.liveStrikes : 0,
-        strikes: Array.isArray(payload.strikes) ? (payload.strikes as Strike[]) : [],
-        hold: isRecord(payload.hold) ? (payload.hold as Hold) : null,
-        allowance: parseAllowance(payload.allowance),
-        fingerprintCoverage: {
-          removed: typeof coverage.removed === "number" ? coverage.removed : 0,
-          withAssetFingerprint:
-            typeof coverage.withAssetFingerprint === "number" ? coverage.withAssetFingerprint : 0,
+      return {
+        data: {
+          user,
+          eligible: payload.eligible === true,
+          approvalsSinceStrike:
+            typeof payload.approvalsSinceStrike === "number" ? payload.approvalsSinceStrike : 0,
+          approvalsNeeded:
+            typeof payload.approvalsNeeded === "number" ? payload.approvalsNeeded : 10,
+          liveStrikes: typeof payload.liveStrikes === "number" ? payload.liveStrikes : 0,
+          strikes: Array.isArray(payload.strikes) ? (payload.strikes as Strike[]) : [],
+          hold: isRecord(payload.hold) ? (payload.hold as Hold) : null,
+          allowance: parseAllowance(payload.allowance),
+          fingerprintCoverage: {
+            removed: typeof coverage.removed === "number" ? coverage.removed : 0,
+            withAssetFingerprint:
+              typeof coverage.withAssetFingerprint === "number" ? coverage.withAssetFingerprint : 0,
+          },
+          recentVerdicts: Array.isArray(payload.recentVerdicts) ? payload.recentVerdicts : [],
         },
-        recentVerdicts: Array.isArray(payload.recentVerdicts) ? payload.recentVerdicts : [],
-      });
+      };
     } catch {
-      setData(null);
-      setLoadError("Couldn't load creator trust.");
-    } finally {
-      setLoading(false);
+      return { error: "Couldn't load creator trust." };
     }
   }, [creatorId]);
 
+  const applyResult = useCallback(
+    (result: { data: TrustData } | { error: string } | null) => {
+      if (!result) return;
+      if ("error" in result) {
+        setData(null);
+        setLoadError(result.error);
+        return;
+      }
+      setData(result.data);
+      setLoadError("");
+    },
+    []
+  );
+
   useEffect(() => {
-    setData(null);
-    setAction(null);
-    setReason("");
-    setDays(30);
-    setActionError("");
-    void load();
-  }, [load]);
+    let cancelled = false;
+    void fetchTrust().then((result) => {
+      if (cancelled) return;
+      applyResult(result);
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchTrust, applyResult]);
 
   const openAction = (next: TrustAction) => {
     setAction(next);
@@ -166,11 +197,13 @@ export function CreatorTrustDrawer({
       }
       setAction(null);
       setReason("");
-      await load();
+      setLoading(true);
+      applyResult(await fetchTrust());
     } catch {
       setActionError("Action failed.");
     } finally {
       setBusy(false);
+      setLoading(false);
     }
   };
 

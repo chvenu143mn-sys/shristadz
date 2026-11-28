@@ -40,9 +40,15 @@ Final gates (after both fixes): `npm run typecheck` and `npm run typecheck:admin
 `npm run lint` 0 errors (74 pre-existing warnings); `verify:css` 27 stylesheets clean;
 `verify:tokens` clean; `verify:illustrations` 1202 tracked files clean; `npm test` = 193 + 40 + 1 + 6
 test files, **2175 tests passed, 0 failed**; `npm run test:visual -- --workers=1` = 20 passed /
-12 skipped / 0 failed with **zero** baseline updates. `npm run lint --prefix apps/admin` is red on
-**one pre-existing, unrelated error** in `apps/admin/src/app/(panel)/moderation/CreatorTrustDrawer.tsx:127`
-(`react-hooks/set-state-in-effect`); that file is untouched by this work and the root lint gate passes.
+12 skipped / 0 failed with **zero** baseline updates. `npm run lint --prefix apps/admin` had
+**one pre-existing, unrelated error** in
+`apps/admin/src/app/(panel)/moderation/CreatorTrustDrawer.tsx:127`
+(`react-hooks/set-state-in-effect`); that file was untouched by this work and the root lint gate
+passed. **Closed 2026-11-28:** the drawer now fetches into local state after the effect's await
+(no synchronous `setState` in the effect body), is keyed by creator so switching creators cannot
+show a stale response, and has a regression test
+(`apps/admin/src/app/(panel)/moderation/CreatorTrustDrawer.test.tsx`). Admin lint is now
+0 errors (one pre-existing `AdminSidebar` warning).
 
 ## New defect found while verifying
 

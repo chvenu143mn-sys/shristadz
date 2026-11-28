@@ -5,6 +5,7 @@ import { AppBadge } from "@/components/pwa/AppBadge";
 import { ReferralAutoClaim } from "@/components/landing/ReferralAutoClaim";
 import { PolicyUpdateManager } from "@/features/legal/PolicyUpdateManager";
 import { enforceFlow } from "@/lib/flow/server";
+import { shouldShowLegalFooter } from "@/lib/legal-footer";
 import "@/features/shell/shell.css";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
       <SideNav />
       <div className="sh-main" id="main" tabIndex={-1}>
         {children}
-        <LegalFooter />
+        {shouldShowLegalFooter(pathname) ? <LegalFooter /> : null}
       </div>
       <AppBadge />
       <PolicyUpdateManager />

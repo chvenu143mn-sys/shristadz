@@ -36,6 +36,10 @@ export type FeedVideo = {
     mrp: string;
     discountPercent: string;
     couponCode: string | null;
+    couponLabel?: string | null;
+    description?: string | null;
+    variant?: string | null;
+    quantity?: string | null;
     clickCount: number;
     imageUrl: string;
     realImageUrl: string;

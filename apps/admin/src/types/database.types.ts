@@ -2053,6 +2053,9 @@ isOneToOne: false
 "get_notifications_feed":
 { Args: { "p_cursor_id"?: string,"p_cursor_ts"?: string,"p_limit"?: number }; Returns: Json
                            },
+"get_notification_detail":
+{ Args: { "p_id": string }; Returns: Json
+                           },
 "get_notifications_page":
 { Args: { "p_cursor_id"?: string,"p_cursor_ts"?: string,"p_limit"?: number }; Returns: Json
                            },

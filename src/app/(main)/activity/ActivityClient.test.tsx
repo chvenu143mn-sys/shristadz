@@ -25,10 +25,11 @@ vi.mock("@/lib/realtime", () => ({
   useThrottledLive: (fn: () => void) => fn,
 }));
 
-const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => ({ ok: true, json: async () => ({}) }));
+const fetchMock = vi.fn();
 
 beforeEach(() => {
-  fetchMock.mockClear();
+  fetchMock.mockReset();
+  fetchMock.mockImplementation(async () => ({ ok: true, json: async () => ({}) }));
   pushMock.mockClear();
   vi.stubGlobal("fetch", fetchMock as unknown as typeof fetch);
 });
@@ -76,6 +77,25 @@ describe("ActivityClient read state", () => {
       .filter((init): init is RequestInit => init?.method === "PATCH");
     expect(patches).toHaveLength(1);
     expect(JSON.parse(String(patches[0]?.body))).toEqual({ notificationIds: ["n1"] });
-    expect(pushMock).toHaveBeenCalledWith("/video/v1");
+    expect(pushMock).toHaveBeenCalledWith("/activity/n1");
+  });
+
+  it("marks all unread rows read, confirms with the server and refreshes the badge", async () => {
+    fetchMock.mockImplementation(async (_url: unknown, init?: RequestInit) => {
+      if (init?.method === "PATCH") {
+        return { ok: true, json: async () => ({ success: true, markAllRead: true, updated: 2 }) };
+      }
+      return { ok: true, json: async () => ({ notifications: [] }) };
+    });
+    render(<ActivityClient initial={[item(), item({ id: "n2", title: "Ravi started following you", kind: "follow" })]} userId="me" />);
+    fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const patch = fetchMock.mock.calls
+      .map(([, init]) => init)
+      .find((init) => init?.method === "PATCH");
+    expect(JSON.parse(String(patch?.body))).toEqual({ markAllRead: true });
+    expect(screen.queryByText("New")).not.toBeInTheDocument();
   });
 });

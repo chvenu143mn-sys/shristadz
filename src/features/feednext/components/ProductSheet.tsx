@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, ExternalLink, MousePointerClick, ShieldCheck, X } from "lucide-react";
+import { Check, ExternalLink, MousePointerClick, Package, ShieldCheck, Ticket, X } from "lucide-react";
 import type { FeedVideo } from "@/types/feed";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import {
@@ -15,6 +15,7 @@ import {
 import { formatCount, formatPrice } from "@/utils/format";
 import { optimizedImageUrl } from "@/lib/image";
 import { openStoreLink } from "@/lib/open-store";
+import { CouponCopy } from "@/lib/ui/CouponCopy";
 import { sendFeedEvents } from "../interactions";
 
 type ProductSheetProps = {
@@ -33,7 +34,6 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
     [video.products, selectedId]
   );
 
-  const [copied, setCopied] = useState(false);
   const [titleExpanded, setTitleExpanded] = useState(false);
   const [extraOpens, setExtraOpens] = useState(0);
   const [freshClicks, setFreshClicks] = useState<number | null>(null);
@@ -46,7 +46,6 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   // fire for EVERY selection  -  not just the product resolved at mount.
   useEffect(() => {
     setExtraOpens(0);
-    setCopied(false);
     setTitleExpanded(false);
     setFreshClicks(null);
     if (!productId) return;
@@ -73,40 +72,27 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   const mrpNum = product.mrp ? Number.parseFloat(product.mrp) : null;
   const priceNum = product.price ? Number.parseFloat(product.price) : null;
   const showMrp = mrpNum != null && Number.isFinite(mrpNum) && priceNum != null && Number.isFinite(priceNum) && priceNum < mrpNum;
-  const discount =
+  const storedDiscount =
     product.discountPercent && Number.isFinite(Number.parseFloat(product.discountPercent))
       ? Math.round(Number.parseFloat(product.discountPercent))
       : null;
+  const discount =
+    storedDiscount && storedDiscount > 0
+      ? storedDiscount
+      : showMrp && priceNum && mrpNum
+        ? Math.round(((mrpNum - priceNum) / mrpNum) * 100)
+        : null;
   const image = product.realImageUrl || product.imageUrl;
   const allowed = isAllowedProductUrl(product.url);
   const cleanUrl = sanitizeProductUrl(product.url);
   const disclosure = video.disclosure ?? (product.isAffiliate ? "AFFILIATE" : null);
   const checked = checkedLabel(product.urlCheckedAt);
   const ctaLabel = allowed ? (store?.ctaLabel ?? `Open ${storeName}`) : "Link unavailable";
-  const titleNeedsToggle = product.title.length > 72;
-
-  const copyCoupon = async () => {
-    if (!product.couponCode) return;
-    try {
-      await navigator.clipboard.writeText(product.couponCode);
-    } catch {
-      const ta = document.createElement("textarea");
-      ta.value = product.couponCode;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); } catch {
-        // execCommand is the legacy fallback for the rejected clipboard promise above and throws where unsupported  -  setCopied below runs regardless.
-      }
-      ta.remove();
-    }
-    setCopied(true);
-    sendFeedEvents([
-      { type: "coupon_copy", targetId: video.id, meta: { productId: product.id } },
-    ]);
-    setTimeout(() => setCopied(false), 1600);
-  };
+  const titleNeedsToggle = product.title.length > 60;
+  const clicks = Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens);
+  const hasOffer = Boolean(price || showMrp || discount != null);
+  const hasCoupon = Boolean(product.couponCode || product.couponLabel);
+  const hasDetails = Boolean(product.description || product.variant || product.quantity);
 
   const handleOpen = () => {
     if (!allowed || !cleanUrl) return;
@@ -134,14 +120,16 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
             <div className="fn-ps-head">
               {image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img loading="lazy" decoding="async" src={optimizedImageUrl(image, { width: 208, height: 208, fit: "cover" })}
+                <img loading="lazy" decoding="async" src={optimizedImageUrl(image, { width: 240, height: 240, fit: "cover" })}
                   alt=""
                   className="fn-ps-img"
-                  width={104}
-                  height={104}
+                  width={120}
+                  height={120}
                 />
               ) : (
-                <span className="fn-ps-img" aria-hidden />
+                <span className="fn-ps-img fn-ps-img--empty" aria-hidden>
+                  <Package size={28} strokeWidth={1.5} />
+                </span>
               )}
               <div className="fn-ps-meta">
                 <span className={titleNeedsToggle ? `fn-ps-title ${titleExpanded ? "fn-ps-title--expanded" : "fn-ps-title--clamped"}` : "fn-ps-title"}>{product.title}</span>
@@ -157,34 +145,9 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
                   </button>
                 )}
                 <span className="fn-ps-store">{storeName}</span>
-                <span className="fn-ps-facts" aria-label="Product facts">
-                  {(price || showMrp) && (
-                    <span className="fn-ps-price-row">
-                      {price && <span className="fn-ps-price">{price}</span>}
-                      {showMrp && <s className="fn-ps-mrp">{formatPrice(product.mrp)}</s>}
-                      {discount != null && <span className="fn-ps-discount">{discount}% off</span>}
-                    </span>
-                  )}
-                  {product.couponCode && (
-                    <button
-                      type="button"
-                      onClick={copyCoupon}
-                      aria-live="polite"
-                      aria-label={copied ? `Coupon code ${product.couponCode} copied` : `Copy coupon code ${product.couponCode}`}
-                      className="fn-ps-coupon"
-                    >
-                      {copied ? <Check size={13} strokeWidth={2.5} aria-hidden /> : <Copy size={13} strokeWidth={2} aria-hidden />}
-                      {copied ? "Copied" : product.couponCode}
-                    </button>
-                  )}
-                  <span className="fn-ps-clicks">
-                    <MousePointerClick size={12} strokeWidth={2} aria-hidden />
-                    {formatCount(Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens))} store{" "}
-                    {Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens) === 1 ? "click" : "clicks"}
-                  </span>
-                </span>
               </div>
             </div>
+
             {video.products.length > 1 && (
               <div className="fn-chip-row" style={{ marginTop: 12 }}>
                 {video.products.map((p, i) => (
@@ -205,31 +168,110 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
                 ))}
               </div>
             )}
+
+            {hasOffer && (
+              <div className="fn-ps-offer" role="group" aria-label="Price and discount">
+                {price && <span className="fn-ps-price">{price}</span>}
+                {showMrp && <s className="fn-ps-mrp">{formatPrice(product.mrp)}</s>}
+                {discount != null && <span className="fn-ps-discount">{discount}% off</span>}
+                {!price && !showMrp && discount == null && (
+                  <span className="fn-ps-offer-empty">Price not listed</span>
+                )}
+              </div>
+            )}
+
+            {hasCoupon && (
+              <div className="fn-ps-coupon-card">
+                <span className="fn-ps-coupon-icon" aria-hidden>
+                  <Ticket size={16} strokeWidth={2} />
+                </span>
+                <span className="fn-ps-coupon-copy">
+                  <span className="fn-ps-coupon-label">{product.couponLabel || "Coupon code"}</span>
+                  <span className="fn-ps-coupon-hint">
+                    {product.couponCode ? "Tap the code to copy it, then paste at checkout" : "Applied automatically at checkout"}
+                  </span>
+                </span>
+                {product.couponCode && (
+                  <CouponCopy
+                    code={product.couponCode}
+                    size="md"
+                    videoId={video.id}
+                    productId={product.id}
+                    className="fn-ps-coupon"
+                  />
+                )}
+              </div>
+            )}
+
             {(product.goodFor || product.skipIf) && (
-              <div className="fn-ps-rows">
+              <div className="fn-ps-highlights">
                 {product.goodFor && (
-                  <div className="fn-ps-row">
-                    <span className="fn-ps-row-label">Good for</span>
-                    <span>{product.goodFor}</span>
+                  <div className="fn-ps-highlight fn-ps-highlight--good">
+                    <span className="fn-ps-highlight-icon" aria-hidden>
+                      <Check size={14} strokeWidth={2.5} />
+                    </span>
+                    <span className="fn-ps-highlight-copy">
+                      <span className="fn-ps-highlight-label">Good for</span>
+                      <span className="fn-ps-highlight-text">{product.goodFor}</span>
+                    </span>
                   </div>
                 )}
                 {product.skipIf && (
-                  <div className="fn-ps-row">
-                    <span className="fn-ps-row-label">Skip if</span>
-                    <span>{product.skipIf}</span>
+                  <div className="fn-ps-highlight fn-ps-highlight--skip">
+                    <span className="fn-ps-highlight-icon" aria-hidden>
+                      <X size={14} strokeWidth={2.5} />
+                    </span>
+                    <span className="fn-ps-highlight-copy">
+                      <span className="fn-ps-highlight-label">Skip if</span>
+                      <span className="fn-ps-highlight-text">{product.skipIf}</span>
+                    </span>
                   </div>
                 )}
               </div>
             )}
-            {disclosure && (
-              <div className="fn-disclosure">
-                <ShieldCheck size={14} strokeWidth={2} aria-hidden />
-                <span>
-                  {disclosureLabel(disclosure)}
-                  {checked ? ` · ${checked}` : ""}
-                </span>
-              </div>
+
+            {hasDetails && (
+              <section className="fn-ps-section" aria-label="Product details">
+                {product.description && (
+                  <>
+                    <h3 className="fn-ps-section-title">About this product</h3>
+                    <p className="fn-ps-desc">{product.description}</p>
+                  </>
+                )}
+                {(product.variant || product.quantity) && (
+                  <dl className="fn-ps-specs">
+                    {product.variant && (
+                      <div className="fn-ps-spec">
+                        <dt>Variant</dt>
+                        <dd>{product.variant}</dd>
+                      </div>
+                    )}
+                    {product.quantity && (
+                      <div className="fn-ps-spec">
+                        <dt>Quantity</dt>
+                        <dd>{product.quantity}</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+              </section>
             )}
+
+            <div className="fn-ps-foot">
+              <span className="fn-ps-clicks">
+                <MousePointerClick size={12} strokeWidth={2} aria-hidden />
+                {formatCount(clicks)} store {clicks === 1 ? "click" : "clicks"}
+              </span>
+              {disclosure && (
+                <div className="fn-disclosure">
+                  <ShieldCheck size={14} strokeWidth={2} aria-hidden />
+                  <span>
+                    {disclosureLabel(disclosure)}
+                    {checked ? ` · ${checked}` : ""}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
           <button
             type="button"

@@ -84,15 +84,16 @@ export async function PATCH(request: NextRequest) {
     // Mark-all-read: same owner-scoped update without an id list, so the
     // activity page no longer has to enumerate up to 50 ids per call.
     if (body?.markAllRead === true) {
-      const { error } = await supabase
+      const { data: updatedRows, error } = await supabase
         .from("Notification")
         .update({ isRead: true })
         .eq("userId", user.id)
-        .eq("isRead", false);
+        .eq("isRead", false)
+        .select("id");
 
       if (error) throw error;
 
-      return NextResponse.json({ success: true, markAllRead: true });
+      return NextResponse.json({ success: true, markAllRead: true, updated: updatedRows?.length ?? 0 });
     }
 
     const rawIds = body?.notificationIds;
@@ -114,15 +115,16 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "notificationIds required" }, { status: 400 });
     }
 
-    const { error } = await supabase
+    const { data: updatedRows, error } = await supabase
       .from("Notification")
       .update({ isRead: true })
       .eq("userId", user.id)
-      .in("id", notificationIds);
+      .in("id", notificationIds)
+      .select("id");
 
     if (error) throw error;
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, updated: updatedRows?.length ?? 0 });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

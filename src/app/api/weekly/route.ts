@@ -5,6 +5,9 @@ import { noStoreHeaders, sharedCacheHeaders } from "@/lib/http";
 // get_weekly_trending_videos filters by auth.uid() (blocked users, followers-only
 // audiences, private accounts), so a signed-in list is viewer-specific and must
 // never enter the shared CDN cache. Only the anonymous list is shareable.
+// The CDN does not vary on Cookie, so a warm anonymous entry can still be served
+// to a signed-in viewer; that is acceptable only because the anonymous branch
+// holds nothing viewer-specific. Never personalize the shared branch.
 export async function GET() {
   const supabase = await createClient();
   const {

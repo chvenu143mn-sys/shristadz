@@ -7,7 +7,10 @@ import { isValidGuid } from "@/lib/validate";
 // Follower lists are public data keyed by user GUID, but get_followers() now
 // gates private accounts on auth.uid(), so a response produced for a signed-in
 // viewer must never enter the shared CDN cache. Only the anonymous answer  -
-// identical for every anonymous visitor  -  is shareable.
+// identical for every anonymous visitor  -  is shareable. The CDN does not vary
+// on Cookie, so a warm anonymous entry can still be served to a signed-in
+// viewer; that is acceptable only because the anonymous branch holds nothing
+// viewer-specific. Never personalize the shared branch.
 const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
 // The /me shorthand resolves to a different user per session  -  never shared.
 const ME_CACHE = noStoreHeaders();

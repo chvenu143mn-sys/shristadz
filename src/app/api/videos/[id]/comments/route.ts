@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
-import { clampLimit, isValidGuid } from "@/lib/validate";
+import { clampLimit, isUuid, isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, COMMENTS } from "@/lib/rate-limit";
 import { bumpSpamCounter, isCommentCooldown, isShadowBanned, isSpamText, setShadowBanned } from "@/lib/moderation";
 import { apiError, applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
@@ -73,7 +73,10 @@ export async function GET(
       if (!ts || !CURSOR_TS_PATTERN.test(ts) || Number.isNaN(Date.parse(ts))) {
         return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
       }
-      if (id && !isValidGuid(id)) {
+      // Comment ids are UUID-shaped text; a cursor id that is not can never
+      // match a row, and answering it with an empty page would silently end
+      // pagination instead of reporting the bad input.
+      if (id && !isUuid(id)) {
         return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
       }
       cursorTs = ts;

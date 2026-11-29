@@ -188,4 +188,23 @@ if [ -n "$ROUTE_STAGED" ]; then
   fi
 fi
 
+# Workflow parse guard. A malformed .github/workflows/*.yml is NOT reported by
+# GitHub as a YAML error: the file registers ZERO triggers, so `workflow_dispatch`
+# answers 422 and scheduled runs are created with no jobs. In 2026-11 a
+# colon-space inside an unquoted plain scalar made warmer.yml unparsable and the
+# warmer silently never ran. tsc, eslint and verify:crons (vercel.json only)
+# never read these files, so this is the only local check.
+WF_STAGED=$(git diff --cached --name-only --diff-filter=ACMR -- '.github/workflows/*')
+if [ -n "$WF_STAGED" ]; then
+  if command -v node >/dev/null 2>&1; then
+    node scripts/verify-workflows.mjs --staged
+    if [ $? -ne 0 ]; then
+      echo "BLOCKED: staged workflow file would not register its triggers on GitHub." >&2
+      exit 1
+    fi
+  else
+    echo "WARNING: node not found - skipping workflow parse check." >&2
+  fi
+fi
+
 exit 0

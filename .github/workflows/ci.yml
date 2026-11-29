@@ -35,6 +35,7 @@ jobs:
       - run: npm run verify:routes
       - run: npm run verify:tokens
       - run: npm run verify:crons
+      - run: npm run verify:workflows
       - run: npm run verify:lib-fork
       - run: npm run verify:rate-limits
       - run: npm test

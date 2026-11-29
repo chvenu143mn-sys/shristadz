@@ -40,20 +40,38 @@ import { pathToFileURL } from "node:url";
 const DEFAULT_PROJECT = "shristadz";
 const DEFAULT_ORG = "getnayiofficial-9747s-projects";
 
+// Vercel states that mean "a build exists but cannot serve traffic yet", and
+// those that mean "it will never serve traffic". A deployment record carries
+// meta.githubCommitSha from the moment it is created, so matching SHAs alone
+// says nothing about whether the build has finished: on 2026-11-29 this gate
+// declared "production is current" for a BUILDING deployment while the alias
+// still served the previous commit (proved by an unchanged /api/version
+// digest). State has to take part in the verdict.
+const PENDING_DEPLOY_STATES = new Set(["QUEUED", "BUILDING", "INITIALIZING", "PENDING"]);
+const FAILED_DEPLOY_STATES = new Set(["ERROR", "CANCELED"]);
+
 export function classifyDeployState({
   remoteSha,
   deployedSha,
+  deployedState = /** @type {string | null} */ (null),
   deployedIsAncestor,
   commitsBehind,
   remoteShaDeploymentAgeMinutes,
   deployedAgeMinutes,
   freshnessWindowMinutes,
 }) {
+  const state = typeof deployedState === "string" ? deployedState.toUpperCase() : null;
   if (!deployedSha) {
-    return { status: "no-deployment", ok: false, commitsBehind: 0 };
+    return { status: "no-deployment", ok: false, commitsBehind: 0, deployedState: state };
   }
   if (deployedSha === remoteSha) {
-    return { status: "current", ok: true, commitsBehind: 0 };
+    if (state && FAILED_DEPLOY_STATES.has(state)) {
+      return { status: "failed", ok: false, commitsBehind: 0, deployedState: state };
+    }
+    if (state && PENDING_DEPLOY_STATES.has(state)) {
+      return { status: "building", ok: true, commitsBehind: 0, deployedState: state };
+    }
+    return { status: "current", ok: true, commitsBehind: 0, deployedState: state };
   }
   if (!deployedIsAncestor) {
     // The previous session force-pushes and rebases shared history, so the
@@ -78,12 +96,24 @@ export function classifyDeployState({
   return { status: "behind", ok: false, commitsBehind };
 }
 
-export function buildReport({ status, ok, commitsBehind, summary, missing }) {
+export function buildReport({ status, ok, commitsBehind, deployedState = null, summary, missing }) {
   const lines = [];
   if (status === "current") {
     return `verify-deploys: production is current on ${summary.project} (${short(summary.deployedSha)}).`;
   }
+  if (status === "failed") {
+    return (
+      `verify-deploys: the production deployment for ${short(summary.remoteSha)} ` +
+      `${deployedState ?? "FAILED"} - production is NOT serving it. Inspect the build, then re-run.`
+    );
+  }
   if (status === "building") {
+    if (commitsBehind === 0) {
+      return (
+        `verify-deploys: the deployment for ${short(summary.remoteSha)} on ${summary.project} is ` +
+        `${deployedState ?? "still building"} - production has not switched to it yet. Re-run shortly.`
+      );
+    }
     return (
       `verify-deploys: production on ${summary.project} is ${commitsBehind} commit(s) behind ` +
       `${short(summary.remoteSha)} but the deployment is fresh - likely still building. Re-run shortly.`
@@ -174,7 +204,15 @@ async function resolveProductionDeployment(project, org, token) {
     throw new Error(`Vercel API ${status}: ${body?.error?.message ?? "deployment lookup failed"}`);
   }
   const d = (body.deployments ?? [])[0];
-  return d ? { sha: (d.meta ?? {}).githubCommitSha ?? null, created: d.created ?? null } : null;
+  return d
+    ? {
+        sha: (d.meta ?? {}).githubCommitSha ?? null,
+        created: d.created ?? null,
+        // A deployment record carries its commit SHA from creation, so the SHA
+        // alone cannot distinguish "live" from "still compiling".
+        state: d.state ?? d.readyState ?? null,
+      }
+    : null;
 }
 
 // Newest deployment (any target/state) created for a specific commit. This is
@@ -265,6 +303,7 @@ async function main() {
   const result = classifyDeployState({
     remoteSha,
     deployedSha: deployed?.sha ?? null,
+    deployedState: deployed?.state ?? null,
     deployedIsAncestor,
     commitsBehind,
     remoteShaDeploymentAgeMinutes,

@@ -114,6 +114,34 @@ describe("deploy drift classification", () => {
     expect(r.status).toBe("behind");
     expect(r.ok).toBe(false);
   });
+
+  it("does NOT call a BUILDING deployment current, even when its SHA matches", () => {
+    // 2026-11-29: the newest PRODUCTION deployment carries meta.githubCommitSha
+    // from the moment it is created, so SHA equality alone reported "production
+    // is current" while the alias still served the previous commit - proved by an
+    // unchanged /api/version digest. State must decide.
+    const r = classifyDeployState({ ...base, deployedState: "BUILDING" });
+    expect(r.status).toBe("building");
+    expect(r.ok).toBe(true);
+    expect(r.commitsBehind).toBe(0);
+  });
+
+  it("still calls a READY deployment with the pushed SHA current", () => {
+    const r = classifyDeployState({ ...base, deployedState: "READY" });
+    expect(r.status).toBe("current");
+    expect(r.ok).toBe(true);
+  });
+
+  it("reports 'failed' when the deployment for the pushed commit errored", () => {
+    const r = classifyDeployState({ ...base, deployedState: "ERROR" });
+    expect(r.status).toBe("failed");
+    expect(r.ok).toBe(false);
+  });
+
+  it("keeps 'current' when the API omits state entirely (legacy responses)", () => {
+    const r = classifyDeployState({ ...base, deployedState: null });
+    expect(r.status).toBe("current");
+  });
 });
 
 describe("deploy drift report", () => {

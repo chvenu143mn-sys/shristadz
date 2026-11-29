@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, SIGNUP } from "@/lib/rate-limit";
@@ -134,16 +134,18 @@ export async function POST(request: Request) {
       );
     }
 
-    try {
-      const sent = await sendEmail({
-        to: user.email,
-        subject: "We received your brand application",
-        html: confirmationEmailHtml(v.brandName),
-      });
-      if (!sent.ok) console.error("[brand/application] confirmation email failed:", sent.error ?? "unknown");
-    } catch (err) {
-      console.error("[brand/application] confirmation email error:", err);
-    }
+    after(async () => {
+      try {
+        const sent = await sendEmail({
+          to: user.email,
+          subject: "We received your brand application",
+          html: confirmationEmailHtml(v.brandName),
+        });
+        if (!sent.ok) console.error("[brand/application] confirmation email failed:", sent.error ?? "unknown");
+      } catch (err) {
+        console.error("[brand/application] confirmation email error:", err);
+      }
+    });
 
     return NextResponse.json({ application: data }, { status: 201 });
   } catch (err) {

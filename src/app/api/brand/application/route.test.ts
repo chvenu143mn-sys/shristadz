@@ -5,7 +5,18 @@ const h = vi.hoisted(() => ({
   rateOk: true,
   sendEmail: vi.fn(async () => ({ ok: true })),
   userRow: { birthDate: null } as { birthDate: string | null } | null,
+  afterTasks: [] as Array<() => unknown>,
 }));
+
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return {
+    ...actual,
+    after: (task: () => unknown) => {
+      h.afterTasks.push(task);
+    },
+  };
+});
 vi.mock("@/lib/session", () => ({ getCurrentUser: vi.fn(async () => ({ id: "u1", email: "me@x.test" })) }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
@@ -37,8 +48,19 @@ const req = (body: unknown) => new Request("http://localhost/api/brand/applicati
   method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" },
 }) as any;
 
+async function flushAfter() {
+  const tasks = h.afterTasks.splice(0);
+  for (const task of tasks) await task();
+}
+
 describe("POST /api/brand/application", () => {
-  beforeEach(() => { h.rpc.mockClear(); h.sendEmail.mockClear(); h.rateOk = true; h.userRow = { birthDate: null }; });
+  beforeEach(() => {
+    h.rpc.mockClear();
+    h.sendEmail.mockClear();
+    h.afterTasks.length = 0;
+    h.rateOk = true;
+    h.userRow = { birthDate: null };
+  });
 
   it("401s without a session", async () => {
     vi.mocked(getCurrentUser).mockResolvedValueOnce(null as any);
@@ -57,7 +79,26 @@ describe("POST /api/brand/application", () => {
     expect(h.rpc).toHaveBeenCalledWith("submit_brand_application",
       expect.objectContaining({ p_user_id: "u1" }));
     expect(JSON.stringify(h.rpc.mock.calls[0][1])).not.toContain("someone-else");
+    await flushAfter();
     expect(h.sendEmail).toHaveBeenCalled();              // confirmation email, best-effort
+  });
+
+  it("returns 201 before the confirmation email is sent", async () => {
+    const res = await POST(req(payload));
+    expect(res.status).toBe(201);
+    expect(h.sendEmail).not.toHaveBeenCalled();
+    await flushAfter();
+    expect(h.sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the 201 when the confirmation email throws", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    h.sendEmail.mockRejectedValueOnce(new Error("smtp down"));
+    const res = await POST(req(payload));
+    expect(res.status).toBe(201);
+    await flushAfter();
+    expect(h.sendEmail).toHaveBeenCalledTimes(1);
+    errorSpy.mockRestore();
   });
 
   it("maps friendly RPC errors to 409 with the message", async () => {

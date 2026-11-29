@@ -17,4 +17,12 @@ describe("getPublicStatus", () => {
     const result = await getPublicStatus({ ready: async () => ({ ok: true, checks: { db: { ok: true, detail: "secret" } } }) });
     expect(Object.keys(result).sort()).toEqual(["generatedAt", "status"]);
   });
+
+  it("is degraded when the readiness dependency throws", async () => {
+    await expect(getPublicStatus({ ready: async () => { throw new Error("dependency down"); } })).resolves.toMatchObject({ status: "degraded" });
+  });
+
+  it("is degraded when no ping dependency is supplied", async () => {
+    await expect(getPublicStatus()).resolves.toMatchObject({ status: "degraded" });
+  });
 });

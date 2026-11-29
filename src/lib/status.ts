@@ -10,8 +10,10 @@ export type PublicStatus = {
 export async function getPublicStatus(
   deps: { ready?: () => Promise<ReadinessResult>; maintenance?: boolean; ping?: HealthPing } = {},
 ): Promise<PublicStatus> {
-  const ready = deps.ready ?? (() => checkReadiness({ ping: deps.ping! }));
-  const result = await ready();
+  const ready = deps.ready ?? (() => deps.ping
+    ? checkReadiness({ ping: deps.ping })
+    : Promise.resolve({ ok: false }));
+  const result = await ready().catch(() => ({ ok: false }));
   return {
     status: result.ok && !deps.maintenance ? "operational" : "degraded",
     generatedAt: new Date().toISOString(),

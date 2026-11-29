@@ -20,7 +20,7 @@
 | Vercel Speed Insights | vercel.com → project → Speed Insights | Real-user Core Web Vitals |
 | `ALERT_WEBHOOK_URL` (admin env) | your webhook target (Slack/Discord/Telegram) | Pushed alerts on rate-limit blocks + failed admin logins |
 | `ALERT_ROUTING_ENABLED=1` + `ALERT_WEBHOOK_URL` / `ALERT_PHONE_WEBHOOK_URL` | configured webhook targets | Vendor-neutral JSON alert routing; phone target receives `critical` only |
-| `ERROR_REPORTING_ENABLED=1` + `ERROR_REPORTING_WEBHOOK_URL` | configured error sink | `POST /api/errors` reports with `x-gn-rid` request correlation |
+| `ERROR_REPORTING_ENABLED=1` + `ALERT_ROUTING_ENABLED=1` + `ERROR_REPORTING_WEBHOOK_URL` | configured error sink | `POST /api/errors` reports with `x-gn-rid` request correlation; alert routing must also be enabled |
 | `GET /api/status` | public JSON | External status-page poll target: `operational` / `degraded` |
 
 **Recommendation:** set `ALERT_WEBHOOK_URL` on the admin Vercel project to a private Slack/Discord channel — that converts the security table into real-time paging. For true 2 AM coverage, also set `ALERT_ROUTING_ENABLED=1` and a phone-capable webhook URL; the app sends generic JSON and does not choose a vendor.

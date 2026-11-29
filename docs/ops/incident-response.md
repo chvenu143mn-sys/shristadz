@@ -17,7 +17,7 @@
 2. **Check vendor status pages first** — Supabase, Vercel, Bunny, Upstash. Most "our outage" is "their outage".
 3. **Recent changes?** `git log --oneline -10` + Vercel deployments. If a deploy correlates: **rollback first, debug after** (Vercel → Deployments → Promote last good).
 4. **Maintenance mode** if users are seeing broken state: set `MAINTENANCE_MODE=true` on the main app env and redeploy (proxy forces a 503).
-5. **Publish the status**: set `MAINTENANCE_MODE=true` where appropriate so `GET /api/status` reports `degraded`, and post a one-liner to whatever external status page polls it: what's broken, that you know, next update time.
+5. **Publish the status**: set `MAINTENANCE_MODE=true` where appropriate, then post a one-liner to whatever external status page polls it: what's broken, that you know, next update time. Do not use `GET /api/status` during maintenance: the middleware returns 503 for every `/api/` request, including `/api/status`. Outside maintenance, `GET /api/status` reports `operational` or `degraded`.
 6. **Capture evidence**: screenshots of errors, request IDs, timestamps, `security_events` rows. You will forget.
 
 ## Scenario playbooks

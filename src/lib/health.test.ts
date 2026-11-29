@@ -15,4 +15,9 @@ describe("health checks", () => {
     const ping = vi.fn().mockResolvedValue({ error: { message: "boom" } });
     await expect(checkReadiness({ ping })).resolves.toMatchObject({ ok: false, checks: { db: { ok: false } } });
   });
+
+  it("reports not ready when DB ping throws", async () => {
+    const ping = vi.fn().mockRejectedValue(new Error("connection lost"));
+    await expect(checkReadiness({ ping })).resolves.toMatchObject({ ok: false, checks: { db: { ok: false } } });
+  });
 });

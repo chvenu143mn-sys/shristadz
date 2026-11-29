@@ -155,7 +155,12 @@ test("visual: /login/mfa", async ({ page }) => {
   await page.goto("/login/mfa?redirect=/feed", { waitUntil: "domcontentloaded", timeout: 60000 });
   // SSR renders "Sending your code..."; only after hydration applies the lock
   // does the row read "Resend code in" — a reliable ready-for-shot gate.
-  await expect(page.locator(".au-otpMeta")).toContainText("Resend code in", { timeout: 30000 });
+  // Filter by text + .first(): a dev-server refresh can transiently leave the
+  // SSR shell in the DOM next to the client tree (two .au-otpMeta nodes), which
+  // makes a bare locator throw a strict-mode violation instead of waiting.
+  await expect(
+    page.locator(".au-otpMeta").filter({ hasText: "Resend code in" }).first()
+  ).toBeVisible({ timeout: 30000 });
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await settle(page);
   // The countdown ticks every second; mask just the number (static row text

@@ -8,6 +8,7 @@ import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass } from "@/components/admin/form";
 import { Plus, Pencil, Trash2, Users, AlertCircle } from "lucide-react";
 import { adminGet } from "@/lib/admin-fetch";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type DealCategoryRow = {
   id: string;
@@ -66,7 +67,7 @@ export default function DealCategoriesPage() {
         }))
       );
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "deal-categories");
     } finally {
       setLoading(false);
     }
@@ -104,7 +105,7 @@ export default function DealCategoriesPage() {
       opts.onSuccess?.(body);
       return true;
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "deal-categories");
       setActionError(key, opts.networkError);
       return false;
     } finally {

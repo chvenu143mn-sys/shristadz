@@ -9,6 +9,7 @@ import { Button } from "@/lib/ui/Button";
 import { Badge } from "@/lib/ui/Badge";
 import { Search, Play } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type IntentRow = {
   videoId: string;
@@ -75,7 +76,7 @@ export default function IntentPage() {
         setError("Could not load intent funnel.");
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "intent");
       setError("Could not load intent funnel. Check your connection and try again.");
     } finally {
       setLoading(false);

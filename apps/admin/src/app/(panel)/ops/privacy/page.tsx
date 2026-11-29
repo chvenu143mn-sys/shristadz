@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
 import { Button } from "@/lib/ui/Button";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type PrivacyData = {
   deletions: {
@@ -34,7 +35,7 @@ export default function PrivacyPage() {
         setError("Could not load privacy data.");
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "ops/privacy");
       setError("Could not load privacy data. Check your connection and try again.");
     } finally {
       setLoading(false);

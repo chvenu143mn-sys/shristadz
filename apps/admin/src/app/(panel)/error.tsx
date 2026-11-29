@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 /**
  * Panel-wide error boundary. Without this a render throw anywhere under
@@ -15,7 +16,7 @@ export default function PanelError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("[admin] panel render failed:", error.message, error.digest ?? "");
+    reportAdminError(error, "panel", "render");
   }, [error]);
 
   return (

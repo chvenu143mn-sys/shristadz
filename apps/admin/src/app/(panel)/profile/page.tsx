@@ -6,6 +6,7 @@ import { Button } from "@/lib/ui/Button";
 import { Avatar } from "@/lib/ui/Avatar";
 import { Field, inputClass } from "@/components/admin/form";
 import { AdminLoadError } from "@/components/admin/AdminLoadError";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type Me = {
   id: string;
@@ -42,7 +43,7 @@ export default function AdminProfilePage() {
         setLoadError(true);
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "profile");
       setLoadError(true);
     }
   }, []);

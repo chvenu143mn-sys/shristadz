@@ -9,6 +9,7 @@ import { Badge } from "@/lib/ui/Badge";
 import { cn } from "@/utils/cn";
 import { Flag, Eye, Loader2, CheckCircle2, XCircle, AlertTriangle, MessageSquare, Heart, Bookmark, Scale, Upload, Search, User, Video, RotateCcw, History, FileText, UserCheck, UserX, ExternalLink } from "lucide-react";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const MAIN_SITE =
   process.env.NEXT_PUBLIC_MAIN_SITE_URL?.replace(/\/$/, "") || "https://www.getnayi.com";
@@ -105,7 +106,7 @@ export default function ReportDetailPage() {
         setAdminNote("");
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "reports/[id]");
     } finally {
       setActionLoading(false);
     }

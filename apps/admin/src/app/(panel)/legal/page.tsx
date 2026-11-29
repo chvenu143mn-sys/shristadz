@@ -9,6 +9,7 @@ import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass, textareaClass, selectClass, Toggle } from "@/components/admin/form";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { reportAdminError } from "@/lib/admin-telemetry";
 import { Plus, ChevronRight, EyeOff } from "lucide-react";
 
 type DocumentRow = {
@@ -89,7 +90,7 @@ export default function LegalPage() {
     fetch("/api/legal")
       .then((r) => r.json())
       .then((data) => setDocuments(data.documents ?? []))
-      .catch((err) => console.error(err))
+      .catch((err) => reportAdminError(err, "legal"))
       .finally(() => setLoading(false));
   }, []);
 

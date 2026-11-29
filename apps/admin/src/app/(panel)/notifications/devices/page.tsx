@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { StatCard } from "@/components/admin/StatCard";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type DeviceRow = {
   id: string;
@@ -65,7 +66,7 @@ export default function DevicesPage() {
         setTotal(data.total ?? 0);
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "notifications/devices");
     } finally {
       setLoading(false);
     }

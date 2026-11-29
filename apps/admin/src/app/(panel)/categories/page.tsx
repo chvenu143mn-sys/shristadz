@@ -9,6 +9,7 @@ import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass } from "@/components/admin/form";
 import { ArrowLeftRight, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { adminGet, adminMutate } from "@/lib/admin-fetch";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type CategoryRow = {
   id: string;
@@ -38,7 +39,7 @@ export default function CategoriesPage() {
       const data = await adminGet<{ categories?: CategoryRow[] }>("/api/categories");
       setCategories(data.categories ?? []);
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "categories");
     } finally {
       setLoading(false);
     }
@@ -67,7 +68,7 @@ export default function CategoriesPage() {
       opts.onSuccess?.(body);
       return true;
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "categories");
       const status = (err as { status?: number })?.status;
       setActionError(key, status ? (err as Error).message : opts.networkError);
       return false;

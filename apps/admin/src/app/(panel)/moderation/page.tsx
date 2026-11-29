@@ -22,6 +22,7 @@ import {
   type VideoStatusFilter,
 } from "@/lib/review-filter";
 import { videoTransitionOk } from "@/lib/validate";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const tabs = ["Videos", "Reports"] as const;
 
@@ -214,7 +215,7 @@ export default function ModerationPage() {
       })
       .catch((err) => {
         if (seq !== requestSeq.current) return;
-        console.error(err);
+        reportAdminError(err, "moderation");
         setLoadError(true);
       })
       .finally(() => {
@@ -243,7 +244,7 @@ export default function ModerationPage() {
         }
         return { ok: true };
       } catch (err) {
-        console.error(err);
+        reportAdminError(err, "moderation");
         return { ok: false, error: "Action failed. Check your connection and try again." };
       }
     },

@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportAdminError } from "@/lib/admin-telemetry";
+
 /**
  * Last-resort boundary: replaces the ROOT layout, so it owns <html>/<body> and
  * cannot rely on Tailwind (the stylesheet may be the thing that failed). Styles
@@ -12,6 +15,10 @@ export default function AdminGlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    reportAdminError(error, "app", "render");
+  }, [error]);
+
   return (
     <html lang="en">
       <body

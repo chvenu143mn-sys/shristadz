@@ -7,6 +7,7 @@ import { Button } from "@/lib/ui/Button";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Field, inputClass, textareaClass, selectClass } from "@/components/admin/form";
 import { Sheet } from "@/lib/ui/Sheet";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type Incident = {
   id: string;
@@ -51,7 +52,7 @@ export default function IncidentsPage() {
         setError("Could not load incidents.");
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "ops/incidents");
       setError("Could not load incidents. Check your connection and try again.");
     } finally {
       setLoading(false);

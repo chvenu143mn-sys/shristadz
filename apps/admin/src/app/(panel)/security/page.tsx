@@ -11,6 +11,7 @@ import { Field, inputClass } from "@/components/admin/form";
 import { cn } from "@/utils/cn";
 import { beginMfaSetup, confirmMfaSetup, disableMfa, generateMfaRecoveryCodes } from "@/lib/supabase/actions";
 import { SECURITY_EVENT_LABELS, SECURITY_EVENT_TYPES, type SecurityEventType } from "@/lib/security-log";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type SecurityEvent = {
   id: string;
@@ -85,7 +86,7 @@ export default function SecurityPage() {
         setStats(data.stats ?? { blocked24h: 0, gateFailed24h: 0, loginFailed24h: 0, mfaFailed24h: 0, logins24h: 0 });
       })
       .catch((err) => {
-        console.error(err);
+        reportAdminError(err, "security");
         setError("Failed to load security events");
       })
       .finally(() => setLoading(false));

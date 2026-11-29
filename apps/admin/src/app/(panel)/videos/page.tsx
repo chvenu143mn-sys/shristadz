@@ -14,6 +14,7 @@ import { cn } from "@/utils/cn";
 import { riskPresentation, riskToneClass } from "@/lib/moderation-display";
 import { adminMutate, mutationMessage } from "@/lib/admin-fetch";
 import { AdminLoadError } from "@/components/admin/AdminLoadError";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const filters = ["all", "published", "flagged", "removed", "pending", "rejected"] as const;
 
@@ -79,7 +80,7 @@ export default function VideosPage() {
       setHasMore(data.hasMore ?? false);
       setTotalPages(Math.max(1, Math.ceil((data.total ?? 0) / 50)));
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "videos");
       setLoadError(true);
     } finally {
       setLoading(false);

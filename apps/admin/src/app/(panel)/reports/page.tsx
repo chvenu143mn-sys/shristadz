@@ -10,6 +10,7 @@ import { Badge } from "@/lib/ui/Badge";
 import { Button } from "@/lib/ui/Button";
 import { cn } from "@/utils/cn";
 import { adminGet } from "@/lib/admin-fetch";
+import { reportAdminError } from "@/lib/admin-telemetry";
 import { Search, Filter, ChevronDown, MoreHorizontal, Eye, CheckCircle2, XCircle, AlertTriangle, Loader2 } from "lucide-react";
 
 const FILTERS = ["all", "open", "in_review", "resolved", "dismissed", "escalated"] as const;
@@ -84,7 +85,7 @@ export default function ReportsPage() {
       setTotal(data.total ?? 0);
       setLoadError(false);
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "reports");
       setLoadError(true);
     } finally {
       setLoading(false);
@@ -106,7 +107,7 @@ export default function ReportsPage() {
         if (!res.ok) throw new Error(String(res.status));
         return refetch();
       })
-      .catch((err) => console.error(err));
+      .catch((err) => reportAdminError(err, "reports"));
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(e.target.value);

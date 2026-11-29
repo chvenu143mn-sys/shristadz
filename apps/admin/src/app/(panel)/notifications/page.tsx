@@ -10,6 +10,7 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatCard } from "@/components/admin/StatCard";
 import { Send } from "lucide-react";
 import { adminMutate, mutationMessage } from "@/lib/admin-fetch";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type BroadcastRow = {
   id: string;
@@ -56,7 +57,7 @@ export default function NotificationsPage() {
         setLoadError(false);
       })
       .catch((err) => {
-        console.error(err);
+        reportAdminError(err, "notifications");
         setLoadError(true);
       })
       .finally(() => setLoading(false));

@@ -10,6 +10,7 @@ import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { Search, Trash2, RotateCcw } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const filters = ["all", "active", "deleted"] as const;
 
@@ -75,7 +76,7 @@ export default function CommentsPage() {
       setTotal(data.total ?? 0);
       setTotalPages(data.totalPages ?? 1);
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "comments");
       setError(err instanceof Error ? err.message : "Failed to load comments");
     } finally {
       setLoading(false);
@@ -115,7 +116,7 @@ export default function CommentsPage() {
         setPendingDelete(null);
         await load();
       } catch (err) {
-        console.error(err);
+        reportAdminError(err, "comments");
         setActionError("Delete failed. Check your connection and try again.");
       } finally {
         setBusyId(null);
@@ -141,7 +142,7 @@ export default function CommentsPage() {
         }
         await load();
       } catch (err) {
-        console.error(err);
+        reportAdminError(err, "comments");
         setActionError("Restore failed. Check your connection and try again.");
       } finally {
         setBusyId(null);
@@ -169,7 +170,7 @@ export default function CommentsPage() {
       setSelectedRows(new Set());
       setBulkAction(null);
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "comments");
       setBulkError("Bulk action failed. Check your connection and try again.");
     } finally {
       setBulkBusy(false);

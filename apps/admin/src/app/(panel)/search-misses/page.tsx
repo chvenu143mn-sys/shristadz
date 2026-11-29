@@ -9,6 +9,7 @@ import { Button } from "@/lib/ui/Button";
 import { Avatar } from "@/lib/ui/Avatar";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const filters = ["all", "unresolved", "resolved"] as const;
 
@@ -59,7 +60,7 @@ export default function SearchMissesPage() {
         setTotal(data.total ?? list.length);
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "search-misses");
     } finally {
       setLoading(false);
     }
@@ -88,7 +89,7 @@ export default function SearchMissesPage() {
         }
         await load();
       } catch (err) {
-        console.error(err);
+        reportAdminError(err, "search-misses");
         setActionError("Action failed. Check your connection and try again.");
       } finally {
         setBusyId(null);

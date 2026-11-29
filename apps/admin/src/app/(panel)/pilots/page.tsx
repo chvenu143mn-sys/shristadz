@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Button } from "@/lib/ui/Button";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const filters = ["all", "APPLIED", "APPROVED", "ACTIVE", "COMPLETED", "REJECTED"] as const;
 
@@ -45,7 +46,7 @@ export default function PilotsPage() {
         setTotal(data.total ?? 0);
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "pilots");
     } finally {
       setLoading(false);
     }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type AdminRow = {
   id: string;
@@ -33,7 +34,7 @@ export default function AdminAccessPage() {
         setError("Could not load admins.");
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "ops/admins");
       setError("Could not load admins. Check your connection and try again.");
     } finally {
       setLoading(false);

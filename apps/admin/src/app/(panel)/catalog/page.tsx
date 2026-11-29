@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Badge } from "@/lib/ui/Badge";
 import { StatCard } from "@/components/admin/StatCard";
+import { reportAdminError } from "@/lib/admin-telemetry";
 import { Search, ExternalLink } from "lucide-react";
 
 type CatalogRow = {
@@ -51,7 +52,7 @@ export default function CatalogPage() {
         setTotal(data.total ?? list.length);
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "catalog");
     } finally {
       setLoading(false);
     }

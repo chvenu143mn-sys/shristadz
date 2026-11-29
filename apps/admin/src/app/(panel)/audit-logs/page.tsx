@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Button } from "@/lib/ui/Button";
 import { cn } from "@/utils/cn";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type AuditLogRow = {
   id: string;
@@ -52,7 +53,7 @@ export default function AuditLogsPage() {
         setTotalPages(Math.max(1, Math.ceil((data.total ?? 0) / 50)));
       })
       .catch((err) => {
-        console.error(err);
+        reportAdminError(err, "audit-logs");
         setError("Failed to load audit logs");
       })
       .finally(() => setLoading(false));

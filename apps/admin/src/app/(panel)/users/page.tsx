@@ -14,6 +14,7 @@ import { cn } from "@/utils/cn";
 import { PLAN_ORDER } from "@/lib/plans";
 import { adminGet } from "@/lib/admin-fetch";
 import { AdminLoadError } from "@/components/admin/AdminLoadError";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const filters = ["all", "active", "suspended"] as const;
 
@@ -73,7 +74,7 @@ export default function UsersPage() {
       setRows(data.users ?? []);
       setTotal(data.total ?? 0);
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "users");
       setLoadError(true);
     } finally {
       setLoading(false);
@@ -117,7 +118,7 @@ export default function UsersPage() {
       request.onSuccess?.(body);
       return true;
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "users");
       setActionError(errorKey, request.networkError ?? "Request failed - check your connection and try again");
       return false;
     } finally {

@@ -7,6 +7,7 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { StatCard } from "@/components/admin/StatCard";
 import { cn } from "@/utils/cn";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type DeliveryRow = {
   id: string;
@@ -76,7 +77,7 @@ export default function QueuePage() {
         setDead(data.queueDead ?? 0);
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "notifications/queue");
     } finally {
       setLoading(false);
     }

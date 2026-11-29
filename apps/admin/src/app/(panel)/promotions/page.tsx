@@ -10,6 +10,7 @@ import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { cn } from "@/utils/cn";
 import { AdminLoadError } from "@/components/admin/AdminLoadError";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const tabs = ["PENDING", "ALL"] as const;
 
@@ -50,7 +51,7 @@ export default function PromotionsPage() {
         }
       })
       .catch((err) => {
-        console.error(err);
+        reportAdminError(err, "promotions");
         setLoadError(true);
       })
       .finally(() => setLoading(false));
@@ -77,7 +78,7 @@ export default function PromotionsPage() {
         }
         load();
       } catch (err) {
-        console.error(err);
+        reportAdminError(err, "promotions");
         setActionError("Failed to decide request");
       } finally {
         setBusyId("");

@@ -7,6 +7,7 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Avatar } from "@/lib/ui/Avatar";
 import { Button } from "@/lib/ui/Button";
+import { reportAdminError } from "@/lib/admin-telemetry";
 import { Search, ExternalLink } from "lucide-react";
 
 type BrandRow = {
@@ -40,7 +41,7 @@ export default function BrandsPage() {
         setTotal(data.total ?? 0);
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "brands");
     } finally {
       setLoading(false);
     }

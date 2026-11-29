@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
 import { Button } from "@/lib/ui/Button";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type FeedData = {
   status: { pending: number; published: number; flagged: number; removed: number; deleted: number };
@@ -28,7 +29,7 @@ export default function FeedOpsPage() {
         setError("Could not load feed data.");
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "ops/feed");
       setError("Could not load feed data. Check your connection and try again.");
     } finally {
       setLoading(false);

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Badge } from "@/lib/ui/Badge";
 import { Button } from "@/lib/ui/Button";
+import { reportAdminError } from "@/lib/admin-telemetry";
 import { Search, Download } from "lucide-react";
 
 type WaitlistRow = {
@@ -42,7 +43,7 @@ export default function WaitlistPage() {
         setTotal(data.total ?? list.length);
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "waitlist");
     } finally {
       setLoading(false);
     }
@@ -70,7 +71,7 @@ export default function WaitlistPage() {
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "waitlist");
     }
   }, [query]);
 

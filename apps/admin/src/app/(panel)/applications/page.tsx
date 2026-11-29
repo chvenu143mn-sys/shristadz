@@ -12,6 +12,7 @@ import { cn } from "@/utils/cn";
 import { groupApplicationPayload, type ApplicationFieldGroup } from "@/lib/application-fields";
 import { adminGet } from "@/lib/admin-fetch";
 import { AdminLoadError } from "@/components/admin/AdminLoadError";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const kindFilters = ["all", "brand", "creator", "elite"] as const;
 const statusFilters = ["all", "pending", "review", "approved", "rejected", "requested"] as const;
@@ -93,7 +94,7 @@ export default function ApplicationsPage() {
       setRows(data.applications ?? []);
       setTotal(data.total ?? data.applications?.length ?? 0);
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "applications");
       setLoadError("Failed to load applications. Check your connection and try again.");
     } finally {
       setLoading(false);
@@ -142,7 +143,7 @@ export default function ApplicationsPage() {
             `Action failed (${e.status}): ${typeof e.body?.error === "string" && e.body.error ? e.body.error : "unknown error"}`
           );
         } else {
-          console.error(err);
+          reportAdminError(err, "applications");
           setActionError("Action failed. Check your connection and try again.");
         }
       } finally {

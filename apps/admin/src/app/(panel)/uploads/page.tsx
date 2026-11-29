@@ -10,6 +10,7 @@ import { Avatar } from "@/lib/ui/Avatar";
 import { Search, RefreshCw, Copy } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { AdminLoadError } from "@/components/admin/AdminLoadError";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const tabs = ["Uploads", "Webhooks"] as const;
 const uploadFilters = ["all", "pending", "used"] as const;
@@ -81,7 +82,7 @@ export default function UploadsPage() {
       setUploadsTotal(data.total ?? 0);
       setUnresolvedCount(data.stats?.unresolvedCount ?? data.unresolvedCount ?? 0);
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "uploads");
       setLoadError(true);
     } finally {
       setLoading(false);
@@ -108,7 +109,7 @@ export default function UploadsPage() {
       setEvents(data.events ?? []);
       setEventsTotal(data.total ?? 0);
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "uploads");
       setLoadError(true);
     } finally {
       setLoading(false);
@@ -142,7 +143,7 @@ export default function UploadsPage() {
         }
         await loadWebhooks();
       } catch (err) {
-        console.error(err);
+        reportAdminError(err, "uploads");
         setActionError("Retry failed. Check your connection and try again.");
       } finally {
         setBusyId(null);

@@ -3,6 +3,7 @@ import { SkeletonPanel } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { StatCard } from "@/components/admin/StatCard";
 import { Button } from "@/lib/ui/Button";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 export function StorageClient() {
   const [data, setData] = useState<any>(null);
@@ -17,7 +18,7 @@ export function StorageClient() {
         else setError("Could not load storage stats.");
       })
       .catch((err) => {
-        console.error(err);
+        reportAdminError(err, "storage");
         setError("Could not load storage stats. Check your connection and try again.");
       });
   }, []);

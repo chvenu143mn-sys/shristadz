@@ -1386,8 +1386,11 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     pattern: "/api/security-events",
     category: "read",
     auth: "admin",
-    notes: "Security event reads.",
-    defaults: { GET: adminRead(30) },
+    notes:
+      "Security event reads, plus the client failure beacons the panel posts " +
+      "(L-1). The route is an auth-bootstrap prefix, so the guard skips it; the " +
+      "POST default only keeps the method inventory complete.",
+    defaults: { GET: adminRead(30), POST: adminWrite(60) },
   },
   {
     pattern: "/api/search-misses",

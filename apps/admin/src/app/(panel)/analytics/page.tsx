@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
 import { Button } from "@/lib/ui/Button";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type Analytics = {
   dailyActiveUsers: number[];
@@ -31,7 +32,7 @@ export default function AnalyticsPage() {
         else setError("Could not load analytics.");
       })
       .catch((err) => {
-        console.error(err);
+        reportAdminError(err, "analytics");
         setError("Could not load analytics. Check your connection and try again.");
       });
   }, []);

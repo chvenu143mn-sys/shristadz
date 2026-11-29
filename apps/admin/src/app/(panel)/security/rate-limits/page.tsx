@@ -9,6 +9,7 @@ import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass, selectClass, textareaClass } from "@/components/admin/form";
 import { cn } from "@/utils/cn";
 import type { RoutePolicyView } from "@/lib/rate-limit-policy";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const SCOPE_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "admin", label: "Admin (per admin account)" },
@@ -91,13 +92,17 @@ export default function RateLimitsPage() {
     try {
       const res = await fetch(request.url, request.init);
       if (!res.ok) {
-        console.error(`Failed ${request.url}: ${res.status}`);
+        reportAdminError(
+          new Error(`Request failed (${res.status}) for ${request.url}`),
+          "security/rate-limits",
+          "action"
+        );
         return false;
       }
       request.onSuccess?.();
       return true;
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "security/rate-limits");
       return false;
     }
   }

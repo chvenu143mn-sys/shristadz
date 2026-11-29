@@ -11,6 +11,7 @@ import { Search, Tag } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { DEAL_TRANSITIONS } from "@/lib/validate";
 import { adminGet } from "@/lib/admin-fetch";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const filters = ["all", "pending_review", "active", "draft", "expired", "archived"] as const;
 
@@ -111,7 +112,7 @@ export default function DealsPage() {
       setRows(data.deals ?? []);
       setTotal(data.total ?? 0);
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "deals");
       setLoadError("Failed to load deals. Check your connection and try again.");
     } finally {
       setLoading(false);
@@ -162,7 +163,7 @@ export default function DealsPage() {
       await request.onSuccess?.(body);
       return true;
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "deals");
       setActionError(errorKey, request.networkError ?? "Request failed - check your connection and try again");
       return false;
     } finally {

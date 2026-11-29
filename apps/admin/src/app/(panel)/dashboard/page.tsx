@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
 import { Button } from "@/lib/ui/Button";
 import { Avatar } from "@/lib/ui/Avatar";
+import { reportAdminError } from "@/lib/admin-telemetry";
 import { Flag, Sparkles, Video } from "lucide-react";
 import Link from "next/link";
 
@@ -36,7 +37,7 @@ export default function DashboardPage() {
         else setFailed(true);
       })
       .catch((err) => {
-        console.error(err);
+        reportAdminError(err, "dashboard");
         setFailed(true);
       });
   }, []);

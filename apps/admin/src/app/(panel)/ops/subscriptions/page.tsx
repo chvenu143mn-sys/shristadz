@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
 import { Button } from "@/lib/ui/Button";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type SubscriptionsData = {
   byPlan: Record<string, { total: number; byStatus: Record<string, number> }>;
@@ -27,7 +28,7 @@ export default function SubscriptionsPage() {
         setError("Could not load subscription data.");
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "ops/subscriptions");
       setError("Could not load subscription data. Check your connection and try again.");
     } finally {
       setLoading(false);

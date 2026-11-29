@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
 import { Button } from "@/lib/ui/Button";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type PaymentEvent = {
   id: string;
@@ -37,7 +38,7 @@ export default function PaymentsPage() {
         setError("Could not load payment events.");
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "ops/payments");
       setError("Could not load payment events. Check your connection and try again.");
     } finally {
       setLoading(false);

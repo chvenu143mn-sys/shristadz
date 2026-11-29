@@ -10,6 +10,7 @@ import { StatCard } from "@/components/admin/StatCard";
 import { Avatar } from "@/lib/ui/Avatar";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const filters = ["all", "BLOCK", "PROMPT"] as const;
 
@@ -64,7 +65,7 @@ export default function LegalPendingPage() {
         setStats(data.stats ?? null);
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "legal-pending");
     } finally {
       setLoading(false);
     }

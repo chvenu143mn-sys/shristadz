@@ -142,6 +142,7 @@ export type SecurityEventType =
   | "rate_limit_blocked"
   | "gate_failed"
   | "admin_login_failed"
+  | "admin_client_error"
   | "admin_login"
   | "new_device_login"
   | "password_changed"
@@ -165,6 +166,7 @@ export const SECURITY_EVENT_TYPES: readonly SecurityEventType[] = [
   "rate_limit_blocked",
   "gate_failed",
   "admin_login_failed",
+  "admin_client_error",
   "admin_login",
   "new_device_login",
   "password_changed",
@@ -189,6 +191,7 @@ export const SECURITY_EVENT_LABELS: Record<SecurityEventType, string> = {
   rate_limit_blocked: "Rate limit blocked",
   gate_failed: "Gate blocked",
   admin_login_failed: "Login failed",
+  admin_client_error: "Client error",
   admin_login: "Login success",
   new_device_login: "New device login",
   password_changed: "Password changed",

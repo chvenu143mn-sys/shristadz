@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
 import { Button } from "@/lib/ui/Button";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 type Monitor = {
   webhooks: { total: number; unresolved: number; recent: Array<{ id: string; source: string; errorMessage: string | null; createdAt: string }> };
@@ -29,7 +30,7 @@ export default function OpsMonitorPage() {
         setError("Could not load integration status.");
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "ops/monitor");
       setError("Could not load integration status. Check your connection and try again.");
     } finally {
       setLoading(false);

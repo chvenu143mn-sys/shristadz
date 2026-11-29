@@ -9,6 +9,7 @@ import { Badge } from "@/lib/ui/Badge";
 import { StatCard } from "@/components/admin/StatCard";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const filters = ["all", "healthy", "expired", "revoked", "active"] as const;
 
@@ -58,7 +59,7 @@ export default function PushHealthPage() {
         setHealth(data.health ?? null);
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "push-health");
     } finally {
       setLoading(false);
     }

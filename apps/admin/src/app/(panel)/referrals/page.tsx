@@ -10,6 +10,7 @@ import { StatCard } from "@/components/admin/StatCard";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Search, AlertTriangle } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { reportAdminError } from "@/lib/admin-telemetry";
 
 const eventFilters = ["all", "visit", "signup"] as const;
 
@@ -81,7 +82,7 @@ export default function ReferralsPage() {
         else setFraudCount(evs.filter((e) => e.isSelfReferral || e.isFraud).length);
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "referrals");
     } finally {
       setLoading(false);
     }

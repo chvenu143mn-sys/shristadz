@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Avatar } from "@/lib/ui/Avatar";
 import { VerifiedBadge } from "@/lib/ui/Badge";
 import { Button } from "@/lib/ui/Button";
+import { reportAdminError } from "@/lib/admin-telemetry";
 import { Search } from "lucide-react";
 
 type CreatorRow = {
@@ -43,7 +44,7 @@ export default function CreatorsPage() {
         setTotal(data.total ?? 0);
       }
     } catch (err) {
-      console.error(err);
+      reportAdminError(err, "creators");
     } finally {
       setLoading(false);
     }

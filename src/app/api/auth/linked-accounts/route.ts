@@ -47,11 +47,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unsupported provider" }, { status: 400 });
   }
 
-  const [ipLimit] = await Promise.all([
+  const [ipLimit, userLimit] = await Promise.all([
     rateLimit({ key: `linked-account:link:ip:${ipKey(request)}`, ...LINK_LIMIT }),
     rateLimit({ key: `linked-account:link:user:${user.id}`, ...LINK_LIMIT }),
   ]);
   if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? 60_000);
+  if (!userLimit.ok) return rateLimitedResponse(userLimit.retryAfterMs ?? 60_000);
 
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser();
@@ -80,11 +81,12 @@ export async function DELETE(request: NextRequest) {
   const user = await requireAuth().catch(() => null);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const [ipLimit] = await Promise.all([
+  const [ipLimit, userLimit] = await Promise.all([
     rateLimit({ key: `linked-account:unlink:ip:${ipKey(request)}`, ...LINK_LIMIT }),
     rateLimit({ key: `linked-account:unlink:user:${user.id}`, ...LINK_LIMIT }),
   ]);
   if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? 60_000);
+  if (!userLimit.ok) return rateLimitedResponse(userLimit.retryAfterMs ?? 60_000);
 
   const body = await request.json().catch(() => ({}));
   const provider = typeof body.provider === "string" ? body.provider.trim().toLowerCase() : "";

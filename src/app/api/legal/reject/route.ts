@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { isUuid } from "@/lib/validate";
 import { rejectLegalPolicy } from "@/lib/legal";
 import { invalidateStatusCache } from "@/lib/legal-status-cache";
 
@@ -69,8 +70,8 @@ export async function POST(request: NextRequest) {
     const source = body?.source;
     const acceptanceMethod = body?.acceptanceMethod ?? "BUTTON";
 
-    if (typeof documentId !== "string" || typeof versionId !== "string") {
-      return NextResponse.json({ error: "documentId and versionId required" }, { status: 400 });
+    if (!isUuid(documentId) || !isUuid(versionId)) {
+      return NextResponse.json({ error: "documentId and versionId must be UUIDs" }, { status: 400 });
     }
     if (typeof source !== "string" || !LEGAL_SOURCES.has(source)) {
       return NextResponse.json({ error: "Invalid source" }, { status: 400 });

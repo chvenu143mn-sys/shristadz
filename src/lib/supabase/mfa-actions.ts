@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ipKeyFromHeaders, rateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
 import { hashRecoveryCode, findUnusedIndex, type RecoveryCode } from "@/lib/recovery-codes";
@@ -212,7 +213,7 @@ export async function verifyMfaChallenge(_prev: AuthResult, formData: FormData):
       const idx = findUnusedIndex(stored, hashRecoveryCode(code));
       if (idx >= 0) {
         const next = stored.map((c, i) => (i === idx ? { ...c, usedAt: new Date().toISOString() } : c));
-        const { data: consumed, error: consumeErr } = await supabase
+        const { data: consumed, error: consumeErr } = await createAdminClient()
           .from("User")
           .update({ totpRecoveryCodes: next })
           .eq("id", pendingUserId)

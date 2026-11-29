@@ -11,6 +11,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const COMMENT_GET = { limit: 120, windowMs: 60_000 } as const;
 
+// `nextCursor` is "<ISO-8601 timestamp>|<uuid>". Only that shape is accepted.
+const CURSOR_TS_PATTERN =
+  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}(?::?\d{2})?)?$/;
+
 // Anonymous comment lists are viewer-independent  -  safe to share.
 const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300 });
 // Logged-in lists hide blocked users via auth.uid()  -  never shared.
@@ -55,11 +59,24 @@ export async function GET(
     const cursor = searchParams.get("cursor");
     const limit = clampLimit(searchParams.get("limit"));
 
+    // The cursor arrives from the client, is forwarded to a `timestamptz` RPC
+    // parameter and is embedded in a Redis key. A malformed one used to reach
+    // Postgres (22P02) and surface as a 500, and an unbounded one would grow
+    // the cache key without limit, so it is checked as an answer here.
     let cursorTs: string | null = null;
     let cursorId: string | null = null;
     if (cursor) {
+      if (cursor.length > 120) {
+        return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
+      }
       const [ts, id] = cursor.split("|");
-      cursorTs = ts || null;
+      if (!ts || !CURSOR_TS_PATTERN.test(ts) || Number.isNaN(Date.parse(ts))) {
+        return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
+      }
+      if (id && !isValidGuid(id)) {
+        return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
+      }
+      cursorTs = ts;
       cursorId = id || null;
     }
 
@@ -122,15 +139,15 @@ export async function POST(
     const supabase = await createClient();
     const { id: videoId } = await params;
     if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    const body = (await request.json()) as {
+    const body = (await request.json().catch(() => null)) as {
       text?: unknown;
       turnstileToken?: unknown;
       idempotencyKey?: unknown;
-    };
-    const { text } = body;
+    } | null;
+    const text = body?.text;
     const idempotencyKey =
       request.headers.get("idempotency-key") ??
-      (typeof body.idempotencyKey === "string" ? body.idempotencyKey : null);
+      (typeof body?.idempotencyKey === "string" ? body.idempotencyKey : null);
 
     // Blocked users (either direction) cannot see or post on each other's
     // comment threads.
@@ -167,7 +184,7 @@ export async function POST(
     }
     const turnstileToken =
       request.headers.get("cf-turnstile-response") ??
-      (typeof body.turnstileToken === "string" ? body.turnstileToken : null);
+      (typeof body?.turnstileToken === "string" ? body.turnstileToken : null);
     if (!(await verifyTurnstileToken(turnstileToken))) {
       return NextResponse.json({ error: "Human check required" }, { status: 403 });
     }

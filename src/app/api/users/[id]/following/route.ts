@@ -4,7 +4,10 @@ import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isValidGuid } from "@/lib/validate";
 
-// Following lists are public data keyed by user GUID  -  safe to share.
+// Following lists are public data keyed by user GUID, but get_following() now
+// gates private accounts on auth.uid(), so a response produced for a signed-in
+// viewer must never enter the shared CDN cache. Only the anonymous answer  -
+// identical for every anonymous visitor  -  is shareable.
 const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
 // The /me shorthand resolves to a different user per session  -  never shared.
 const ME_CACHE = noStoreHeaders();
@@ -52,8 +55,11 @@ export async function GET(
   }
 
   const result = data as { items?: unknown[]; nextCursor?: string | null } | null;
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
   return applyHeaders(
     NextResponse.json({ users: result?.items ?? [], nextCursor: result?.nextCursor ?? null }),
-    isMe ? ME_CACHE : CACHE
+    isMe || session ? ME_CACHE : CACHE
   );
 }

@@ -1304,6 +1304,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"service_warm_status": {
+                  Row: {
+                    "key": string,"last_warmed_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"last_warmed_at"?: string
+                  }
+                  Update: {
+                    "key"?: string,"last_warmed_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"Session": {
                   Row: {
                     "expires": string,"id": string,"sessionToken": string,"userId": string
@@ -2251,6 +2265,9 @@ isOneToOne: false
 "record_search_miss":
 { Args: { "p_query": string,"p_result_count": number,"p_viewer_id": string }; Returns: Json
                            },
+"record_service_warm":
+{ Args: { "p_key": string }; Returns: undefined
+                           },
 "refresh_trending_snapshot":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -2357,7 +2374,7 @@ isOneToOne: false
 { Args: { "p_auth": string,"p_device_name"?: string,"p_endpoint": string,"p_p256dh": string,"p_user_agent"?: string }; Returns: string
                            },
 "video_visibility_ok":
-{ Args: { "p_video": Omit<Database["public"]['Tables']["Video"]['Row'], Database["public"]['Tables']["Video"]['ComputedFields']>,"p_viewer_id": string }; Returns: boolean
+{ Args: { "p_video": Partial<Omit<Database["public"]['Tables']["Video"]['Row'], Database["public"]['Tables']["Video"]['ComputedFields']>>,"p_viewer_id": string | null }; Returns: boolean
                            },
 "videos_by_hashtag":
 { Args: { "p_cursor"?: string,"p_limit"?: number,"p_sort"?: string,"p_tag": string }; Returns: Json

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { isUuid } from "@/lib/validate";
 import { acknowledgeLegalUpdate } from "@/lib/legal";
 
 export async function POST(request: NextRequest) {
@@ -16,8 +17,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => null);
     const notificationId = body?.notificationId;
 
-    if (typeof notificationId !== "string" || notificationId.length === 0) {
-      return NextResponse.json({ error: "notificationId required" }, { status: 400 });
+    if (!isUuid(notificationId)) {
+      return NextResponse.json({ error: "notificationId must be a UUID" }, { status: 400 });
     }
 
     const result = await acknowledgeLegalUpdate(supabase, notificationId);

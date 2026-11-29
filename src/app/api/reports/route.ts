@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, REPORT } from "@/lib/rate-limit";
 import { clampLimit, isValidGuid } from "@/lib/validate";
+import { REPORT_REASONS } from "@/lib/report-reasons";
 
 export async function POST(request: NextRequest) {
   try {
@@ -32,7 +33,10 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    if (!reason || typeof reason !== "string" || reason.length > 100) {
+    // The DB enforces a fixed reason vocabulary (Report_reason_check). Validating it
+    // here turns a constraint violation into a 400 instead of a 500.
+    const reasonId = typeof reason === "string" ? reason.trim().toLowerCase() : "";
+    if (!reasonId || !REPORT_REASONS.some((r) => r.id === reasonId)) {
       return NextResponse.json({ error: "Valid reason is required" }, { status: 400 });
     }
 
@@ -48,7 +52,7 @@ export async function POST(request: NextRequest) {
       .select("id")
       .eq("reporterId", user.id)
       .eq(targetColumn, targetValue!)
-      .eq("reason", reason)
+      .eq("reason", reasonId)
       .gte("createdAt", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
       .maybeSingle();
 
@@ -62,7 +66,7 @@ export async function POST(request: NextRequest) {
     const insertData: Record<string, any> = {
       id: crypto.randomUUID(),
       reporterId: user.id,
-      reason,
+      reason: reasonId,
       description: cleanDescription,
     };
     insertData[targetColumn] = targetValue;
@@ -104,8 +108,12 @@ export async function GET(request: NextRequest) {
       .limit(limit);
 
     if (cursor) {
+      // "<createdAt>|<id>"; an unparseable cursor would reach PostgREST and be
+      // reported as a generic 500, so treat it as "first page" instead.
       const [ts, id] = cursor.split("|");
-      query = query.lt("createdAt", ts).lte("id", id);
+      if (ts && id && !Number.isNaN(Date.parse(ts)) && isValidGuid(id)) {
+        query = query.lt("createdAt", ts).lte("id", id);
+      }
     }
 
     const { data, error, count } = await query;

@@ -38,6 +38,17 @@ export function isValidGuid(value: string): boolean {
   return GUID_PATTERN.test(value);
 }
 
+/**
+ * RFC 4122 shape check for ids that Postgres types as `uuid`. Handing a
+ * non-uuid to such a parameter fails inside PostgREST (22P02) and surfaces as
+ * an opaque 500, so routes reject it as caller input instead.
+ */
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID_PATTERN.test(value);
+}
+
 export const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);
 
 export function safeImageExt(filename: string): string | null {

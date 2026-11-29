@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { redirect } from "next/navigation";
@@ -17,6 +19,8 @@ const DEFAULTS = {
   security_alerts: true,
   legal_updates_push: true,
 } as const;
+
+export const metadata = noindexMetadata("Notification settings");
 
 export default async function NotificationsSettingsPage() {
   const user = await requireAuth();

@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, Lock } from "lucide-react";
@@ -12,6 +14,8 @@ import { colors } from "@/design-system";
 import "@/features/settings/settings.css";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = noindexMetadata("Video analytics");
 
 export default async function VideoAnalyticsPage({
   params,

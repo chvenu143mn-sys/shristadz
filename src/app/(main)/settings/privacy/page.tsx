@@ -1,4 +1,6 @@
-﻿import { redirect } from "next/navigation";
+﻿import { noindexMetadata } from "@/lib/seo";
+
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { isMinorAccount } from "@/lib/minor-guard";
@@ -13,6 +15,8 @@ const DEFAULTS: PrivacySettings = {
   allowComments: true,
   saveWatchHistory: true,
 };
+
+export const metadata = noindexMetadata("Privacy settings");
 
 export default async function PrivacySettingsPage() {
   const user = await getCurrentUser();

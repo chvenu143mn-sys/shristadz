@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -13,6 +15,8 @@ export const dynamic = "force-dynamic";
 type SearchParams = { view?: string };
 
 type Category = { id: string; slug: string; name: string };
+
+export const metadata = noindexMetadata("Brand application");
 
 export default async function BrandApplicationPage({
   searchParams,

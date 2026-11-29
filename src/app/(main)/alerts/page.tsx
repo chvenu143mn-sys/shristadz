@@ -1,6 +1,10 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = noindexMetadata("Notifications");
 
 export default async function AlertsPage({
   searchParams,

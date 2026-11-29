@@ -1,9 +1,13 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import BlockedUsersClient from "./BlockedUsersClient";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = noindexMetadata("Blocked accounts");
 
 export default async function BlockedUsersPage() {
   const user = await getCurrentUser();

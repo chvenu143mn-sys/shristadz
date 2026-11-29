@@ -1,5 +1,9 @@
-﻿import { SignupClient } from "./SignupClient";
+﻿import { noindexMetadata } from "@/lib/seo";
+
+import { SignupClient } from "./SignupClient";
 import { colors as C } from "@/design-system";
+
+export const metadata = noindexMetadata("Create account");
 
 export default function SignupPage() {
   return (

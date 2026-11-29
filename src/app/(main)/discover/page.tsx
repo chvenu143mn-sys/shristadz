@@ -8,7 +8,7 @@ import "@/features/discover/discover.css";
 export const metadata: Metadata = {
   title: "Trending Reviews & Tutorials - Product Discovery",
   description:
-    "Discover trending products, creators, and brands on Getnay  -  India's video-first social commerce platform. Find authentic product reviews, tutorials, and demos from real creators. Save time with video-first product discovery.",
+    "Discover trending products, creators, and brands on Getnayi  -  India's video-first social commerce platform. Find authentic product reviews, tutorials, and demos from real creators. Save time with video-first product discovery.",
   keywords: [
     "product discovery",
     "trending products India",

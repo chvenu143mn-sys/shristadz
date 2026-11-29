@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -18,6 +20,9 @@ type CategoryRow = { id: string; name: string };
  * onboarding and is reached through the canonical resolver
  * (CREATOR_SETUP_REQUIRED -> /creator/setup).
  */
+
+export const metadata = noindexMetadata("Creator setup");
+
 export default async function CreatorSetupPage() {
   const pathname = (await headers()).get("x-pathname") ?? "/creator/setup";
   await enforceFlow(pathname);

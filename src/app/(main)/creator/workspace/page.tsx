@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { getCurrentUser } from "@/lib/session";
 import { redirect } from "next/navigation";
 import {
@@ -9,6 +11,8 @@ import { getFlowState } from "@/lib/flow/server";
 import { StudioOverview } from "./StudioOverview";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = noindexMetadata("Creator studio");
 
 export default async function WorkspaceOverviewPage() {
   const user = await getCurrentUser();

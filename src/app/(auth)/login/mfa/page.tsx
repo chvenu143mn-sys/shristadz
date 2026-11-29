@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { readPendingMfaSession } from "@/lib/mfa-session";
@@ -16,6 +18,9 @@ type MfaMethods = { totpEnabled: boolean; emailOtpEnabled: boolean };
  * Without it there is nothing to verify - send the visitor back to /login rather
  * than render a form that can never succeed.
  */
+
+export const metadata = noindexMetadata("Two-factor authentication");
+
 export default async function MfaChallengePage({
   searchParams,
 }: {

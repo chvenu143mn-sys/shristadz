@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import Link from "next/link";
 import { Globe, ArrowUpRight, BadgeCheck, Building2, FileText } from "lucide-react";
 import { requireAuthOrRedirect } from "@/lib/routes";
@@ -28,6 +30,8 @@ const actionLink = {
   fontSize: 15,
   textDecoration: "none" as const,
 };
+
+export const metadata = noindexMetadata("Manage brand profile");
 
 export default async function BrandManagePage() {
   // Gate + BRAND check + features flag live in the (gated) layout.

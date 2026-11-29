@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { getCurrentUser } from "@/lib/session";
 import { redirect } from "next/navigation";
 import {
@@ -12,6 +14,8 @@ import { colors as C, radius as R } from "@/design-system";
 export const dynamic = "force-dynamic";
 
 const preview = process.env.NEXT_PUBLIC_ANALYTICS_PREVIEW === "true";
+
+export const metadata = noindexMetadata("Studio analytics");
 
 export default async function WorkspaceAnalyticsPage() {
   const user = await getCurrentUser();

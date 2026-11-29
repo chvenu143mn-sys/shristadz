@@ -1,8 +1,12 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { SecurityClient } from "./SecurityClient";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = noindexMetadata("Security settings");
 
 export default async function SecuritySettingsPage() {
   const user = await getCurrentUser();

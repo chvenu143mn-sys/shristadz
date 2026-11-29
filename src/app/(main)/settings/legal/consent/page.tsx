@@ -1,9 +1,13 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import ConsentClient from "./ConsentClient";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = noindexMetadata("Privacy & consent");
 
 export default async function ConsentPage() {
   const user = await getCurrentUser();

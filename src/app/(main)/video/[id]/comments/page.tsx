@@ -1,7 +1,12 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isValidGuid } from "@/lib/validate";
+import { noindexMetadata } from "@/lib/seo";
 import { CommentsClient } from "./CommentsClient";
+
+// Same conversation as the video page's comments sheet; indexing this URL would
+// just compete with /video/<id> for the same content.
+export const metadata = noindexMetadata("Comments");
 
 export default async function CommentsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -18,9 +18,9 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Feed - Product Discovery Videos & Reviews",
   description:
-    "Getnay feed: discover authentic product reviews, tutorials, and demos from real Indian creators. Short-form videos showing real products in use. Find what others are watching and buying.",
+    "Getnayi feed: discover authentic product reviews, tutorials, and demos from real Indian creators. Short-form videos showing real products in use. Find what others are watching and buying.",
   keywords: [
-    "Getnay",
+    "Getnayi",
     "product discovery",
     "review videos",
     "tutorial videos",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Feed - Product Discovery Videos & Reviews | Getnayi",
     description:
-      "Discover products through authentic short-form reviews, tutorials, and demos from real creators on Getnay.",
+      "Discover products through authentic short-form reviews, tutorials, and demos from real creators on Getnayi.",
     type: "website",
     siteName: "Getnayi",
     locale: "en_IN",

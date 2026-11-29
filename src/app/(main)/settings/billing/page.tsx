@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { headers } from "next/headers";
 import { getCurrentUser } from "@/lib/session";
 import { getUserSubscriptionStatus, resolveRazorpayPlan } from "@/lib/razorpay";
@@ -26,6 +28,8 @@ import BillingClient from "./BillingClient";
 import CreatorJourney from "@/features/settings/CreatorJourney";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = noindexMetadata("Plan & billing");
 
 export default async function BillingPage({
   searchParams,

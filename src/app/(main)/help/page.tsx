@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = cms.title ?? "Help Center - Product Support";
   const description =
     cms.description ??
-    "Find answers to Getnay questions - uploading videos, two-factor auth, account email changes, product linking, and more. Get help with your Getnay account and product discovery.";
+    "Find answers to Getnayi questions - uploading videos, two-factor auth, account email changes, product linking, and more. Get help with your Getnayi account and product discovery.";
   return {
     title,
     description,
@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
       "two-factor auth",
       "account help",
       "product linking",
-      "Getnay support",
+      "Getnayi support",
     ],
     alternates: { canonical: "/help" },
     openGraph: {

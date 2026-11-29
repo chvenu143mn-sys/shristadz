@@ -1,6 +1,10 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { BrandDashboardClient } from "./BrandDashboardClient";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = noindexMetadata("Brand dashboard");
 
 export default async function BrandDashboardPage() {
   // Auth, BRAND role and the brand-features flag are all enforced by the

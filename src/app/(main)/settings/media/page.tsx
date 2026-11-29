@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
@@ -6,6 +8,8 @@ import { signedStreamUrl } from "@/lib/bunny";
 import { MediaSettingsClient, type MediaVideo } from "./MediaSettingsClient";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = noindexMetadata("Your media");
 
 export default async function MediaSettingsPage() {
   const user = await getCurrentUser();

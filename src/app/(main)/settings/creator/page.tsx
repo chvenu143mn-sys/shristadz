@@ -1,9 +1,13 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { getFlowState } from "@/lib/flow/server";
 import { CreatorTrustClient } from "./CreatorTrustClient";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = noindexMetadata("Creator settings");
 
 export default async function CreatorTrustPage() {
   const user = await getCurrentUser();

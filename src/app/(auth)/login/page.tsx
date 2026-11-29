@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { redirect } from "next/navigation";
 import { getFlowState } from "@/lib/flow/server";
 import { isPublicPath, normalizePath, postAuthDestination } from "@/lib/flow/state";
@@ -13,6 +15,9 @@ export const dynamic = "force-dynamic";
  * comes from the canonical resolver, a user mid-onboarding or mid-creator-setup
  * is sent to the step they actually owe rather than blindly to /feed.
  */
+
+export const metadata = noindexMetadata("Sign in");
+
 export default async function LoginPage({
   searchParams,
 }: {

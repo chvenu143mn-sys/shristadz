@@ -1,9 +1,13 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { notFound } from "next/navigation";
 import { requireAuthOrRedirect } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import { PerDealAnalytics } from "./PerDealAnalytics";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = noindexMetadata("Deal analytics");
 
 export default async function PerDealAnalyticsPage({
   params,

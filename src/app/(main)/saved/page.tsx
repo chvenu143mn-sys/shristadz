@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { requireAuth } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { clampLimit } from "@/lib/validate";
@@ -10,6 +12,9 @@ import { colors as C } from "@/design-system";
 // the SSR HTML instead of behind a skeleton + one post-hydration round trip.
 // Limits/cursor defaults come from the same helpers the route uses, so the
 // first page is byte-for-byte the one the client used to fetch.
+
+export const metadata = noindexMetadata("Saved videos");
+
 export default async function SavedPage() {
   let initialVideos: VideoPost[] | null = null;
   let initialNextCursor: string | null = null;

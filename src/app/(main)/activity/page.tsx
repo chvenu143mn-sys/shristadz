@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { ActivityClient, type NotificationItem, type NotificationKind } from "./ActivityClient";
@@ -72,6 +74,8 @@ type RawNotification = {
     thumbnailUrl?: string | null;
   } | null;
 };
+
+export const metadata = noindexMetadata("Activity");
 
 export default async function ActivityPage() {
   const supabase = await createClient();

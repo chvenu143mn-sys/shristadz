@@ -1,3 +1,5 @@
+import { noindexMetadata } from "@/lib/seo";
+
 import Link from "next/link";
 import { FileText, ChevronRight, ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -16,6 +18,8 @@ const AUDIENCE_LABELS: Record<string, string> = {
   SELLER: "Sellers",
   AFFILIATE: "Affiliates",
 };
+
+export const metadata = noindexMetadata("Legal & policies");
 
 export default async function SettingsLegalPage() {
   const supabase = await createClient();

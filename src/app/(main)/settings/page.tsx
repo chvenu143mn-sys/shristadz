@@ -1,4 +1,6 @@
-﻿import { getCurrentUser } from "@/lib/session";
+﻿import { noindexMetadata } from "@/lib/seo";
+
+import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { getRemainingVideoQuota, hasCreatorCapability } from "@/lib/entitlements";
 import { getFlowState } from "@/lib/flow/server";
@@ -9,6 +11,8 @@ import { SettingsClient } from "./SettingsClient";
 import { colors as C } from "@/design-system";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = noindexMetadata("Settings");
 
 export default async function SettingsPage() {
   // Resolved FIRST, and deliberately. The App Router renders this page and the

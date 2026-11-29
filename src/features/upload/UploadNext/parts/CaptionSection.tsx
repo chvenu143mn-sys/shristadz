@@ -149,7 +149,7 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
                       position: "absolute", top: "100%", left: 0, right: 0,
                       zIndex: 10, maxHeight: 240, overflowY: "auto",
                       background: "var(--up-surface)", border: "1px solid var(--up-line)",
-                      borderRadius: 12, boxShadow: "0 4px 24px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.05)",
+                      borderRadius: 12, boxShadow: "0 4px 24px color-mix(in srgb, var(--color-bg) 40%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 5%, transparent)",
                     }}
                   >
                     {(() => {

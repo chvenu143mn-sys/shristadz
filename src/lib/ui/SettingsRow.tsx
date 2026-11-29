@@ -21,8 +21,8 @@ export function SettingsRow({ icon: Icon, label, value, onPress, className }: Se
         </span>
       )}
       <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 15, color: colors.ink }}>{label}</span>
-      {value && <span style={{ flexShrink: 0, fontSize: 12, color: "rgba(255,255,255,.48)" }}>{value}</span>}
-      {onPress && <ChevronRight size={18} style={{ flexShrink: 0, color: "rgba(255,255,255,.48)" } as React.CSSProperties} />}
+      {value && <span style={{ flexShrink: 0, fontSize: 12, color: "var(--color-ink3)" }}>{value}</span>}
+      {onPress && <ChevronRight size={18} style={{ flexShrink: 0, color: "var(--color-ink3)" } as React.CSSProperties} />}
     </button>
   );
 }

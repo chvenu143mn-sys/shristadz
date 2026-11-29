@@ -173,7 +173,7 @@ export function AppBoot() {
       <h1 id="gn-boot-title" style={{ fontSize: 20, fontWeight: 600, color: colors.ink, margin: 0 }}>
         We couldn&apos;t load your account
       </h1>
-      <p id="gn-boot-detail" style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", margin: 0, maxWidth: 320 }}>
+      <p id="gn-boot-detail" style={{ fontSize: 14, color: "var(--color-ink3)", margin: 0, maxWidth: 320 }}>
         {detail ?? "Something went wrong while checking your session."} Your data is safe.
       </p>
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", marginTop: 4 }}>
@@ -206,7 +206,7 @@ export function AppBoot() {
             gap: 8,
             padding: "10px 18px",
             borderRadius: 12,
-            border: "1px solid rgba(255,255,255,0.18)",
+            border: "1px solid var(--color-line-strong)",
             color: colors.ink,
             fontSize: 14,
             fontWeight: 600,
@@ -224,7 +224,7 @@ export function AppBoot() {
               gap: 8,
               padding: "10px 18px",
               borderRadius: 12,
-              border: "1px solid rgba(255,255,255,0.18)",
+              border: "1px solid var(--color-line-strong)",
               color: colors.ink,
               fontSize: 14,
               fontWeight: 600,

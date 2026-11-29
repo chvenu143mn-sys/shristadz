@@ -50,7 +50,7 @@ export function ProductSiblings({ siblings, activeId, onSelect }: ProductSibling
                 {s.imageUrl || s.realImageUrl ? (
                   <OptimizedImage src={s.imageUrl || s.realImageUrl || ""} alt="" />
                 ) : (
-                  <Package size={20} strokeWidth={1.5} aria-hidden style={{ color: "rgba(255,255,255,.48)" }} />
+                  <Package size={20} strokeWidth={1.5} aria-hidden style={{ color: "var(--color-ink3)" }} />
                 )}
               </span>
               <span className="pd-sibling-meta">

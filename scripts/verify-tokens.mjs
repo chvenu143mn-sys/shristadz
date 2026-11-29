@@ -12,8 +12,11 @@
 //     vars (fonts, layout) are out of scope.
 //  3. Committed brand SVGs under public/ carry no banned legacy colour
 //     literals (#FF6A00 legacy orange, #7A4B2A untokenised orb).
-//  4. src TSX/JSX carry no raw hex literals in inline style={{...}} objects
-//     or SVG fill=/stroke= attributes — use colors.* from @/design-system.
+//  4. src TSX/JSX carry no raw colour literals (#hex, rgb()/rgba()/hsl()/hsla())
+//     in inline style={{...}} objects or SVG fill=/stroke= attributes — use
+//     colors.* / var(--color-*) from @/design-system. A translucent tint is
+//     written as color-mix(in srgb, var(--color-x) N%, transparent). Values
+//     inside a var() fallback are documentation, not paint.
 //  5. src CSS carries no raw hex in ordinary colour-bearing declarations
 //     (color/background/border/fill/stroke/shadow ...) — alias
 //     var(--color-*). Custom-property definitions are check 2's job; hex
@@ -175,25 +178,33 @@ function listSource(globs) {
 
 // Narrowly legitimate literals with no design token (third-party marks,
 // gradient tints). Every entry names the file it applies to.
-const HEX_ALLOWLIST = [
+const COLOUR_ALLOWLIST = [
   { file: "src/features/auth/AuthShared.tsx", hexes: ["#4285f4", "#34a853", "#fbbc05", "#ea4335"], why: "Google brand mark — third-party logo colours have no token" },
-  { file: "src/components/pwa/SplashScreen.tsx", hexes: ["#ff7a50"], why: "splash gradient end tint — no token" },
 ];
 function allowedHex(file, hex) {
   const h = hex.toLowerCase();
-  return HEX_ALLOWLIST.some((e) => e.file === file && e.hexes.includes(h));
+  return COLOUR_ALLOWLIST.some((e) => e.file === file && e.hexes.includes(h));
 }
 
 const HEX_RE = /#[0-9A-Fa-f]{3,8}\b/g;
+const FUNC_COLOUR_RE = /\b(?:rgba?|hsla?)\(/g;
 const stripVars = (v) => v.replace(/var\([^)]*\)/g, "var()");
-function hexesIn(value, file) {
-  const m = stripVars(value).match(HEX_RE);
-  if (!m) return [];
-  return m.filter((h) => !allowedHex(file, h));
+function rawColoursIn(value, file) {
+  const v = stripVars(value);
+  const hits = [];
+  for (const h of v.match(HEX_RE) ?? []) if (!allowedHex(file, h)) hits.push(h);
+  for (const fn of v.match(FUNC_COLOUR_RE) ?? []) hits.push(fn.replace(/\($/, "()"));
+  return [...new Set(hits)];
 }
+// CSS declarations are checked for hex only: rgba()/hsl() in stylesheets is not
+// part of this gate (check 2 covers custom-property declarations).
+const hexesIn = (value, file) => rawColoursIn(value, file).filter((h) => h.startsWith("#"));
 
-// Check 4: raw hex literals in TSX/JSX inline style objects and fill/stroke attrs
-const tsxFiles = listSource(["src/**/*.tsx", "src/**/*.jsx"]).filter((f) => !EXEMPT(f));
+// Check 4: raw colour literals in TSX/JSX inline style objects and fill/stroke attrs
+// `src/**/*.tsx` needs at least one directory level in a git pathspec, so the
+// top-level `src/*.tsx` glob is listed too — otherwise a file dropped straight
+// into src/ would never be scanned.
+const tsxFiles = listSource(["src/**/*.tsx", "src/**/*.jsx", "src/*.tsx", "src/*.jsx"]).filter((f) => !EXEMPT(f));
 for (const f of tsxFiles) {
   const raw = readCorpus(f);
   if (raw === null) continue;
@@ -208,9 +219,9 @@ for (const f of tsxFiles) {
       else if (raw[j] === "}") depth--;
       j++;
     }
-    const hits = hexesIn(raw.slice(body, Math.max(body, j - 2)), f);
+    const hits = rawColoursIn(raw.slice(body, Math.max(body, j - 2)), f);
     if (hits.length) {
-      failures.push(`${f}:${lineOf(at)}: raw hex in inline style {${hits.join(", ")}} — use colors.* from @/design-system`);
+      failures.push(`${f}:${lineOf(at)}: raw colour in inline style {${hits.join(", ")}} — use colors.* / var(--color-*) from @/design-system (translucent tint: color-mix(in srgb, var(--color-x) N%, transparent))`);
     }
     at = body;
   }
@@ -220,9 +231,9 @@ for (const f of tsxFiles) {
     const attr = /\b(?:fill|stroke)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*([^}]*)\s*\})/g;
     let m;
     while ((m = attr.exec(lines[i]))) {
-      const hits = hexesIn(m[1] ?? m[2] ?? m[3] ?? "", f);
+      const hits = rawColoursIn(m[1] ?? m[2] ?? m[3] ?? "", f);
       if (hits.length) {
-        failures.push(`${f}:${i + 1}: raw hex in ${m[0].startsWith("stroke") ? "stroke" : "fill"} attribute ${hits.join(", ")} — use colors.* from @/design-system`);
+        failures.push(`${f}:${i + 1}: raw colour in ${m[0].startsWith("stroke") ? "stroke" : "fill"} attribute ${hits.join(", ")} — use colors.* from @/design-system`);
       }
     }
   }
@@ -232,7 +243,7 @@ for (const f of tsxFiles) {
 // (custom-property definitions are check 2's job; var(--x, #fallback) is not paint)
 const COLOR_DECL =
   /(?:^|[;{])\s*(color|background|background-color|border|border-color|border-top|border-right|border-bottom|border-left|border-top-color|border-right-color|border-bottom-color|border-left-color|fill|stroke|outline|outline-color|box-shadow|text-shadow|caret-color|accent-color|text-decoration|text-decoration-color|column-rule|column-rule-color|-webkit-tap-highlight-color)\s*:\s*([^;]+)/gi;
-const srcCss = listSource(["src/**/*.css"]).filter((f) => !EXEMPT(f));
+const srcCss = listSource(["src/**/*.css", "src/*.css"]).filter((f) => !EXEMPT(f));
 for (const f of srcCss) {
   const content = readCorpus(f);
   if (content === null) continue;

@@ -148,7 +148,7 @@ export function PushPrompt() {
             <div className="ui-install-card">
               <div style={{ display: "flex", justifyContent: "center", paddingTop: 12 }}>
                 <span
-                  style={{ height: 4, width: 36, borderRadius: 999, background: "rgba(255,255,255,.2)" }}
+                  style={{ height: 4, width: 36, borderRadius: 999, background: "var(--color-line-strong)" }}
                   aria-hidden="true"
                 />
               </div>
@@ -158,7 +158,7 @@ export function PushPrompt() {
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <h2 style={{ fontSize: 17, fontWeight: 600, color: colors.ink }}>Never miss a thing</h2>
-                  <p style={{ marginTop: 4, fontSize: 15, lineHeight: 1.4, color: "rgba(255,255,255,.72)" }}>
+                  <p style={{ marginTop: 4, fontSize: 15, lineHeight: 1.4, color: "var(--color-ink2)" }}>
                     Get a notification when someone likes, comments or follows you.
                   </p>
                   {error && (
@@ -168,7 +168,7 @@ export function PushPrompt() {
                         marginTop: 8,
                         fontSize: 13,
                         lineHeight: 1.4,
-                        color: "rgba(255,255,255,.72)",
+                        color: "var(--color-ink2)",
                         display: "flex",
                         gap: 6,
                         alignItems: "flex-start",
@@ -192,7 +192,7 @@ export function PushPrompt() {
                     borderRadius: 999,
                     border: 0,
                     background: "transparent",
-                    color: "rgba(255,255,255,.48)",
+                    color: "var(--color-ink3)",
                     cursor: "pointer",
                     flexShrink: 0,
                   }}

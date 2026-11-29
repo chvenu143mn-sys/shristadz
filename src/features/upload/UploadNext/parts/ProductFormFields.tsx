@@ -115,7 +115,7 @@ export function ProductFormFields({
                 </span>
               )}
               {imageUploading && photoTarget === "store" && (
-                <span className="up-photoOverlay" style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.42)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <span className="up-photoOverlay" style={{ position: "absolute", inset: 0, background: "color-mix(in srgb, var(--color-bg) 42%, transparent)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Loader2 size={18} strokeWidth={1.75} className="animate-spin" style={{ color: colors.ink, animation: "spin 0.9s linear infinite" }} />
                 </span>
               )}
@@ -138,7 +138,7 @@ export function ProductFormFields({
                 </span>
               )}
               {imageUploading && photoTarget === "real" && (
-                <span className="up-photoOverlay" style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.42)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <span className="up-photoOverlay" style={{ position: "absolute", inset: 0, background: "color-mix(in srgb, var(--color-bg) 42%, transparent)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Loader2 size={18} strokeWidth={1.75} className="animate-spin" style={{ color: colors.ink, animation: "spin 0.9s linear infinite" }} />
                 </span>
               )}

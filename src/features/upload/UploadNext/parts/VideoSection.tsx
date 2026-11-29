@@ -72,7 +72,7 @@ export function VideoSection({
           }}
           className={dragging ? "up-dropzone up-dropzone--drag" : "up-dropzone"}
         >
-          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:colors.surface,border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Upload size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:colors.surface,border:'1px solid var(--color-line)'}} aria-hidden><Upload size={27} strokeWidth={1.75} style={{color:'var(--color-ink3)'}} /></div>
           <span className="up-dropzone-title">Choose your video</span>
           <span className="up-dropzone-sub">MP4 or MOV · or drag and drop a file here</span>
         </div>

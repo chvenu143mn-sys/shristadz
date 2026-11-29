@@ -29,7 +29,7 @@ export function CommentsTopbar({
             border: 0,
             borderRadius: 999,
             background: "transparent",
-            color: "rgba(255,255,255,.72)",
+            color: "var(--vp-ink-2)",
             cursor: "pointer",
           }}
         >

@@ -64,7 +64,7 @@ export function TopBar({
 
       {variant === "search" && search ? (
         <div className="ui-topbar-searchWrap">
-          <Search size={18} strokeWidth={1.75} style={{ flexShrink: 0, color: "rgba(255,255,255,.48)" } as React.CSSProperties} />
+          <Search size={18} strokeWidth={1.75} style={{ flexShrink: 0, color: "var(--color-ink3)" } as React.CSSProperties} />
           <input
             ref={inputRef}
             value={searchValue}
@@ -82,7 +82,7 @@ export function TopBar({
             spellCheck={false}
           />
           {searchValue && (
-            <button type="button" onClick={onClear} aria-label="Clear" style={{ flexShrink: 0, color: "rgba(255,255,255,.48)", background: "transparent", border: 0, cursor: "pointer" }}>
+            <button type="button" onClick={onClear} aria-label="Clear" style={{ flexShrink: 0, color: "var(--color-ink3)", background: "transparent", border: 0, cursor: "pointer" }}>
               <X size={16} strokeWidth={1.75} />
             </button>
           )}
@@ -102,7 +102,7 @@ export function TopBar({
       <div style={{ display: "flex", flexShrink: 0, alignItems: "center", gap: 4 }}>
         {loading ? (
           <span className="ui-topbar-back" style={{ cursor: "default" }}>
-            <Loader2 size={20} className="animate-spin" style={{ color: "rgba(255,255,255,.48)" } as React.CSSProperties} />
+            <Loader2 size={20} className="animate-spin" style={{ color: "var(--color-ink3)" } as React.CSSProperties} />
           </span>
         ) : (
           right

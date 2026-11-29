@@ -159,7 +159,7 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
         </div>
 
         {(title || context) && (
-          <div style={{ marginBottom: 16, borderRadius: 12, border: "1px solid rgba(255,255,255,.08)", background: colors.surface, overflow: "hidden" }}>
+          <div style={{ marginBottom: 16, borderRadius: 12, border: "1px solid var(--color-line)", background: colors.surface, overflow: "hidden" }}>
             <div style={{ display: "flex", gap: 12, padding: 12 }}>
               {(thumbnailUrl || productImage) && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -167,26 +167,26 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
               )}
               <div style={{ minWidth: 0, flex: 1 }}>
                 {context && <p style={{ margin: 0, fontSize: 12, fontWeight: 600, lineHeight: 1.35, color: colors.ink }}>{context}</p>}
-                <p style={{ margin: context ? "4px 0 0" : 0, fontSize: 12, lineHeight: 1.4, color: creatorName ? "rgba(255,255,255,0.72)" : "rgba(255,255,255,0.64)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</p>
+                <p style={{ margin: context ? "4px 0 0" : 0, fontSize: 12, lineHeight: 1.4, color: creatorName ? "var(--color-ink2)" : "var(--color-ink3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</p>
                 {(creatorName || creatorHandle) && (
-                  <p style={{ margin: "3px 0 0", fontSize: 11, color: "rgba(255,255,255,0.48)" }}>by {creatorName || `@${creatorHandle}`}</p>
+                  <p style={{ margin: "3px 0 0", fontSize: 11, color: "var(--color-ink3)" }}>by {creatorName || `@${creatorHandle}`}</p>
                 )}
                 {(price || store || mrp || discount || coupon) && (
                   <p style={{ margin: "4px 0 0", fontSize: 12, fontWeight: 700, color: colors.ink, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-                    {price ? <span>{price}</span> : null}{price && store ? <span style={{ color: "rgba(255,255,255,0.48)" }}>·</span> : null}{store ? <span style={{ color: "rgba(255,255,255,0.64)" }}>{store}</span> : null}
-                    {mrp ? <s style={{ color: "rgba(255,255,255,0.48)", fontWeight: 400 }}>{mrp}</s> : null}
-                    {discount ? <span style={{ color: colors.accent, background: "rgba(232,73,29,.16)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{discount}</span> : null}
-                    {coupon ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4, border: "1px dashed rgba(255,255,255,.22)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{coupon}</span> : null}
+                    {price ? <span>{price}</span> : null}{price && store ? <span style={{ color: "var(--color-ink3)" }}>·</span> : null}{store ? <span style={{ color: "var(--color-ink3)" }}>{store}</span> : null}
+                    {mrp ? <s style={{ color: "var(--color-ink3)", fontWeight: 400 }}>{mrp}</s> : null}
+                    {discount ? <span style={{ color: colors.accent, background: "var(--color-accent-soft)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{discount}</span> : null}
+                    {coupon ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4, border: "1px dashed var(--color-line-strong)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{coupon}</span> : null}
                   </p>
                 )}
                 {productTitle && productTitle !== title && (
-                  <p style={{ margin: "2px 0 0", fontSize: 11, color: "rgba(255,255,255,0.48)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{productTitle}</p>
+                  <p style={{ margin: "2px 0 0", fontSize: 11, color: "var(--color-ink3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{productTitle}</p>
                 )}
               </div>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", borderTop: "1px solid rgba(255,255,255,.06)", background: "rgba(255,255,255,.02)" }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,0.48)" }}>Getnayi</span>
-              <span style={{ fontSize: 11, color: "rgba(255,255,255,0.48)" }}> -  Short-form video product discovery</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", borderTop: "1px solid var(--color-line-soft)", background: "var(--color-line-soft)" }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-ink3)" }}>Getnayi</span>
+              <span style={{ fontSize: 11, color: "var(--color-ink3)" }}> -  Short-form video product discovery</span>
             </div>
           </div>
         )}

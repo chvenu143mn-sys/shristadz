@@ -102,11 +102,11 @@ export function LoadingState({ variant = "default", compact = false, className }
           display: "grid",
           placeItems: "center",
           background: colors.surface,
-          border: "1px solid rgba(255,255,255,.08)",
+          border: "1px solid var(--color-line)",
         }}
         aria-hidden
       >
-        <Video size={27} strokeWidth={1.75} style={{ color: "rgba(255,255,255,0.56)" }} />
+        <Video size={27} strokeWidth={1.75} style={{ color: "var(--color-ink3)" }} />
       </div>
     </div>
   );

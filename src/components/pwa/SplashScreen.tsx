@@ -125,7 +125,7 @@ export function SplashScreen() {
           width: "480px",
           height: "480px",
           borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(232, 73, 29, 0.16) 0%, rgba(232, 73, 29, 0.03) 55%, transparent 70%)",
+          background: "radial-gradient(circle, color-mix(in srgb, var(--color-accent) 16%, transparent) 0%, color-mix(in srgb, var(--color-accent) 3%, transparent) 55%, transparent 70%)",
           filter: "blur(80px)",
           pointerEvents: "none",
         }}
@@ -165,7 +165,7 @@ export function SplashScreen() {
               maxWidth: "128px",
               maxHeight: "128px",
               overflow: "visible",
-              filter: "drop-shadow(0 0 20px rgba(255, 255, 255, 0.12)) drop-shadow(0 0 45px rgba(232, 73, 29, 0.3))",
+              filter: "drop-shadow(0 0 20px color-mix(in srgb, var(--color-ink) 12%, transparent)) drop-shadow(0 0 45px color-mix(in srgb, var(--color-accent) 30%, transparent))",
             }}
           >
             <defs>
@@ -224,7 +224,7 @@ export function SplashScreen() {
               fontWeight: 600,
               letterSpacing: "0.36em",
               textTransform: "uppercase",
-              color: "rgba(255, 255, 255, 0.52)",
+              color: "var(--color-ink3)",
               paddingLeft: "0.36em",
             }}
           >
@@ -251,7 +251,7 @@ export function SplashScreen() {
           style={{
             width: "100%",
             height: "2px",
-            background: "rgba(255, 255, 255, 0.12)",
+            background: "color-mix(in srgb, var(--color-ink) 12%, transparent)",
             borderRadius: "999px",
             overflow: "hidden",
             position: "relative",
@@ -261,10 +261,10 @@ export function SplashScreen() {
             style={{
               height: "100%",
               width: `${progress}%`,
-              background: `linear-gradient(90deg, ${colors.accent}, #ff7a50)`,
+              background: `linear-gradient(90deg, ${colors.accent}, ${colors.accentOnDark})`,
               borderRadius: "999px",
               transition: "width 80ms linear",
-              boxShadow: "0 0 8px rgba(232, 73, 29, 0.6)",
+              boxShadow: "0 0 8px color-mix(in srgb, var(--color-accent) 60%, transparent)",
             }}
           />
         </div>
@@ -274,7 +274,7 @@ export function SplashScreen() {
             fontWeight: 600,
             letterSpacing: "0.18em",
             textTransform: "uppercase",
-            color: "rgba(255, 255, 255, 0.4)",
+            color: "var(--color-ink4)",
           }}
         >
           {progress < 40 ? "Loading" : progress < 85 ? "Connecting Feed" : "Ready"}

@@ -122,7 +122,7 @@ export default function BrandProfilePage({
       </div>
 
       <div className="br-tabbar">
-        <Heart size={16} strokeWidth={1.75} style={{ color: "rgba(255,255,255,.48)" }} />
+        <Heart size={16} strokeWidth={1.75} style={{ color: "var(--color-ink3)" }} />
         <span className="br-tabbar-label">Product videos</span>
       </div>
 

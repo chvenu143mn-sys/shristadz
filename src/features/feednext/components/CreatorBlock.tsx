@@ -71,7 +71,7 @@ export function CreatorBlock({
               <BadgeCheck size={13} strokeWidth={2} className="fn-verified" aria-label="Verified" />
             )}
           </span>
-          <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.62)", lineHeight: 1, fontWeight: 500 }}>@{creator.username}</span>
+          <span style={{ fontSize: 12.5, color: "var(--color-ink3)", lineHeight: 1, fontWeight: 500 }}>@{creator.username}</span>
         </Link>
         {!isOwn && (
           <button

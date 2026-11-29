@@ -3,7 +3,7 @@ import "@/features/ui/ui.css";
 import { colors } from "@/design-system";
 
 export function Divider({ className }: { className?: string }) {
-  return <div className={cn("ui-root", className)} style={{ height: 1, background: "rgba(255,255,255,.08)", width: "100%" }} />;
+  return <div className={cn("ui-root", className)} style={{ height: 1, background: "var(--color-line)", width: "100%" }} />;
 }
 
 type BadgeProps = {

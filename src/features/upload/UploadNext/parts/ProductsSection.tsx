@@ -40,7 +40,7 @@ export function ProductsSection({
                   {p.price ? <span style={{ fontWeight: 700 }}>{formatPrice(p.price)}</span> : null}
                   {p.mrp && discount != null ? <s style={{ color: "var(--up-ink-3)", fontSize: 11 }}>{formatPrice(p.mrp)}</s> : null}
                   {discount != null ? <span style={{ color: colors.accent, fontWeight: 700, fontSize: 11 }}>{discount}% OFF</span> : null}
-                  {p.couponCode ? <span style={{ border: "1px dashed rgba(255,255,255,.2)", padding: "1px 6px", borderRadius: 999, fontSize: 11 }}>{p.couponCode}</span> : null}
+                  {p.couponCode ? <span style={{ border: "1px dashed var(--color-line-strong)", padding: "1px 6px", borderRadius: 999, fontSize: 11 }}>{p.couponCode}</span> : null}
                 </span>
               </span>
               <span style={{ display: "flex", gap: 6, flex: "none" }}>

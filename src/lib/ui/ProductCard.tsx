@@ -52,8 +52,8 @@ export function ProductCard({ image, name, price, href, className }: ProductCard
           </button>
         )}
         {destination && (
-          <p style={{ fontSize: 11, color: "rgba(255,255,255,.48)" }}>
-            You&rsquo;ll complete your order on <span style={{ color: "rgba(255,255,255,.72)" }}>{destination}</span>
+          <p style={{ fontSize: 11, color: "var(--color-ink3)" }}>
+            You&rsquo;ll complete your order on <span style={{ color: "var(--color-ink2)" }}>{destination}</span>
           </p>
         )}
       </div>

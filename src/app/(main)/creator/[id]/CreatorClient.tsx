@@ -139,8 +139,8 @@ export default function CreatorProfilePage({
       )}
 
       <div className="cr-tabbar">
-        <Grid3x3 size={15} strokeWidth={1.75} style={{ color: "rgba(255,255,255,.48)" }} />
-        <span style={{ fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,.72)" }}>Videos</span>
+        <Grid3x3 size={15} strokeWidth={1.75} style={{ color: "var(--color-ink3)" }} />
+        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-ink2)" }}>Videos</span>
       </div>
 
       <div className="cr-grid">

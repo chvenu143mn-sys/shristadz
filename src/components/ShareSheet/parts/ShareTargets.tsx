@@ -13,7 +13,7 @@ export function ShareTargets({ shareTargets, onPick }: ShareTargetsProps) {
       {shareTargets.map((t) => (
         <button key={t.id} type="button" onClick={() => onPick(t)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, background: "transparent", border: 0, cursor: "pointer" }}>
           <span className="ui-share-icon">{t.icon}</span>
-          <span style={{ fontSize: 11, color: "rgba(255,255,255,.48)" }}>{t.label}</span>
+          <span style={{ fontSize: 11, color: "var(--color-ink3)" }}>{t.label}</span>
         </button>
       ))}
     </div>

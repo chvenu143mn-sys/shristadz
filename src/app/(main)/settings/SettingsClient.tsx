@@ -351,12 +351,12 @@ export function SettingsClient({
 
         <section className="st-section">
           <div className="st-card">
-            <button type="button" onClick={() => setConfirmingLogout(true)} className="st-row">
+            <button type="button" onClick={() => setConfirmingLogout(true)} className="st-row st-row--danger">
               <span className="st-row-left">
-                <span className="st-icon-circle" style={{ color: "var(--st-error)", background: "rgba(229,72,77,.12)" }}>
+                <span className="st-icon-circle">
                   <LogOut size={20} strokeWidth={1.75} />
                 </span>
-                <span className="st-row-title" style={{ color: "var(--st-error)" }}>
+                <span className="st-row-title">
                   {t["settings.sign_out"]}
                 </span>
               </span>

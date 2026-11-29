@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -25,9 +26,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store, private" } });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Legal history API error:", error);
-    return NextResponse.json({ error: "Failed to load legal history" }, { status: 500 });
+    return jsonError("Failed to load legal history", 500);
   }
 }

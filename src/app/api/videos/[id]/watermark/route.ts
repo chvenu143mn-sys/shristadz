@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { signedStreamUrl } from "@/lib/bunny";
 import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
@@ -19,11 +20,11 @@ export async function GET(
     params,
   ]);
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
-  if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!isValidGuid(id)) return jsonError("Not found", 404);
 
   const { data, error } = await supabase.rpc("get_video_detail", { p_video_id: id });
   if (error || !data) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return jsonError("Not found", 404);
   }
   const video = data as Record<string, unknown>;
   const rawUrl = (video.videoUrl as string | null) ?? null;
@@ -31,7 +32,7 @@ export async function GET(
   const assets = await getBunnySignedAssetUrls(rawUrl);
   const playbackUrl = assets?.videoUrl ?? (rawUrl ? signedStreamUrl(rawUrl, 2 * 60 * 60) : null);
 
-  if (!playbackUrl) return NextResponse.json({ error: "No video" }, { status: 404 });
+  if (!playbackUrl) return jsonError("No video", 404);
 
   const watermarkText = `getnayi.com \u00B7 @${username}`;
   const url = new URL(playbackUrl);

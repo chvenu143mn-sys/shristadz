@@ -143,7 +143,7 @@ describe("POST /api/notifications/track", () => {
     mocks.state.rpcResult = { error: { message: "Forbidden" } };
     const res = await call({ notificationId: "someone-elses", eventType: "shown" });
     expect(res.status).toBe(404);
-    await expect(res.json()).resolves.toEqual({ error: "Notification not found" });
+    await expect(res.json()).resolves.toMatchObject({ error: "Notification not found" });
   });
 
   it("still 500s on a genuine RPC failure", async () => {

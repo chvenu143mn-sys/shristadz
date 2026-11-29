@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -71,13 +72,13 @@ export async function POST(request: NextRequest) {
     const acceptanceMethod = body?.acceptanceMethod ?? "BUTTON";
 
     if (!isUuid(documentId) || !isUuid(versionId)) {
-      return NextResponse.json({ error: "documentId and versionId must be UUIDs" }, { status: 400 });
+      return jsonError("documentId and versionId must be UUIDs", 400);
     }
     if (typeof source !== "string" || !LEGAL_SOURCES.has(source)) {
-      return NextResponse.json({ error: "Invalid source" }, { status: 400 });
+      return jsonError("Invalid source", 400);
     }
     if (typeof acceptanceMethod !== "string" || !ACCEPTANCE_METHODS.has(acceptanceMethod)) {
-      return NextResponse.json({ error: "Invalid acceptanceMethod" }, { status: 400 });
+      return jsonError("Invalid acceptanceMethod", 400);
     }
 
     const result = await rejectLegalPolicy(supabase, {
@@ -89,13 +90,13 @@ export async function POST(request: NextRequest) {
     invalidateStatusCache(request);
 
     if (!result.ok) {
-      return NextResponse.json({ error: "Failed to record policy rejection" }, { status: 400 });
+      return jsonError("Failed to record policy rejection", 400);
     }
 
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     const guard = legalGuardResponse(error);
     if (guard) {
@@ -104,6 +105,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(body, { status });
     }
     console.error("Legal reject API error:", error);
-    return NextResponse.json({ error: "Failed to record policy rejection" }, { status: 500 });
+    return jsonError("Failed to record policy rejection", 500);
   }
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH } from "@/lib/rate-limit";
-import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 import { cachedJson, cacheKey } from "@/lib/redis";
 import { withTimeout } from "@/lib/with-timeout";
 
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const tag = decodeURIComponent((await params).tag).replace(/^#/, "");
 
   if (!tag || tag.length > 100) {
-    return NextResponse.json({ error: "Invalid tag" }, { status: 400 });
+    return jsonError("Invalid tag", 400);
   }
 
   try {

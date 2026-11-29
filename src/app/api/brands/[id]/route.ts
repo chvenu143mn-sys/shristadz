@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isValidGuid } from "@/lib/validate";
 
@@ -21,7 +21,7 @@ export async function GET(
     params,
   ]);
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
-  if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!isValidGuid(id)) return jsonError("Not found", 404);
 
   const [brandResult, feedResult] = await Promise.all([
     supabase.rpc("get_user_profile", { p_user_id: id }),
@@ -31,14 +31,14 @@ export async function GET(
   const { data: brand, error: brandError } = brandResult;
   if (brandError) {
     console.error("Brand detail error:", brandError);
-    return NextResponse.json({ error: "Failed to load brand" }, { status: 500 });
+    return jsonError("Failed to load brand", 500);
   }
-  if (!brand) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!brand) return jsonError("Not found", 404);
 
   const { data: feed, error: videosError } = feedResult;
   if (videosError) {
     console.error("Brand videos error:", videosError);
-    return NextResponse.json({ error: "Failed to load videos" }, { status: 500 });
+    return jsonError("Failed to load videos", 500);
   }
 
   const videos = (feed as { videos?: unknown[] } | null)?.videos ?? [];

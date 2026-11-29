@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
-import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson } from "@/lib/redis";
 
@@ -86,6 +86,6 @@ export async function GET(request: NextRequest) {
     return applyHeaders(NextResponse.json(body), USER_CACHE);
   } catch (err) {
     console.error("Suggestions API error:", err);
-    return NextResponse.json({ error: "Failed to fetch suggestions" }, { status: 500 });
+    return jsonError("Failed to fetch suggestions", 500);
   }
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { getCurrentUser } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, BILLING_CANCEL } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
@@ -31,10 +32,7 @@ export async function POST(request: Request) {
       return rateLimitedResponse(rateCheck.retryAfterMs ?? 60_000, "Too many attempts");
     }
     if (!user) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
-        { status: 401 }
-      );
+      return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
     }
 
     // Parse body  -  cancelAtPeriodEnd defaults to true (industry standard)
@@ -59,28 +57,12 @@ export async function POST(request: Request) {
 
     // User must have an active subscription
     if (subscription.status !== "ACTIVE" && subscription.status !== "PAST_DUE") {
-      return NextResponse.json(
-        {
-          error: {
-            code: "NO_ACTIVE_SUBSCRIPTION",
-            message: "You do not have an active subscription to cancel",
-          },
-        },
-        { status: 404 }
-      );
+      return jsonError("You do not have an active subscription to cancel", 404, "NO_ACTIVE_SUBSCRIPTION");
     }
 
     // Verify ownership via planRef
     if (!subscription.providerRef) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "NO_SUBSCRIPTION_REF",
-            message: "No subscription reference found. Contact support.",
-          },
-        },
-        { status: 404 }
-      );
+      return jsonError("No subscription reference found. Contact support.", 404, "NO_SUBSCRIPTION_REF");
     }
 
     // Idempotency: the key is stable for a given subscription + cancel mode so
@@ -97,10 +79,7 @@ export async function POST(request: Request) {
     const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (!razorpayKey || !razorpaySecret) {
-      return NextResponse.json(
-        { error: { code: "NOT_CONFIGURED", message: "Payment system not configured" } },
-        { status: 503 }
-      );
+      return jsonError("Payment system not configured", 503, "NOT_CONFIGURED");
     }
 
     const auth = Buffer.from(`${razorpayKey}:${razorpaySecret}`).toString("base64");
@@ -166,16 +145,10 @@ export async function POST(request: Request) {
       });
     } catch (err) {
       console.error("[billing/cancel] Failed:", err);
-      return NextResponse.json(
-        { error: { code: "CANCEL_FAILED", message: "Failed to cancel subscription" } },
-        { status: 500 }
-      );
+      return jsonError("Failed to cancel subscription", 500, "CANCEL_FAILED");
     }
   } catch (err) {
     console.error("[billing/cancel] Error:", err);
-    return NextResponse.json(
-      { error: { code: "INTERNAL", message: "Failed to process cancellation" } },
-      { status: 500 }
-    );
+    return jsonError("Failed to process cancellation", 500, "INTERNAL");
   }
 }

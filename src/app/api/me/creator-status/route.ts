@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { getCurrentUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { entitlementsFor, getSubscription, resolveUploadAllowance } from "@/lib/entitlements";
@@ -25,10 +26,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json(
-      { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
-      { status: 401 }
-    );
+    return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
   }
 
   const rl = await rateLimit({ key: `creator-status:${ipKey(request)}`, limit: 60, windowMs: 60_000 });

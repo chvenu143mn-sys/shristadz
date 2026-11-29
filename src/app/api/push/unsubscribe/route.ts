@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
 
@@ -11,19 +12,19 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError("Unauthorized", 401);
   }
 
   let body;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return jsonError("Invalid JSON", 400);
   }
 
   const { endpoint } = body;
   if (!endpoint || typeof endpoint !== "string") {
-    return NextResponse.json({ error: "Missing endpoint" }, { status: 400 });
+    return jsonError("Missing endpoint", 400);
   }
 
   const { error } = await supabase.rpc("revoke_push_subscription", {
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   });
 
   if (error) {
-    return NextResponse.json({ error: "Failed to revoke subscription" }, { status: 500 });
+    return jsonError("Failed to revoke subscription", 500);
   }
 
   return NextResponse.json({ ok: true });

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
-import { applyHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 
 export async function GET(request: NextRequest) {
   try {
@@ -21,10 +21,10 @@ export async function GET(request: NextRequest) {
     return applyHeaders(NextResponse.json(data ?? {}), noStoreHeaders());
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Quiet hours GET error:", error);
-    return NextResponse.json({ error: "Failed to load quiet hours" }, { status: 500 });
+    return jsonError("Failed to load quiet hours", 500);
   }
 }
 
@@ -61,9 +61,9 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Quiet hours PUT error:", error);
-    return NextResponse.json({ error: "Failed to save quiet hours" }, { status: 500 });
+    return jsonError("Failed to save quiet hours", 500);
   }
 }

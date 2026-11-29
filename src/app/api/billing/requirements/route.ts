@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
   try {
     await requireAuth();
   } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError("Unauthorized", 401);
   }
 
   try {
@@ -23,6 +24,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ requirements: pending });
   } catch (err) {
     console.error("[/api/billing/requirements]", err);
-    return NextResponse.json({ error: "Failed to load billing requirements" }, { status: 500 });
+    return jsonError("Failed to load billing requirements", 500);
   }
 }

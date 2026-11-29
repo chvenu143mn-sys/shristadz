@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import { getCurrentUser } from "@/lib/session";
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
 
   const session = await resolveSession(request).catch(() => null);
   if (!session) {
-    return NextResponse.json({ error: "Sign in to save your interests." }, { status: 401 });
+    return jsonError("Sign in to save your interests.", 401);
   }
 
   const body = await request.json().catch(() => ({}));
@@ -83,6 +84,6 @@ export async function POST(request: NextRequest) {
       "[/api/onboarding/hashtags] save failed:",
       err instanceof Error ? err.message : err
     );
-    return NextResponse.json({ error: "Could not save your interests." }, { status: 500 });
+    return jsonError("Could not save your interests.", 500);
   }
 }

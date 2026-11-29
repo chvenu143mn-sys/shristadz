@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
 import { validatePushEndpoint } from "@/lib/notifications/push-endpoint";
@@ -12,26 +13,23 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError("Unauthorized", 401);
   }
 
   let body;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return jsonError("Invalid JSON", 400);
   }
 
   const { endpoint, p256dh, auth: authKey } = body;
   if (!endpoint || !p256dh || !authKey) {
-    return NextResponse.json(
-      { error: "Missing required fields: endpoint, p256dh, auth" },
-      { status: 400 }
-    );
+    return jsonError("Missing required fields: endpoint, p256dh, auth", 400);
   }
 
   if (typeof endpoint !== "string" || endpoint.length > 2048) {
-    return NextResponse.json({ error: "Invalid endpoint" }, { status: 400 });
+    return jsonError("Invalid endpoint", 400);
   }
 
   // The sender issues a server-side POST to whatever endpoint is stored here,
@@ -41,7 +39,7 @@ export async function POST(request: Request) {
   // the Edge Function fetch it on their behalf.
   const endpointCheck = validatePushEndpoint(endpoint);
   if (!endpointCheck.ok) {
-    return NextResponse.json({ error: "Unsupported push endpoint" }, { status: 400 });
+    return jsonError("Unsupported push endpoint", 400);
   }
 
   // p256dh / auth are base64url-encoded keys. Cap length and restrict charset
@@ -53,7 +51,7 @@ export async function POST(request: Request) {
     p256dh.length > 200 ||
     !KEY_RE.test(p256dh)
   ) {
-    return NextResponse.json({ error: "Invalid p256dh key" }, { status: 400 });
+    return jsonError("Invalid p256dh key", 400);
   }
   if (
     typeof authKey !== "string" ||
@@ -61,7 +59,7 @@ export async function POST(request: Request) {
     authKey.length > 100 ||
     !KEY_RE.test(authKey)
   ) {
-    return NextResponse.json({ error: "Invalid auth key" }, { status: 400 });
+    return jsonError("Invalid auth key", 400);
   }
 
   const { error } = await supabase.rpc("upsert_push_subscription", {
@@ -73,7 +71,7 @@ export async function POST(request: Request) {
   });
 
   if (error) {
-    return NextResponse.json({ error: "Failed to save subscription" }, { status: 500 });
+    return jsonError("Failed to save subscription", 500);
   }
 
   return NextResponse.json({ ok: true });

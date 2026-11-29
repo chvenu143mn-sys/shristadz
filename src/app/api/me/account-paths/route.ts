@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { getCurrentUser } from "@/lib/session";
 import { getAccountPaths } from "@/lib/account-paths";
 
@@ -6,7 +7,7 @@ export async function GET() {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json({ error: { code: "UNAUTHORIZED", message: "Sign in to continue" } }, { status: 401 });
+      return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
     }
 
     const paths = await getAccountPaths(user.id);
@@ -14,9 +15,6 @@ export async function GET() {
     return NextResponse.json(paths);
   } catch (err) {
     console.error("[me/account-paths] GET error:", err);
-    return NextResponse.json(
-      { error: { code: "INTERNAL", message: "Failed to load account paths" } },
-      { status: 500 }
-    );
+    return jsonError("Failed to load account paths", 500, "INTERNAL");
   }
 }

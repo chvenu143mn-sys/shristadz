@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, FOLLOWS } from "@/lib/rate-limit";
@@ -18,10 +19,10 @@ export async function POST(
     if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? FOLLOWS.windowMs);
     const supabase = await createClient();
     const { id: targetUserId } = await params;
-    if (!isValidGuid(targetUserId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!isValidGuid(targetUserId)) return jsonError("Not found", 404);
 
     if (user.id === targetUserId) {
-      return NextResponse.json({ error: "Cannot follow yourself" }, { status: 400 });
+      return jsonError("Cannot follow yourself", 400);
     }
 
     const { data, error } = await supabase.rpc("toggle_follow", {
@@ -31,10 +32,10 @@ export async function POST(
     if (error) {
       const msg = error.message;
       if (msg.toLowerCase().includes("unauthorized")) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        return jsonError("Unauthorized", 401);
       }
       if (msg.toLowerCase().includes("cannot follow yourself")) {
-        return NextResponse.json({ error: "Cannot follow yourself" }, { status: 400 });
+        return jsonError("Cannot follow yourself", 400);
       }
       throw error;
     }
@@ -58,9 +59,9 @@ export async function POST(
     return NextResponse.json({ following, ...(followerCount === null ? {} : { followerCount }) });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Follow API error:", error);
-    return NextResponse.json({ error: "Failed to toggle follow" }, { status: 500 });
+    return jsonError("Failed to toggle follow", 500);
   }
 }

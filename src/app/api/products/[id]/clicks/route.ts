@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
   if (!id || id.length > 64) {
-    return NextResponse.json({ error: "Invalid product id" }, { status: 400 });
+    return jsonError("Invalid product id", 400);
   }
 
   // One read serves both the visibility gate (videoId) and the final response
@@ -25,10 +26,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     .eq("id", id)
     .maybeSingle();
   if (curErr) {
-    return NextResponse.json({ error: "Failed to load clicks" }, { status: 500 });
+    return jsonError("Failed to load clicks", 500);
   }
   if (!current) {
-    return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    return jsonError("Product not found", 404);
   }
 
   if (!current.videoId) {
@@ -42,10 +43,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     .eq("id", current.videoId)
     .maybeSingle();
   if (videoErr) {
-    return NextResponse.json({ error: "Failed to load clicks" }, { status: 500 });
+    return jsonError("Failed to load clicks", 500);
   }
   if (!videoRow) {
-    return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    return jsonError("Product not found", 404);
   }
 
   // video_visibility_ok takes p_viewer_id without a default but handles null
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     p_viewer_id: null as unknown as string,
   });
   if (!visible) {
-    return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    return jsonError("Product not found", 404);
   }
 
   return NextResponse.json(

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { loadFeed } from "@/features/feed/loadFeed";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -32,6 +33,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Feed API error:", error);
-    return NextResponse.json({ error: "Failed to fetch feed" }, { status: 500 });
+    return jsonError("Failed to fetch feed", 500);
   }
 }

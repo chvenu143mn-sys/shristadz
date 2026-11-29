@@ -128,8 +128,8 @@ describe("POST /api/brand/application", () => {
     const res = await POST(req(payload));
     expect(res.status).toBe(409);
     const body = await res.json();
-    expect(body.error.code).toBe("LEGAL_REQUIREMENT_PENDING");
-    expect(body.error.documents).toHaveLength(1);
+    expect(body.code).toBe("LEGAL_REQUIREMENT_PENDING");
+    expect(body.documents).toHaveLength(1);
     expect(h.sendEmail).not.toHaveBeenCalled();
   });
 
@@ -147,7 +147,7 @@ describe("POST /api/brand/application", () => {
     const res = await POST(req(payload));
     expect(res.status).toBe(403);
     const body = await res.json();
-    expect(body.error.code).toBe("GUARDIAN_CONFIRMATION_REQUIRED");
+    expect(body.code).toBe("GUARDIAN_CONFIRMATION_REQUIRED");
     expect(h.sendEmail).not.toHaveBeenCalled();
   });
 

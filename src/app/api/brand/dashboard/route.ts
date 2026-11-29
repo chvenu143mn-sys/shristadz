@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return jsonError("Unauthorized", 401);
 
   const { data: profile, error: profileErr } = await supabase
     .from("User")
@@ -29,12 +30,12 @@ export async function GET(request: NextRequest) {
   // The RPC guard accepts the brand owner OR an ADMIN; align the route with
   // the RPC so an admin viewing a brand's dashboard is not 403'd at the API.
   if (profileErr || !profile || (profile.role !== "BRAND" && profile.role !== "ADMIN")) {
-    return NextResponse.json({ error: "Brand access required" }, { status: 403 });
+    return jsonError("Brand access required", 403);
   }
 
   const rangeId = new URL(request.url).searchParams.get("range") ?? "d30";
   const days = BRAND_RANGES[rangeId as BrandRange];
-  if (!days) return NextResponse.json({ error: "Bad range" }, { status: 400 });
+  if (!days) return jsonError("Bad range", 400);
 
   const pSince = new Date(Date.now() - days * 86_400_000).toISOString();
 
@@ -44,9 +45,9 @@ export async function GET(request: NextRequest) {
   });
   if (error) {
     console.error("[brand dashboard]", error);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return jsonError("Failed", 500);
   }
-  if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!data) return jsonError("Not found", 404);
 
   return NextResponse.json(
     { dashboard: data, range: rangeId },

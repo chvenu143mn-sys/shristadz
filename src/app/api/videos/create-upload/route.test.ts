@@ -137,8 +137,8 @@ describe("POST /api/videos/create-upload — allowance pre-check", () => {
 
     expect(res.status).toBe(403);
     const body = await res.json();
-    expect(body.error.code).toBe("UPLOAD_HOLD");
-    expect(body.error.message).toContain("paused until");
+    expect(body.code).toBe("UPLOAD_HOLD");
+    expect(body.error).toContain("paused until");
     expect(mocks.createVideo).not.toHaveBeenCalled();
     expect(mocks.rpcCalls).toHaveLength(0);
   });
@@ -151,7 +151,7 @@ describe("POST /api/videos/create-upload — allowance pre-check", () => {
     const res = await post(base);
 
     expect(res.status).toBe(429);
-    expect((await res.json()).error.code).toBe("PLAN_QUOTA_EXHAUSTED");
+    expect((await res.json()).code).toBe("PLAN_QUOTA_EXHAUSTED");
     expect(mocks.createVideo).not.toHaveBeenCalled();
   });
 
@@ -175,7 +175,7 @@ describe("POST /api/videos/create-upload — entitlement gate", () => {
     const res = await post(base);
 
     expect(res.status).toBe(403);
-    expect((await res.json()).error.code).toBe("CREATOR_APPROVAL_REQUIRED");
+    expect((await res.json()).code).toBe("CREATOR_APPROVAL_REQUIRED");
     expect(mocks.createVideo).not.toHaveBeenCalled();
   });
 
@@ -189,7 +189,7 @@ describe("POST /api/videos/create-upload — entitlement gate", () => {
     const res = await post(base);
 
     expect(res.status).toBe(429);
-    expect((await res.json()).error.code).toBe("UPLOAD_LIMIT_REACHED");
+    expect((await res.json()).code).toBe("UPLOAD_LIMIT_REACHED");
     expect(mocks.createVideo).not.toHaveBeenCalled();
   });
 });
@@ -221,7 +221,7 @@ describe("POST /api/videos/create-upload — session bind", () => {
 
     expect(res.status).toBe(429);
     expect(mocks.deleteVideo).toHaveBeenCalledWith("g-new");
-    expect((await res.json()).error.code).toBe("PLAN_QUOTA_EXHAUSTED");
+    expect((await res.json()).code).toBe("PLAN_QUOTA_EXHAUSTED");
     expect(mocks.allowanceCalls).toBe(2);
   });
 
@@ -282,7 +282,7 @@ describe("POST /api/videos/create-upload — idempotency", () => {
     const res = await post({ ...base, idempotencyKey: "testkey-02" });
 
     expect(res.status).toBe(409);
-    expect((await res.json()).error.code).toBe("UPLOAD_ALREADY_PUBLISHED");
+    expect((await res.json()).code).toBe("UPLOAD_ALREADY_PUBLISHED");
   });
 
   it("rejects a malformed idempotency key", async () => {

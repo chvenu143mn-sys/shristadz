@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { clampLimit, isValidGuid } from "@/lib/validate";
 
@@ -22,7 +22,7 @@ export async function GET(
     params,
   ]);
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
-  if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!isValidGuid(id)) return jsonError("Not found", 404);
 
   const { searchParams } = new URL(request.url);
   const limit = clampLimit(searchParams.get("limit"), 50);
@@ -38,7 +38,7 @@ export async function GET(
   });
   if (error) {
     console.error("Liked videos error:", error);
-    return NextResponse.json({ error: "Failed to load liked videos" }, { status: 500 });
+    return jsonError("Failed to load liked videos", 500);
   }
 
   const result = data as { items?: unknown[]; nextCursor?: string | null } | null;

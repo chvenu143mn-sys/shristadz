@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { canViewAnalytics } from "@/lib/entitlements";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -23,23 +24,18 @@ export async function GET(request: NextRequest) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!user) return jsonError("Unauthorized", 401);
 
     if (!(await canViewAnalytics(user.id))) {
-      return NextResponse.json(
-        {
-          error: "Analytics requires a paid plan",
-          code: "PLAN_REQUIRED",
-          upgrade: "/settings/billing",
-        },
-        { status: 403 }
-      );
+      return jsonError("Analytics requires a paid plan", 403, "PLAN_REQUIRED", {
+        upgrade: "/settings/billing",
+      });
     }
 
     // Clients send a range id, never timestamps  -  the server owns range math.
     const rangeId = new URL(request.url).searchParams.get("range") ?? "d30";
     const range = resolveRange(rangeId);
-    if (!range) return NextResponse.json({ error: "Bad range" }, { status: 400 });
+    if (!range) return jsonError("Bad range", 400);
 
     const { data, error } = await supabase.rpc("get_creator_analytics", {
       p_days: range.days,
@@ -48,9 +44,9 @@ export async function GET(request: NextRequest) {
     });
     if (error) {
       console.error("[creator workspace analytics]", error);
-      return NextResponse.json({ error: "Failed" }, { status: 500 });
+      return jsonError("Failed", 500);
     }
-    if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!data) return jsonError("Not found", 404);
 
     const analytics = buildAnalyticsPayload(data as RpcCreatorRaw, range);
     return NextResponse.json(
@@ -59,6 +55,6 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error("[creator workspace analytics] unhandled:", error);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return jsonError("Failed", 500);
   }
 }

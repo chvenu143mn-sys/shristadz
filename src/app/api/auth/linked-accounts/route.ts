@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -15,7 +16,7 @@ function requestOrigin(): string {
 
 export async function GET(request: Request) {
   const user = await requireAuth().catch(() => null);
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return jsonError("Unauthorized", 401);
 
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser();
@@ -38,13 +39,13 @@ export async function GET(request: Request) {
 
 export async function POST(request: NextRequest) {
   const user = await requireAuth().catch(() => null);
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return jsonError("Unauthorized", 401);
 
   const body = await request.json().catch(() => ({}));
   const provider = typeof body.provider === "string" ? body.provider.trim().toLowerCase() : "";
 
   if (!provider || !["google"].includes(provider)) {
-    return NextResponse.json({ error: "Unsupported provider" }, { status: 400 });
+    return jsonError("Unsupported provider", 400);
   }
 
   const [ipLimit, userLimit] = await Promise.all([
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest) {
   const { data: authData } = await supabase.auth.getUser();
   const existing = authData?.user?.identities ?? [];
   if (existing.some((i) => i.provider === provider)) {
-    return NextResponse.json({ error: `${provider} is already linked to this account` }, { status: 400 });
+    return jsonError(`${provider} is already linked to this account`, 400);
   }
 
   const origin = await requestOrigin();
@@ -71,7 +72,7 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     console.error("[auth/linked-accounts] linkIdentity failed:", error.message);
-    return NextResponse.json({ error: "Could not link this account. Try again." }, { status: 400 });
+    return jsonError("Could not link this account. Try again.", 400);
   }
 
   redirect(data.url ?? `${origin}/settings/account`);
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   const user = await requireAuth().catch(() => null);
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return jsonError("Unauthorized", 401);
 
   const [ipLimit, userLimit] = await Promise.all([
     rateLimit({ key: `linked-account:unlink:ip:${ipKey(request)}`, ...LINK_LIMIT }),
@@ -91,27 +92,25 @@ export async function DELETE(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const provider = typeof body.provider === "string" ? body.provider.trim().toLowerCase() : "";
 
-  if (!provider) return NextResponse.json({ error: "Provider is required" }, { status: 400 });
+  if (!provider) return jsonError("Provider is required", 400);
 
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser();
   const identity = authData?.user?.identities?.find((i) => i.provider === provider);
 
   if (!identity) {
-    return NextResponse.json({ error: `${provider} is not linked` }, { status: 400 });
+    return jsonError(`${provider} is not linked`, 400);
   }
 
   // Don't allow removing the last identity
   if (authData?.user?.identities && authData.user.identities.length <= 1) {
-    return NextResponse.json({
-      error: "You need at least one sign-in method. Add another account first.",
-    }, { status: 400 });
+    return jsonError("You need at least one sign-in method. Add another account first.", 400);
   }
 
   const { error } = await supabase.auth.unlinkIdentity(identity);
   if (error) {
     console.error("[auth/linked-accounts] unlinkIdentity failed:", error.message);
-    return NextResponse.json({ error: "Could not unlink this account. Try again." }, { status: 500 });
+    return jsonError("Could not unlink this account. Try again.", 500);
   }
 
   void logSecurityEvent("identity_unlinked", "main", user.id, {

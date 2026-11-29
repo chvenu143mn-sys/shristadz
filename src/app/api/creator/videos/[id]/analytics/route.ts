@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { canViewAnalytics } from "@/lib/entitlements";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -42,29 +43,24 @@ export async function GET(
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!user) return jsonError("Unauthorized", 401);
 
     // Analytics is a paid entitlement. Enforced server-side from the user's own
     // subscription row  -  the client cannot influence this. Ownership is enforced
     // separately inside get_video_analytics() (creatorId = auth.uid()).
     if (!(await canViewAnalytics(user.id))) {
-      return NextResponse.json(
-        {
-          error: "Analytics requires a paid plan",
-          code: "PLAN_REQUIRED",
-          upgrade: "/settings/billing",
-        },
-        { status: 403 }
-      );
+      return jsonError("Analytics requires a paid plan", 403, "PLAN_REQUIRED", {
+        upgrade: "/settings/billing",
+      });
     }
 
     const { id } = await params;
     const { data, error } = await supabase.rpc("get_video_analytics", { p_video_id: id });
     if (error) {
       console.error("[creator analytics]", error);
-      return NextResponse.json({ error: "Failed" }, { status: 500 });
+      return jsonError("Failed", 500);
     }
-    if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!data) return jsonError("Not found", 404);
     const analytics = data as Record<string, unknown>;
     if (Array.isArray(analytics["sources"])) {
       analytics["sources"] = thresholdSources(analytics["sources"] as SourceRow[]);
@@ -78,6 +74,6 @@ export async function GET(
     );
   } catch (error) {
     console.error("[creator analytics] unhandled:", error);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return jsonError("Failed", 500);
   }
 }

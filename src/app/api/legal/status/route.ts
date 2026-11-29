@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { getLegalStatusData } from "@/lib/legal";
@@ -22,7 +23,7 @@ function statusResponse(body: string): NextResponse {
 export async function GET(request: NextRequest) {
   try {
     if (!hasSessionCookie(request)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
 
     const ip = ipKey(request);
@@ -66,12 +67,12 @@ export async function GET(request: NextRequest) {
     return statusResponse(body);
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     if (!hasSessionCookie(request)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Legal status API error:", error);
-    return NextResponse.json({ error: "Failed to fetch legal status" }, { status: 500 });
+    return jsonError("Failed to fetch legal status", 500);
   }
 }

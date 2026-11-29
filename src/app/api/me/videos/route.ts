@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signedStreamUrl } from "@/lib/bunny";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
-import { applyHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 
 const LIST = { limit: 30, windowMs: 60_000 } as const;
 
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   try {
     user = await requireAuth();
   } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError("Unauthorized", 401);
   }
 
   try {
@@ -37,6 +37,6 @@ export async function GET(request: Request) {
     return applyHeaders(NextResponse.json({ user: user.id, videos, count }), noStoreHeaders());
   } catch (err) {
     console.error("[/api/me/videos GET]", err);
-    return NextResponse.json({ error: "Failed to load your videos" }, { status: 500 });
+    return jsonError("Failed to load your videos", 500);
   }
 }

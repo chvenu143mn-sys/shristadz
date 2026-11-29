@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { clampLimit } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
-import { applyHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     });
     if (error) {
       console.error("Saved videos error:", error);
-      return NextResponse.json({ error: "Failed to fetch saved videos" }, { status: 500 });
+      return jsonError("Failed to fetch saved videos", 500);
     }
 
     const result = data as { items?: unknown[]; nextCursor?: string | null } | null;
@@ -42,9 +42,9 @@ export async function GET(request: NextRequest) {
     );
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Saved API error:", err);
-    return NextResponse.json({ error: "Failed to fetch saved videos" }, { status: 500 });
+    return jsonError("Failed to fetch saved videos", 500);
   }
 }

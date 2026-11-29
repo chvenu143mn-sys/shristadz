@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { DEALS, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { clampLimit, clampOffset } from "@/lib/validate";
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
 
   if (error) {
     console.error("[deals] get_deals failed:", error.message);
-    return NextResponse.json({ error: "Failed to load deals" }, { status: 500 });
+    return jsonError("Failed to load deals", 500);
   }
 
   const rows = (data ?? []) as Array<Record<string, unknown>>;

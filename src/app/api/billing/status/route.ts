@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { getCurrentUser } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, BILLING_STATUS } from "@/lib/rate-limit";
 import { getUserSubscriptionStatus, clearPendingSubscription } from "@/lib/razorpay";
@@ -25,10 +26,7 @@ export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
-        { status: 401 }
-      );
+      return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
     }
 
     // getRemainingVideoQuota re-reads the plan row when no subscription is
@@ -121,9 +119,6 @@ export async function GET(request: Request) {
     });
   } catch (err) {
     console.error("[billing/status] Error:", err);
-    return NextResponse.json(
-      { error: { code: "INTERNAL", message: "Failed to fetch subscription status" } },
-      { status: 500 }
-    );
+    return jsonError("Failed to fetch subscription status", 500, "INTERNAL");
   }
 }

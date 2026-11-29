@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isAllowedProductUrl } from "@/lib/product-url";
@@ -10,7 +11,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
   const { id } = await params;
-  if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!isValidGuid(id)) return jsonError("Not found", 404);
   const admin = createAdminClient();
   const { data: deal } = await admin
     .from("Deal")
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     .eq("id", id)
     .maybeSingle();
   if (!deal || deal.status !== "ACTIVE" || !isAllowedProductUrl(deal.url)) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return jsonError("Not found", 404);
   }
 
   const sid = visitIdFrom(request);

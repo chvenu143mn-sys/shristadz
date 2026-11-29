@@ -36,15 +36,51 @@ export function requestId(request: Request): string {
   return request.headers.get(REQUEST_ID_HEADER) ?? crypto.randomUUID();
 }
 
-/** JSON error response carrying the request id so client reports can be traced. */
-export function apiError(
-  request: Request,
+const DEFAULT_ERROR_CODES: Record<number, string> = {
+  400: "BAD_REQUEST",
+  401: "UNAUTHORIZED",
+  402: "PAYMENT_REQUIRED",
+  403: "FORBIDDEN",
+  404: "NOT_FOUND",
+  405: "METHOD_NOT_ALLOWED",
+  409: "CONFLICT",
+  410: "GONE",
+  413: "PAYLOAD_TOO_LARGE",
+  415: "UNSUPPORTED_MEDIA_TYPE",
+  422: "UNPROCESSABLE",
+  429: "RATE_LIMITED",
+  500: "INTERNAL",
+  502: "BAD_GATEWAY",
+  503: "UNAVAILABLE",
+  504: "TIMEOUT",
+};
+
+/**
+ * The one JSON error shape every `/api` route returns:
+ * `{ error: "<human message>", code: "<STABLE_CODE>" }`.
+ *
+ * `error` stays a plain string so the long-standing client contract
+ * (`apiErrorMessage(json.error, fallback)`) keeps working unchanged, while
+ * `code` is the sibling a client switches on. Callers that need a specific code
+ * pass the third argument; otherwise it is derived from the status so a handler
+ * can branch on `code` without the route having to name one.
+ *
+ * The correlation id rides the `x-gn-rid` response header, stamped by
+ * `src/middleware.ts` on every `/api/*` response — inside a route handler there
+ * is no synchronous way to read the request, so it is not duplicated here.
+ */
+export function jsonError(
   message: string,
   status = 500,
-  code = "INTERNAL"
+  code?: string,
+  extra?: Record<string, unknown>
 ): NextResponse {
   return NextResponse.json(
-    { error: { code, message, requestId: requestId(request) } },
+    {
+      ...extra,
+      error: message,
+      code: code ?? DEFAULT_ERROR_CODES[status] ?? "ERROR",
+    },
     { status }
   );
 }

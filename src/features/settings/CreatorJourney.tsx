@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/lib/ui/Toast";
+import { apiErrorMessage } from "@/lib/api-error";
 import type { Subscription, PlanId } from "@/lib/entitlements/types";
 import type { PlanOffer } from "@/lib/plan-presentation";
 import type { CreatorPathRow } from "@/lib/account-paths";
@@ -138,7 +139,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
       });
       const body = await res.json();
       if (!res.ok) {
-        setCheckoutError(body?.error?.message ?? "Could not start checkout");
+        setCheckoutError(apiErrorMessage(body?.error, "Could not start checkout"));
         setBusyPlan(null);
         return;
       }
@@ -597,7 +598,7 @@ function ApplicationForm({ mode, onDone, onCancel, isMinor }: { mode: "create" |
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(j?.error?.message ?? "Could not submit your application.");
+        setError(apiErrorMessage(j?.error, "Could not submit your application."));
         setSubmitting(false);
         return;
       }

@@ -4,7 +4,7 @@ import { requireAuth } from "@/lib/session";
 import { clampLimit, isUuid, isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, COMMENTS } from "@/lib/rate-limit";
 import { bumpSpamCounter, isCommentCooldown, isShadowBanned, isSpamText, setShadowBanned } from "@/lib/moderation";
-import { apiError, applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, jsonError, noStoreHeaders, sharedCacheHeaders } from "@/lib/http";
 import { cachedJson, redis } from "@/lib/redis";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -45,7 +45,7 @@ export async function GET(
       params,
     ]);
     if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? COMMENT_GET.windowMs);
-    if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!isValidGuid(videoId)) return jsonError("Not found", 404);
 
     // get_public_video_comments hides comments from users the viewer has blocked
     // (auth.uid() inside the RPC)  -  result is viewer-dependent, so the Redis key
@@ -67,17 +67,17 @@ export async function GET(
     let cursorId: string | null = null;
     if (cursor) {
       if (cursor.length > 120) {
-        return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
+        return jsonError("Invalid cursor", 400);
       }
       const [ts, id] = cursor.split("|");
       if (!ts || !CURSOR_TS_PATTERN.test(ts) || Number.isNaN(Date.parse(ts))) {
-        return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
+        return jsonError("Invalid cursor", 400);
       }
       // Comment ids are UUID-shaped text; a cursor id that is not can never
       // match a row, and answering it with an empty page would silently end
       // pagination instead of reporting the bad input.
       if (id && !isUuid(id)) {
-        return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
+        return jsonError("Invalid cursor", 400);
       }
       cursorTs = ts;
       cursorId = id || null;
@@ -115,7 +115,7 @@ export async function GET(
       60,
       fetchComments
     );
-    if (!cached) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!cached) return jsonError("Not found", 404);
     // Anonymous comment lists are viewer-independent  -  safe to share.
     return applyHeaders(
       NextResponse.json(cached),
@@ -123,7 +123,7 @@ export async function GET(
     );
   } catch (error) {
     console.error("Comments GET error:", error);
-    return apiError(request, "Failed to fetch comments", 500, "INTERNAL");
+    return jsonError("Failed to fetch comments", 500, "INTERNAL");
   }
 }
 
@@ -141,7 +141,7 @@ export async function POST(
     if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? COMMENTS.windowMs);
     const supabase = await createClient();
     const { id: videoId } = await params;
-    if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!isValidGuid(videoId)) return jsonError("Not found", 404);
     const body = (await request.json().catch(() => null)) as {
       text?: unknown;
       turnstileToken?: unknown;
@@ -157,7 +157,7 @@ export async function POST(
     const { data: detail } = await supabase.rpc("get_video_detail", {
       p_video_id: videoId,
     });
-    if (!detail) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!detail) return jsonError("Not found", 404);
     const detailRec = detail as Record<string, unknown>;
     const detailCreator = detailRec["creator"] as { id?: unknown } | null;
     const fallbackCreatorId =
@@ -173,27 +173,27 @@ export async function POST(
       .eq("id", videoId)
       .single();
     const creatorId = video?.creatorId ?? fallbackCreatorId;
-    if (!creatorId) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!creatorId) return jsonError("Not found", 404);
     const [blockedByCreator, creatorBlocked] = await Promise.all([
       supabase.rpc("is_user_blocked", { p_blocker_id: creatorId, p_target_id: user.id }),
       supabase.rpc("is_user_blocked", { p_blocker_id: user.id, p_target_id: creatorId }),
     ]);
     if (blockedByCreator.data || creatorBlocked.data) {
-      return NextResponse.json({ error: "You can't comment here" }, { status: 403 });
+      return jsonError("You can't comment here", 403);
     }
 
     if (typeof text !== "string" || text.trim().length === 0) {
-      return NextResponse.json({ error: "Comment text required" }, { status: 400 });
+      return jsonError("Comment text required", 400);
     }
     const turnstileToken =
       request.headers.get("cf-turnstile-response") ??
       (typeof body?.turnstileToken === "string" ? body.turnstileToken : null);
     if (!(await verifyTurnstileToken(turnstileToken))) {
-      return NextResponse.json({ error: "Human check required" }, { status: 403 });
+      return jsonError("Human check required", 403);
     }
     const trimmed = text.trim();
     if (trimmed.length > 600) {
-      return NextResponse.json({ error: "Comment is too long" }, { status: 400 });
+      return jsonError("Comment is too long", 400);
     }
 
     if (await isShadowBanned(user.id)) {
@@ -201,7 +201,7 @@ export async function POST(
     }
 
     if (await isCommentCooldown(user.id, trimmed)) {
-      return NextResponse.json({ error: "You're commenting too fast" }, { status: 429 });
+      return jsonError("You're commenting too fast", 429);
     }
 
     const spam = isSpamText(trimmed);
@@ -214,7 +214,7 @@ export async function POST(
 
     if (idempotencyKey) {
       if (idempotencyKey.length < 16 || idempotencyKey.length > 128) {
-        return NextResponse.json({ error: "Invalid idempotency key" }, { status: 400 });
+        return jsonError("Invalid idempotency key", 400);
       }
       const admin = createAdminClient();
       const { data: replay } = await admin.rpc("claim_comment_idempotency", {
@@ -232,16 +232,16 @@ export async function POST(
     if (error) {
       const msg = error.message;
       if (msg.toLowerCase().includes("video not found")) {
-        return NextResponse.json({ error: "Not found" }, { status: 404 });
+        return jsonError("Not found", 404);
       }
       if (msg.toLowerCase().includes("comments are turned off")) {
-        return NextResponse.json({ error: "Comments are turned off for this video" }, { status: 403 });
+        return jsonError("Comments are turned off for this video", 403);
       }
       if (msg.toLowerCase().includes("unauthorized")) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        return jsonError("Unauthorized", 401);
       }
       if (msg.toLowerCase().includes("comment text required")) {
-        return NextResponse.json({ error: "Comment text required" }, { status: 400 });
+        return jsonError("Comment text required", 400);
       }
       throw error;
     }
@@ -265,9 +265,9 @@ export async function POST(
     return NextResponse.json({ comment });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Comments POST error:", error);
-    return apiError(request, "Failed to create comment", 500, "INTERNAL");
+    return jsonError("Failed to create comment", 500, "INTERNAL");
   }
 }

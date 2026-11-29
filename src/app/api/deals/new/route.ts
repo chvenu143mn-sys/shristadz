@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/session";
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
 
     // Brand posting is paused: only admins may create deals for now.
     if (user.role !== "ADMIN" && !user.isAdmin) {
-      return NextResponse.json({ error: "Only admins can post deals right now" }, { status: 403 });
+      return jsonError("Only admins can post deals right now", 403);
     }
 
     const supabase = await createClient();
@@ -31,10 +32,7 @@ export async function POST(request: NextRequest) {
     });
     if (pcError) throw pcError;
     if (profileComplete !== true) {
-      return NextResponse.json(
-        { error: "Complete your brand profile before posting deals", code: "BRAND_PROFILE_INCOMPLETE" },
-        { status: 403 }
-      );
+      return jsonError("Complete your brand profile before posting deals", 403, "BRAND_PROFILE_INCOMPLETE");
     }
 
     // SP1 §14: deals are a paid-plan feature. The per-plan ceiling is 0 on FREE,
@@ -49,19 +47,13 @@ export async function POST(request: NextRequest) {
     if (planError) throw planError;
     const plan = isPlanId(planRow?.plan) ? planRow.plan : "FREE";
     if (planEntitlements(plan).dealLimit <= 0) {
-      return NextResponse.json(
-        {
-          error: "Deal posting requires an active subscription. Upgrade your plan to post deals.",
-          code: "DEAL_PLAN_REQUIRED",
-        },
-        { status: 403 }
-      );
+      return jsonError("Deal posting requires an active subscription. Upgrade your plan to post deals.", 403, "DEAL_PLAN_REQUIRED");
     }
 
     const body = await request.json().catch(() => null);
     const parsed = validateDealInput(body);
     if (!parsed.ok) {
-      return NextResponse.json({ error: parsed.error }, { status: 400 });
+      return jsonError(parsed.error, 400);
     }
 
     // Get the category slug - from input or default
@@ -77,20 +69,11 @@ export async function POST(request: NextRequest) {
       slotId = await reserveDealSlot(user.id, categorySlug);
     } catch (err) {
       console.error("[deals] reserve_deal_post error:", err instanceof Error ? err.message : err);
-      return NextResponse.json(
-        { error: "Failed to reserve deal slot. Try again.", code: "SLOT_RESERVATION_FAILED" },
-        { status: 500 }
-      );
+      return jsonError("Failed to reserve deal slot. Try again.", 500, "SLOT_RESERVATION_FAILED");
     }
 
     if (!slotId) {
-      return NextResponse.json(
-        {
-          error: `You have reached your deal limit in "${categorySlug}". Upgrade your plan or try again next cycle.`,
-          code: "DEAL_LIMIT_REACHED",
-        },
-        { status: 403 }
-      );
+      return jsonError(`You have reached your deal limit in "${categorySlug}". Upgrade your plan or try again next cycle.`, 403, "DEAL_LIMIT_REACHED");
     }
 
     // Create the deal
@@ -111,15 +94,15 @@ export async function POST(request: NextRequest) {
       await releaseDealSlot(user.id, categorySlug).catch((err) => {
         console.error("[deals] slot release failed:", err instanceof Error ? err.message : err);
       });
-      return NextResponse.json({ error: "Failed to create deal" }, { status: 500 });
+      return jsonError("Failed to create deal", 500);
     }
 
     return NextResponse.json({ deal: data }, { status: 201 });
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("[deals] post error:", err);
-    return NextResponse.json({ error: "Failed to create deal" }, { status: 500 });
+    return jsonError("Failed to create deal", 500);
   }
 }

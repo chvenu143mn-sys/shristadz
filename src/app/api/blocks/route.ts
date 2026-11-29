@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
 import type { Json } from "@/types/database.types";
@@ -11,12 +12,12 @@ export async function GET(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return jsonError("Unauthorized", 401);
 
   const { data, error } = await supabase.rpc("get_my_blocked_users");
   if (error) {
     console.error("get_my_blocked_users error:", error);
-    return NextResponse.json({ error: "Failed to load blocked users" }, { status: 500 });
+    return jsonError("Failed to load blocked users", 500);
   }
 
   const blocked = (Array.isArray(data) ? data : []).map((b: Json) => {
@@ -41,12 +42,12 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return jsonError("Unauthorized", 401);
 
   const body = await request.json().catch(() => ({}));
   const userId = typeof body.userId === "string" ? body.userId.trim() : "";
   if (!userId) {
-    return NextResponse.json({ error: { code: "INVALID", message: "Missing user" } }, { status: 400 });
+    return jsonError("Missing user", 400, "INVALID");
   }
 
   const { error } = await supabase.rpc("block_user", { p_blocked_id: userId });
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
       typeof error.message === "string" && error.message.includes("Cannot block yourself")
         ? "You can't block yourself"
         : "Could not block this user";
-    return NextResponse.json({ error: { code: "BLOCK_FAILED", message } }, { status: 400 });
+    return jsonError(message, 400, "BLOCK_FAILED");
   }
 
   return NextResponse.json({ ok: true });

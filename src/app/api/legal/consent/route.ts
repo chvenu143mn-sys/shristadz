@@ -5,7 +5,7 @@ import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { grantConsent, isConsentPurpose, withdrawConsent, denyConsent } from "@/lib/legal";
 import { invalidateStatusCache } from "@/lib/legal-status-cache";
-import { applyHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 
 export async function GET() {
   try {
@@ -18,10 +18,10 @@ export async function GET() {
     return applyHeaders(NextResponse.json({ data: data ?? [] }), noStoreHeaders());
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Legal consent list error:", error);
-    return NextResponse.json({ error: "Failed to load consent preferences" }, { status: 500 });
+    return jsonError("Failed to load consent preferences", 500);
   }
 }
 
@@ -48,19 +48,19 @@ export async function POST(request: NextRequest) {
       const valid = purposeValue.every((p) => typeof p === "string" && isConsentPurpose(p));
       if (!valid || purposeValue.length === 0) {
         console.log("[legal-consent]", { user: userHash, action, purposes: [], outcome: "invalid_purpose", latencyMs: Date.now() - started });
-        return NextResponse.json({ error: "Valid purpose required" }, { status: 400 });
+        return jsonError("Valid purpose required", 400);
       }
       purposes = Array.from(new Set(purposeValue));
     } else if (typeof purposeValue === "string" && isConsentPurpose(purposeValue)) {
       purposes = [purposeValue];
     } else {
       console.log("[legal-consent]", { user: userHash, action, purposes: [], outcome: "invalid_purpose", latencyMs: Date.now() - started });
-      return NextResponse.json({ error: "Valid purpose required" }, { status: 400 });
+      return jsonError("Valid purpose required", 400);
     }
 
     if (action !== "grant" && action !== "withdraw" && action !== "deny") {
       console.log("[legal-consent]", { user: userHash, action, purposes, outcome: "invalid_action", latencyMs: Date.now() - started });
-      return NextResponse.json({ error: "Valid action required" }, { status: 400 });
+      return jsonError("Valid action required", 400);
     }
 
     const results = await Promise.all(
@@ -80,10 +80,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       console.log("[legal-consent]", { user: "anon", action, purposes, outcome: "unauthorized", latencyMs: Date.now() - started });
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Legal consent update error:", error);
     console.log("[legal-consent]", { user: userHash, action, purposes, outcome: "error", latencyMs: Date.now() - started });
-    return NextResponse.json({ error: "Failed to update consent" }, { status: 500 });
+    return jsonError("Failed to update consent", 500);
   }
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
-import { noStoreHeaders } from "@/lib/http";
+import { noStoreHeaders, jsonError } from "@/lib/http";
 import { ALLOWED_KEYS } from "@/lib/notifications/preference-keys";
 
 export async function GET() {
@@ -10,7 +10,7 @@ export async function GET() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError("Unauthorized", 401);
   }
 
   // Per-user preferences: never cacheable. Every sibling private GET
@@ -29,14 +29,14 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError("Unauthorized", 401);
   }
 
   let body;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return jsonError("Invalid JSON", 400);
   }
 
   const updates: Record<string, boolean> = {};
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   }
 
   if (Object.keys(updates).length === 0) {
-    return NextResponse.json({ error: "No valid preferences provided" }, { status: 400 });
+    return jsonError("No valid preferences provided", 400);
   }
 
   const rpcParams: Record<string, boolean> = {};
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
   const { error } = await supabase.rpc("set_my_notification_preferences", rpcParams);
 
   if (error) {
-    return NextResponse.json({ error: "Failed to save" }, { status: 500 });
+    return jsonError("Failed to save", 500);
   }
 
   return NextResponse.json({ ok: true });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Clock } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
+import { apiErrorMessage } from "@/lib/api-error";
 import { SuccessState } from "@/components/states/SuccessState";
 import { ErrorState } from "@/components/states/ErrorState";
 import type { PlanId, PlanStatus } from "@/lib/entitlements";
@@ -275,7 +276,7 @@ export function CreatorApplication({
       const json = await res.json();
 
       if (!res.ok) {
-        setError(json?.error?.message || "Could not submit your application.");
+        setError(apiErrorMessage(json?.error, "Could not submit your application."));
         setSubmitting(false);
         return;
       }

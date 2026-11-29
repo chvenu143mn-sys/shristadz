@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { getMetrics, resetMetrics } from "@/lib/observability";
 
@@ -14,7 +15,7 @@ function authorized(request: Request): boolean {
 }
 
 function notFound() {
-  return NextResponse.json({ error: { code: "NOT_FOUND", message: "Not found" } }, { status: 404 });
+  return jsonError("Not found", 404, "NOT_FOUND");
 }
 
 export async function GET(request: Request) {

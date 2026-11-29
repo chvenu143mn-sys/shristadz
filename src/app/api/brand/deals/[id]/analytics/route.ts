@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
@@ -19,11 +20,11 @@ export async function GET(
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!user) return jsonError("Unauthorized", 401);
 
     const rangeId = new URL(request.url).searchParams.get("range") ?? "d30";
     const days = BRAND_RANGES[rangeId as BrandRange];
-    if (days === undefined) return NextResponse.json({ error: "Bad range" }, { status: 400 });
+    if (days === undefined) return jsonError("Bad range", 400);
 
     const { id } = await params;
 
@@ -34,13 +35,13 @@ export async function GET(
       .maybeSingle();
     if (dealErr) {
       console.error("[brand deal analytics] deal lookup failed:", dealErr);
-      return NextResponse.json({ error: "Failed" }, { status: 500 });
+      return jsonError("Failed", 500);
     }
-    if (!deal) return NextResponse.json({ error: "Deal not found" }, { status: 404 });
+    if (!deal) return jsonError("Deal not found", 404);
     if (deal.brandId !== user.id) {
       const { data: profile } = await supabase.from("User").select("role").eq("id", user.id).maybeSingle();
       if (!profile || profile.role !== "ADMIN") {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        return jsonError("Forbidden", 403);
       }
     }
 
@@ -50,7 +51,7 @@ export async function GET(
     });
     if (error) {
       console.error("[brand deal analytics]", error);
-      return NextResponse.json({ error: "Failed" }, { status: 500 });
+      return jsonError("Failed", 500);
     }
 
     const stats = (data as { deals?: unknown[] } | null)?.deals ?? [];
@@ -62,6 +63,6 @@ export async function GET(
     );
   } catch (error) {
     console.error("[brand deal analytics] unhandled:", error);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return jsonError("Failed", 500);
   }
 }

@@ -119,12 +119,12 @@ describe("POST /api/creator/elite", () => {
     h.rpc.mockResolvedValueOnce({ data: null, error: { message: "you already have an open Elite offer" } });
     const conflict = await POST(post({ action: "request" }));
     expect(conflict.status).toBe(409);
-    expect((await conflict.json()).error.message).toMatch(/already have an open/i);
+    expect((await conflict.json()).error).toMatch(/already have an open/i);
 
     h.rpc.mockResolvedValueOnce({ data: null, error: { message: "only approved creators may request Elite" } });
     const forbidden = await POST(post({ action: "request" }));
     expect(forbidden.status).toBe(403);
-    expect((await forbidden.json()).error.message).toMatch(/only approved creators/i);
+    expect((await forbidden.json()).error).toMatch(/only approved creators/i);
   });
 
   it("requires a grant id for accept and decline", async () => {

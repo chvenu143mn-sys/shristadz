@@ -1,4 +1,5 @@
 import { NextResponse, after } from "next/server";
+import { jsonError } from "@/lib/http";
 import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, SIGNUP } from "@/lib/rate-limit";
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json({ error: { code: "UNAUTHORIZED", message: "Sign in to continue" } }, { status: 401 });
+      return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
     }
 
     const supabase = await createClient();
@@ -49,10 +50,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ application });
   } catch (err) {
     console.error("[brand/application] GET error:", err);
-    return NextResponse.json(
-      { error: { code: "INTERNAL", message: "Failed to load application" } },
-      { status: 500 }
-    );
+    return jsonError("Failed to load application", 500, "INTERNAL");
   }
 }
 
@@ -60,7 +58,7 @@ export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json({ error: { code: "UNAUTHORIZED", message: "Sign in to continue" } }, { status: 401 });
+      return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
     }
 
     const rateCheck = await rateLimit({ key: `brand-app:user:${user.id}`, ...SIGNUP });
@@ -71,10 +69,7 @@ export async function POST(request: Request) {
     const rawBody = await request.json().catch(() => null);
     const validated = validateBrandApplication(rawBody);
     if (!validated.ok) {
-      return NextResponse.json(
-        { error: { code: "VALIDATION", message: validated.error } },
-        { status: 400 }
-      );
+      return jsonError(validated.error, 400, "VALIDATION");
     }
     const v = validated.value;
 
@@ -82,30 +77,18 @@ export async function POST(request: Request) {
     const serviceReqs = await getServiceLegalRequirements(supabase, "BRAND_ONBOARDING");
     const pendingLegal = serviceReqs.filter((d) => d.status === "NOT_ACCEPTED");
     if (pendingLegal.length > 0) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "LEGAL_REQUIREMENT_PENDING",
-            message: "Accept the required policies before continuing",
-            documents: pendingLegal,
-          },
-        },
-        { status: 409 }
+      return jsonError(
+        "Accept the required policies before continuing",
+        409,
+        "LEGAL_REQUIREMENT_PENDING",
+        { documents: pendingLegal }
       );
     }
 
     // Under-18 accounts need a guardian confirmation to enter the seller
     // contract. Soft gate: one checkbox in the form, nothing else changes.
     if ((await isMinorAccount(supabase, user.id)) && rawBody?.guardianConsent !== true) {
-      return NextResponse.json(
-        {
-          error: {
-            code: GUARDIAN_CONFIRMATION_CODE,
-            message: GUARDIAN_CONFIRMATION_MESSAGE,
-          },
-        },
-        { status: 403 }
-      );
+      return jsonError(GUARDIAN_CONFIRMATION_MESSAGE, 403, GUARDIAN_CONFIRMATION_CODE);
     }
     const { data, error } = await supabase.rpc("submit_brand_application", {
       p_user_id: user.id,
@@ -120,18 +103,12 @@ export async function POST(request: Request) {
       console.error("[brand/application] submit error:", error);
       const message = error.message;
       if (/^Unauthorized$/i.test(message)) {
-        return NextResponse.json(
-          { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
-          { status: 401 }
-        );
+        return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
       }
       if (FRIENDLY_RPC_ERROR.test(message)) {
-        return NextResponse.json({ error: message }, { status: 409 });
+        return jsonError(message, 409);
       }
-      return NextResponse.json(
-        { error: { code: "SUBMIT_FAILED", message: mapSubmitError(message) } },
-        { status: 500 }
-      );
+      return jsonError(mapSubmitError(message), 500, "SUBMIT_FAILED");
     }
 
     after(async () => {
@@ -150,9 +127,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ application: data }, { status: 201 });
   } catch (err) {
     console.error("[brand/application] POST error:", err);
-    return NextResponse.json(
-      { error: { code: "INTERNAL", message: "Failed to submit application" } },
-      { status: 500 }
-    );
+    return jsonError("Failed to submit application", 500, "INTERNAL");
   }
 }

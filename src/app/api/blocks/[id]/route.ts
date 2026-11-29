@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
 
@@ -15,12 +16,12 @@ export async function DELETE(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return jsonError("Unauthorized", 401);
 
   const { id } = await params;
   const { error } = await supabase.rpc("unblock_user", { p_blocked_id: id });
   if (error) {
-    return NextResponse.json({ error: "Failed to unblock user" }, { status: 400 });
+    return jsonError("Failed to unblock user", 400);
   }
 
   return NextResponse.json({ ok: true });

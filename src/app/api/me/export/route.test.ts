@@ -71,7 +71,7 @@ describe("GET /api/me/export (SEC-019)", () => {
     const res = await call();
     expect(res.status).toBe(403);
     const body = await res.json();
-    expect(body.error.code).toBe("REAUTH_REQUIRED");
+    expect(body.code).toBe("REAUTH_REQUIRED");
     expect(mocks.reads).toBe(0);
   });
 

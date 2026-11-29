@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { useRouter } from "next/navigation";
 import { setAppBusy } from "@/lib/app-busy";
+import { apiErrorMessage } from "@/lib/api-error";
 import type { Disclosure, ProductData, PublishPhase } from "../types";
 
 type AppRouter = ReturnType<typeof useRouter>;
@@ -65,7 +66,7 @@ export function usePublish(args: UsePublishArgs) {
       });
       const prepJson = await prepRes.json().catch(() => ({}));
       if (!prepRes.ok) {
-        setError(prepJson?.error?.message || `Server error ${prepRes.status}`);
+        setError(apiErrorMessage(prepJson?.error, `Server error ${prepRes.status}`));
         setPhase("idle");
         return;
       }
@@ -126,7 +127,7 @@ export function usePublish(args: UsePublishArgs) {
       const res = await fetch("/api/videos", { method: "POST", body: fd });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(json?.error?.message || `Server error ${res.status}`);
+        setError(apiErrorMessage(json?.error, `Server error ${res.status}`));
         setPhase("idle");
         return;
       }

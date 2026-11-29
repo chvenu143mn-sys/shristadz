@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { getSubscription } from "@/lib/entitlements";
@@ -34,7 +35,7 @@ function asGrantState(raw: unknown): GrantState {
 }
 
 function error(code: string, message: string, status: number) {
-  return NextResponse.json({ error: { code, message } }, { status });
+  return jsonError(message, status, code);
 }
 
 export async function GET() {

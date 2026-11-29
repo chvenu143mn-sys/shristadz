@@ -3,12 +3,12 @@ import { requireAuth } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
-import { applyHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 import { readReauthTicket } from "@/lib/reauth";
 
 export async function GET(request: Request) {
   const user = await requireAuth().catch(() => null);
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return jsonError("Unauthorized", 401);
 
   // The whole personal dataset in one GET (SEC-019). /api/me/verify-password
   // already exists for "re-authentication for destructive actions"; a 3/hour
@@ -16,10 +16,7 @@ export async function GET(request: Request) {
   // caller must have proved the password for THIS account in the last 15 min.
   if (!(await readReauthTicket(user.id))) {
     return applyHeaders(
-      NextResponse.json(
-        { error: { code: "REAUTH_REQUIRED", message: "Confirm your password to export your data" } },
-        { status: 403 }
-      ),
+      jsonError("Confirm your password to export your data", 403, "REAUTH_REQUIRED"),
       noStoreHeaders()
     );
   }

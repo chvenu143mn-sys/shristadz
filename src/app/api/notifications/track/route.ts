@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
 
@@ -31,14 +32,14 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError("Unauthorized", 401);
   }
 
   let body: { notificationId?: unknown; eventType?: unknown };
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return jsonError("Invalid JSON", 400);
   }
 
   const notificationId =
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
   const eventType = typeof body?.eventType === "string" ? body.eventType : null;
 
   if (!notificationId || !eventType || !ALLOWED_EVENTS.has(eventType)) {
-    return NextResponse.json({ error: "notificationId and eventType required" }, { status: 400 });
+    return jsonError("notificationId and eventType required", 400);
   }
 
   const { error } = await supabase.rpc("record_notification_event", {
@@ -61,9 +62,9 @@ export async function POST(request: Request) {
     // see UNREACHABLE_NOTIFICATION_RE above for why both "gone" and "not yours"
     // answer 404 with a single, non-enumerating message.
     if (UNREACHABLE_NOTIFICATION_RE.test(error.message ?? "")) {
-      return NextResponse.json({ error: "Notification not found" }, { status: 404 });
+      return jsonError("Notification not found", 404);
     }
-    return NextResponse.json({ error: "Failed to record event" }, { status: 500 });
+    return jsonError("Failed to record event", 500);
   }
 
   // Engagement events also stamp the delivery ledger so per-device

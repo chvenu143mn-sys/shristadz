@@ -146,7 +146,7 @@ describe("POST /api/billing/checkout — legal requirement gate", () => {
     const res = await post({ planId: "PRO", cycle: "monthly" });
     expect(res.status).toBe(409);
     const body = await res.json();
-    expect(body.error.code).toBe("LEGAL_REQUIREMENT_PENDING");
+    expect(body.code).toBe("LEGAL_REQUIREMENT_PENDING");
     expect(mocks.fetchCalls).toHaveLength(0); // no Razorpay call was made
   });
 
@@ -161,7 +161,7 @@ describe("POST /api/billing/checkout — legal requirement gate", () => {
     const res = await post({ planId: "PRO", cycle: "monthly" });
     expect(res.status).toBe(403);
     const body = await res.json();
-    expect(body.error.code).toBe("GUARDIAN_CONFIRMATION_REQUIRED");
+    expect(body.code).toBe("GUARDIAN_CONFIRMATION_REQUIRED");
     expect(mocks.fetchCalls).toHaveLength(0); // no Razorpay call was made
   });
 
@@ -213,7 +213,7 @@ describe("POST /api/billing/checkout (subscriptions v2)", () => {
     const res = await post({ planId: "ELITE", cycle: "monthly" });
     expect(res.status).toBe(404);
     const json = await res.json();
-    expect(json.error.code).toBe("PLAN_UNAVAILABLE");
+    expect(json.code).toBe("PLAN_UNAVAILABLE");
     expect(mocks.fetchCalls).toHaveLength(0);
   });
 });
@@ -236,7 +236,7 @@ describe("POST /api/billing/checkout (creator approval gate)", () => {
 
     expect(res.status).toBe(403);
     const json = await res.json();
-    expect(json.error.code).toBe("CREATOR_APPROVAL_REQUIRED");
+    expect(json.code).toBe("CREATOR_APPROVAL_REQUIRED");
     // No subscription may be minted, so no pending row is ever written.
     expect(mocks.fetchCalls).toHaveLength(0);
   });
@@ -302,7 +302,7 @@ describe("switching plans while a subscription is active (F-UPGRADE)", () => {
     const res = await post({ planId: "GOLD", cycle: "monthly" });
     expect(res.status).toBe(409);
     const json = await res.json();
-    expect(json.error.code).toBe("CHECKOUT_IN_PROGRESS");
+    expect(json.code).toBe("CHECKOUT_IN_PROGRESS");
   });
 
   it("still refuses a same-plan re-purchase", async () => {
@@ -312,7 +312,7 @@ describe("switching plans while a subscription is active (F-UPGRADE)", () => {
     const res = await post({ planId: "GOLD", cycle: "monthly" });
     expect(res.status).toBe(409);
     const json = await res.json();
-    expect(json.error.code).toBe("ALREADY_SUBSCRIBED");
+    expect(json.code).toBe("ALREADY_SUBSCRIBED");
   });
 
   it("still refuses a downgrade while active", async () => {
@@ -353,7 +353,7 @@ describe("re-subscribing after a failed payment (F1)", () => {
     const res = await post({ planId: "GOLD", cycle: "monthly" });
     expect(res.status).toBe(409);
     const json = await res.json();
-    expect(json.error.code).toBe("CHECKOUT_IN_PROGRESS");
+    expect(json.code).toBe("CHECKOUT_IN_PROGRESS");
   });
 });
 

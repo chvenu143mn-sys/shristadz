@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse, SIGNUP } from "@/lib/rate-limit";
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json({ error: { code: "UNAUTHORIZED", message: "Sign in to continue" } }, { status: 401 });
+      return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
     }
 
     const supabase = await createClient();
@@ -28,10 +29,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ application });
   } catch (err) {
     console.error("[creator/application] GET error:", err);
-    return NextResponse.json(
-      { error: { code: "INTERNAL", message: "Failed to load application" } },
-      { status: 500 }
-    );
+    return jsonError("Failed to load application", 500, "INTERNAL");
   }
 }
 
@@ -39,7 +37,7 @@ export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json({ error: { code: "UNAUTHORIZED", message: "Sign in to continue" } }, { status: 401 });
+      return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
     }
 
     const rateCheck = await rateLimit({ key: `creator-app:user:${user.id}`, ...SIGNUP });
@@ -51,10 +49,7 @@ export async function POST(request: Request) {
 
     const validated = validateCreatorApplicationFields(body);
     if (!validated.ok) {
-      return NextResponse.json(
-        { error: { code: "VALIDATION", message: validated.error } },
-        { status: 400 }
-      );
+      return jsonError(validated.error, 400, "VALIDATION");
     }
 
     const v = validated.value;
@@ -63,30 +58,18 @@ export async function POST(request: Request) {
     const serviceReqs = await getServiceLegalRequirements(supabase, "CREATOR_ONBOARDING");
     const pendingLegal = serviceReqs.filter((d) => d.status === "NOT_ACCEPTED");
     if (pendingLegal.length > 0) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "LEGAL_REQUIREMENT_PENDING",
-            message: "Accept the required policies before continuing",
-            documents: pendingLegal,
-          },
-        },
-        { status: 409 }
+      return jsonError(
+        "Accept the required policies before continuing",
+        409,
+        "LEGAL_REQUIREMENT_PENDING",
+        { documents: pendingLegal }
       );
     }
 
     // Under-18 accounts need a guardian confirmation to enter the creator
     // contract. Soft gate: one checkbox in the form, nothing else changes.
     if ((await isMinorAccount(supabase, user.id)) && body?.guardianConsent !== true) {
-      return NextResponse.json(
-        {
-          error: {
-            code: GUARDIAN_CONFIRMATION_CODE,
-            message: GUARDIAN_CONFIRMATION_MESSAGE,
-          },
-        },
-        { status: 403 }
-      );
+      return jsonError(GUARDIAN_CONFIRMATION_MESSAGE, 403, GUARDIAN_CONFIRMATION_CODE);
     }
 
     // Presence-aware RPC payload: only keys the client sent are included.
@@ -123,18 +106,12 @@ export async function POST(request: Request) {
 
     if (error) {
       console.error("[creator/application] submit error:", error);
-      return NextResponse.json(
-        { error: { code: "SUBMIT_FAILED", message: "Could not submit your application" } },
-        { status: 500 }
-      );
+      return jsonError("Could not submit your application", 500, "SUBMIT_FAILED");
     }
 
     return NextResponse.json({ data });
   } catch (err) {
     console.error("[creator/application] POST error:", err);
-    return NextResponse.json(
-      { error: { code: "INTERNAL", message: "Failed to submit application" } },
-      { status: 500 }
-    );
+    return jsonError("Failed to submit application", 500, "INTERNAL");
   }
 }

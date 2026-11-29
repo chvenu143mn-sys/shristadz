@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { USERNAME_MAX_LENGTH } from "@/lib/validate";
 
@@ -31,7 +31,7 @@ export async function GET(
     if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
     if (!LOOKUP_PATTERN.test(username)) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return jsonError("Not found", 404);
     }
 
     const { data, error } = await supabase.rpc("get_user_profile_by_username", {
@@ -40,7 +40,7 @@ export async function GET(
 
     if (error) throw error;
     if (!data) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return jsonError("User not found", 404);
     }
 
     const vc = (data as { videoCount?: unknown })?.videoCount;
@@ -49,6 +49,6 @@ export async function GET(
     return applyHeaders(NextResponse.json({ user: data, postCount }), CACHE);
   } catch (error) {
     console.error("User by username API error:", error);
-    return NextResponse.json({ error: "Failed to fetch profile" }, { status: 500 });
+    return jsonError("Failed to fetch profile", 500);
   }
 }

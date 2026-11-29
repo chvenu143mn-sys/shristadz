@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { deleteStreamVideo, isStreamConfigured, signedStreamUrl } from "@/lib/bunny";
 import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
-import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
@@ -36,7 +36,7 @@ export async function GET(
   const limit = await limitPromise;
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
-  if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!isValidGuid(id)) return jsonError("Not found", 404);
 
   // get_video_detail gates visibility via auth.uid() (drafts, private accounts,
   // followers-only videos)  -  its result is viewer-dependent, so the Redis cache
@@ -59,7 +59,7 @@ export async function GET(
 
   const video = await cachedJson(`video:detail:v1:${viewerKey}:${id}`, 60, fetchDetail);
   // Visibility gate applies to everyone (owner has access to their own settings, not drafts)
-  if (!video) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!video) return jsonError("Not found", 404);
 
   const assets = await getBunnySignedAssetUrls(video.videoUrl as string | null);
   return applyHeaders(
@@ -94,11 +94,11 @@ export async function DELETE(
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
   const auth = await authPromise;
-  if (!auth.ok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!auth.ok) return jsonError("Unauthorized", 401);
   const me = auth.user;
 
   const { id } = await params;
-  if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!isValidGuid(id)) return jsonError("Not found", 404);
 
   const supabase = await createClient();
 
@@ -107,19 +107,19 @@ export async function DELETE(
   });
   if (metaError) {
     console.error("Video meta error:", metaError);
-    return NextResponse.json({ error: "Failed to delete video" }, { status: 500 });
+    return jsonError("Failed to delete video", 500);
   }
   const videoMeta = meta as Record<string, unknown> | null;
-  if (!videoMeta) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (videoMeta.status === "DELETED") return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!videoMeta) return jsonError("Not found", 404);
+  if (videoMeta.status === "DELETED") return jsonError("Not found", 404);
 
   const { data, error } = await supabase.rpc("delete_my_video", { p_video_id: id });
   if (error) {
     console.error("Video delete error:", error);
-    return NextResponse.json({ error: "Failed to delete video" }, { status: 500 });
+    return jsonError("Failed to delete video", 500);
   }
   const result = data as { deleted?: boolean } | null;
-  if (!result?.deleted) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!result?.deleted) return jsonError("Not found", 404);
 
   const guid = guidFromStreamUrl(videoMeta.videoUrl as string | null);
   let bunnyDeleted: boolean | null = null;

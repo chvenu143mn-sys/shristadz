@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/session";
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? DEAL_TAP.windowMs);
 
   if (!id || id.length > 64) {
-    return NextResponse.json({ error: "Invalid deal id" }, { status: 400 });
+    return jsonError("Invalid deal id", 400);
   }
 
   // Attempt optional authentication: if the caller is logged in, include their
@@ -35,10 +36,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   if (error) {
     console.error("[deals] tap failed:", error.message);
-    return NextResponse.json({ error: "Failed to record tap" }, { status: 500 });
+    return jsonError("Failed to record tap", 500);
   }
   if (data !== true) {
-    return NextResponse.json({ error: "Deal not found" }, { status: 404 });
+    return jsonError("Deal not found", 404);
   }
 
   const { data: row } = await supabase

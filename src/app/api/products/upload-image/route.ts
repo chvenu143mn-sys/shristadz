@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import sharp from "sharp";
 import { requireAuth } from "@/lib/session";
 import { uploadStorageFile } from "@/lib/bunny";
@@ -19,10 +20,10 @@ export async function POST(request: Request) {
     const form = await request.formData().catch(() => null);
     const file = form?.get("file");
     if (!(file instanceof File) || file.size === 0) {
-      return NextResponse.json({ error: "No image provided" }, { status: 400 });
+      return jsonError("No image provided", 400);
     }
     if (file.size > MAX_BYTES) {
-      return NextResponse.json({ error: "Image must be smaller than 5 MB" }, { status: 400 });
+      return jsonError("Image must be smaller than 5 MB", 400);
     }
     let ext = detectImageType(await file.arrayBuffer());
     if (!ext || !EXTS.has(ext)) {
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
       }
     }
     if (!ext || !EXTS.has(ext)) {
-      return NextResponse.json({ error: "Image must be JPG, PNG or WebP" }, { status: 400 });
+      return jsonError("Image must be JPG, PNG or WebP", 400);
     }
 
     let outputExt = "webp";
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
         output = await pipeline.clone().jpeg({ quality: 82 }).toBuffer();
       }
     } catch {
-      return NextResponse.json({ error: "Could not process image" }, { status: 400 });
+      return jsonError("Could not process image", 400);
     }
 
     const path = `products/${user.id}/${Date.now()}.${outputExt}`;
@@ -61,9 +62,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ url });
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("[/api/products/upload-image] error:", err);
-    return NextResponse.json({ error: "Failed to upload image" }, { status: 500 });
+    return jsonError("Failed to upload image", 500);
   }
 }

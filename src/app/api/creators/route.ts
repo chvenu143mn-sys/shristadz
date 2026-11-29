@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { clampLimit, sanitizeFilter } from "@/lib/validate";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, jsonError } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson, cacheKey } from "@/lib/redis";
 
@@ -31,6 +31,6 @@ export async function GET(request: NextRequest) {
     console.error("Creators error:", error);
     return null;
   });
-  if (creators === null) return NextResponse.json({ error: "Failed to load creators" }, { status: 500 });
+  if (creators === null) return jsonError("Failed to load creators", 500);
   return applyHeaders(NextResponse.json({ creators }), CACHE);
 }

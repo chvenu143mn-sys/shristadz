@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, jsonError } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import type { Database } from "@/types/database.types";
 
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
     if (!id || id.length > 64) {
-      return NextResponse.json({ error: "Invalid product id" }, { status: 400 });
+      return jsonError("Invalid product id", 400);
     }
 
     const { data: current, error: curErr } = await supabase
@@ -33,10 +33,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     if (curErr) {
       console.error("dupes current error:", curErr);
-      return NextResponse.json({ error: "Failed to load product" }, { status: 500 });
+      return jsonError("Failed to load product", 500);
     }
     if (!current) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+      return jsonError("Product not found", 404);
     }
 
     const currentPrice = parsePrice(current.price);
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     if (candErr) {
       console.error("dupes candidates error:", candErr);
-      return NextResponse.json({ error: "Failed to load dupes" }, { status: 500 });
+      return jsonError("Failed to load dupes", 500);
     }
 
     // Filter: enforce video_visibility_ok on the base video (the video that owns
@@ -73,14 +73,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         .eq("id", current.videoId)
         .maybeSingle();
       if (!baseVideo) {
-        return NextResponse.json({ error: "Product not found" }, { status: 404 });
+        return jsonError("Product not found", 404);
       }
       const { data: baseVisible } = await supabase.rpc("video_visibility_ok", {
         p_video: baseVideo,
         p_viewer_id: null as unknown as string,
       });
       if (!baseVisible) {
-        return NextResponse.json({ error: "Product not found" }, { status: 404 });
+        return jsonError("Product not found", 404);
       }
     }
 
@@ -172,6 +172,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return applyHeaders(NextResponse.json({ dupes, meta: { currentPrice: String(currentPrice) } }), CACHE);
   } catch (error) {
     console.error("dupes API error:", error);
-    return NextResponse.json({ error: "Failed to load dupes" }, { status: 500 });
+    return jsonError("Failed to load dupes", 500);
   }
 }

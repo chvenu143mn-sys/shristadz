@@ -5,6 +5,7 @@ import { ChevronLeft, Clock, CreditCard, Shield, Smartphone, CalendarX } from "l
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/lib/ui/Toast";
+import { apiErrorMessage } from "@/lib/api-error";
 import { useBack } from "@/hooks/useBack";
 import type { Entitlements, PlanId, Subscription } from "@/lib/entitlements/types";
 import { PLAN_ORDER, PlanRank, isPlanId } from "@/lib/entitlements/types";
@@ -234,7 +235,7 @@ export default function BillingClient(props: BillingClientProps) {
       });
       const body = await res.json();
       if (!res.ok) {
-        setCheckoutError(body?.error?.message ?? "Could not start checkout");
+        setCheckoutError(apiErrorMessage(body?.error, "Could not start checkout"));
         setPurchaseState({ kind: "idle" });
         return;
       }
@@ -281,13 +282,13 @@ export default function BillingClient(props: BillingClientProps) {
               });
               toast(vj.subscriptionStatus === "authenticated" ? "Payment received. Your plan activates once the UPI mandate is approved." : "Payment received  -  your plan is activating");
               setTimeout(() => router.refresh(), 1500);
-            } else if (vr.status === 403 && vj?.error?.code === "CREATOR_APPROVAL_REQUIRED") {
+            } else if (vr.status === 403 && vj?.code === "CREATOR_APPROVAL_REQUIRED") {
               // The approval gate held at activation (BUG-002). Saying
               // "confirmation is delayed" here would be false: this plan will
               // not activate until the application is approved, so say that.
               setPurchaseState({ kind: "idle" });
               setCheckoutError(
-                vj?.error?.message ?? "This plan activates once your application is approved."
+                apiErrorMessage(vj?.error, "This plan activates once your application is approved.")
               );
               toast("This plan activates once your creator application is approved.");
               setTimeout(() => router.refresh(), 1500);
@@ -404,12 +405,12 @@ export default function BillingClient(props: BillingClientProps) {
         router.refresh();
         return;
       }
-      const code = typeof body?.error?.code === "string" ? body.error.code : null;
+      const code = typeof body?.code === "string" ? body.code : null;
       if (code === "NO_ACTIVE_SUBSCRIPTION" || code === "NO_SUBSCRIPTION_REF") {
         handleCheckout(targetPlanId);
         return;
       }
-      const message = body?.error?.message ?? "Could not change plan";
+      const message = apiErrorMessage(body?.error, "Could not change plan");
       setCheckoutError(message);
       toast(message);
     } catch {

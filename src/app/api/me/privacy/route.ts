@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
   try {
     await requireAuth();
   } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError("Unauthorized", 401);
   }
 
   try {
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ privacy: data ?? null });
   } catch (err) {
     console.error("[/api/me/privacy GET]", err);
-    return NextResponse.json({ error: "Failed to load privacy settings" }, { status: 500 });
+    return jsonError("Failed to load privacy settings", 500);
   }
 }
 
@@ -57,14 +58,14 @@ export async function PATCH(request: NextRequest) {
   try {
     await requireAuth();
   } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError("Unauthorized", 401);
   }
 
   try {
     const body = await request.json().catch(() => ({}));
     const patch = normalizePrivacy(body);
     if (Object.keys(patch).length === 0) {
-      return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
+      return jsonError("Nothing to update", 400);
     }
 
     const supabase = await createClient();
@@ -73,6 +74,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ privacy: data ?? patch });
   } catch (err) {
     console.error("[/api/me/privacy PATCH]", err);
-    return NextResponse.json({ error: "Failed to save privacy settings" }, { status: 500 });
+    return jsonError("Failed to save privacy settings", 500);
   }
 }

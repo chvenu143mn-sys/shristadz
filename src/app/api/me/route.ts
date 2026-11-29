@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isHttpUrl, isReservedUsername, normalizeText, USERNAME_PATTERN } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson, redis } from "@/lib/redis";
-import { applyHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 
 const ALLOWED_AVATAR_HOSTS = new Set(
   [
@@ -52,10 +52,7 @@ export async function GET() {
     return applyHeaders(NextResponse.json(data), noStoreHeaders());
   } catch (err) {
     console.error("[/api/me] error:", err);
-    return NextResponse.json(
-      { error: "Failed to load user" },
-      { status: 500 }
-    );
+    return jsonError("Failed to load user", 500);
   }
 }
 
@@ -76,26 +73,23 @@ export async function PATCH(request: Request) {
     if (typeof image === "string" && image.trim()) {
       const img = normalizeText(image);
       if (!isAllowedAvatarUrl(img)) {
-        return NextResponse.json(
-          { error: "Image must be a hosted avatar URL (Google or the site CDN)" },
-          { status: 400 }
-        );
+        return jsonError("Image must be a hosted avatar URL (Google or the site CDN)", 400);
       }
       patch.image = img;
     }
     if (typeof username === "string" && username.trim()) {
       const normalized = normalizeText(username).toLowerCase();
       if (!USERNAME_PATTERN.test(normalized)) {
-        return NextResponse.json({ error: "Username must be 3-30 chars (a-z, 0-9, _)" }, { status: 400 });
+        return jsonError("Username must be 3-30 chars (a-z, 0-9, _)", 400);
       }
       if (isReservedUsername(normalized)) {
-        return NextResponse.json({ error: "This username is reserved" }, { status: 400 });
+        return jsonError("This username is reserved", 400);
       }
       patch.username = normalized;
     }
 
     if (Object.keys(patch).length === 0) {
-      return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
+      return jsonError("Nothing to update", 400);
     }
 
     const { data, error } = await supabase
@@ -109,20 +103,20 @@ export async function PATCH(request: Request) {
       // the availability check narrows this to a race, but the DB is the
       // authority — surface it as a clear 409, not a generic 500.
       if (error.code === "23505") {
-        return NextResponse.json({ error: "Username already taken" }, { status: 409 });
+        return jsonError("Username already taken", 409);
       }
       console.error("Profile update error:", error);
-      return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
+      return jsonError("Failed to update user", 500);
     }
-    if (!data) return NextResponse.json({ error: "User not found" }, { status: 404 });
+    if (!data) return jsonError("User not found", 404);
 
     await redis.del(`me:v1:${user.id}`);
     return NextResponse.json({ user: data });
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("[/api/me PATCH] error:", err);
-    return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
+    return jsonError("Failed to update user", 500);
   }
 }

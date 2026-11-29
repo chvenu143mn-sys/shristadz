@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, FEEDBACK } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email";
@@ -18,7 +19,7 @@ const MESSAGE_MAX = 1500;
 
 export async function POST(request: NextRequest) {
   const user = await requireAuth().catch(() => null);
-  if (!user) return NextResponse.json({ error: "Sign in to send feedback." }, { status: 401 });
+  if (!user) return jsonError("Sign in to send feedback.", 401);
 
   const [perUser, perIp] = await Promise.all([
     rateLimit({ key: `feedback:user:${user.id}`, ...FEEDBACK }),
@@ -38,25 +39,19 @@ export async function POST(request: NextRequest) {
     request.headers.get("cf-turnstile-response") ??
     (typeof body.turnstileToken === "string" ? body.turnstileToken : null);
   if (!(await verifyTurnstileToken(turnstileToken))) {
-    return NextResponse.json({ error: "Human check required" }, { status: 403 });
+    return jsonError("Human check required", 403);
   }
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (message.length < MESSAGE_MIN) {
-    return NextResponse.json(
-      { error: `Tell us a little more  -  at least ${MESSAGE_MIN} characters.` },
-      { status: 400 }
-    );
+    return jsonError(`Tell us a little more  -  at least ${MESSAGE_MIN} characters.`, 400);
   }
   if (message.length > MESSAGE_MAX) {
-    return NextResponse.json(
-      { error: `Keep it under ${MESSAGE_MAX} characters.` },
-      { status: 400 }
-    );
+    return jsonError(`Keep it under ${MESSAGE_MAX} characters.`, 400);
   }
 
   if (idempotencyKey) {
     if (idempotencyKey.length < 16 || idempotencyKey.length > 128) {
-      return NextResponse.json({ error: "Invalid idempotency key" }, { status: 400 });
+      return jsonError("Invalid idempotency key", 400);
     }
     try {
       const { data: first } = await createAdminClient().rpc("claim_feedback_request", {
@@ -81,10 +76,7 @@ export async function POST(request: NextRequest) {
   });
 
   if (!result.ok) {
-    return NextResponse.json(
-      { error: result.skipped ? "Feedback sending isn't configured yet." : "Couldn't send your feedback. Try again in a few minutes." },
-      { status: 502 }
-    );
+    return jsonError(result.skipped ? "Feedback sending isn't configured yet." : "Couldn't send your feedback. Try again in a few minutes.", 502);
   }
   return NextResponse.json({ ok: true });
 }

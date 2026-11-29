@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
@@ -16,16 +17,16 @@ export async function GET(request: NextRequest) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!user) return jsonError("Unauthorized", 401);
 
     const { data: profile } = await supabase.from("User").select("role").eq("id", user.id).maybeSingle();
     if (!profile || profile.role !== "BRAND") {
-      return NextResponse.json({ error: "Brand access required" }, { status: 403 });
+      return jsonError("Brand access required", 403);
     }
 
     const rangeId = new URL(request.url).searchParams.get("range") ?? "d30";
     const days = BRAND_RANGES[rangeId as BrandRange];
-    if (!days) return NextResponse.json({ error: "Bad range" }, { status: 400 });
+    if (!days) return jsonError("Bad range", 400);
 
     const { data, error } = await supabase.rpc("brand_deal_stats", {
       p_user_id: user.id,
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
     });
     if (error) {
       console.error("[brand deals analytics]", error);
-      return NextResponse.json({ error: "Failed" }, { status: 500 });
+      return jsonError("Failed", 500);
     }
 
     return NextResponse.json(
@@ -42,6 +43,6 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error("[brand deals analytics] unhandled:", error);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return jsonError("Failed", 500);
   }
 }

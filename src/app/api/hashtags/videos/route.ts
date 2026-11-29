@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { clampLimit } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH } from "@/lib/rate-limit";
@@ -43,11 +44,11 @@ export async function GET(request: Request) {
 
     if (error) {
       console.error("[hashtag] videos_by_hashtag failed:", error.message);
-      return NextResponse.json({ error: "Failed to load hashtag videos." }, { status: 500 });
+      return jsonError("Failed to load hashtag videos.", 500);
     }
 
     return NextResponse.json(data || { videos: [], nextCursor: null });
   } catch {
-    return NextResponse.json({ error: "Request timed out." }, { status: 504 });
+    return jsonError("Request timed out.", 504);
   }
 }

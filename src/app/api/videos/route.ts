@@ -11,7 +11,7 @@ import {
   mimeForImageExt,
 } from "@/lib/validate";
 import { detectAffiliate, isAllowedProductUrl, isKnownMarketplace, parseStore, sanitizeProductUrl } from "@/lib/product-url";
-import { apiError } from "@/lib/http";
+import { jsonError } from "@/lib/http";
 import { recordCommercialDisclosure } from "@/lib/legal";
 import { creatorApprovalRequired, isApprovedCreator, releaseVideoUpload } from "@/lib/entitlements";
 import { applyInitialRiskAssessment } from "@/lib/moderation-risk-apply";
@@ -31,10 +31,7 @@ function isHttpsUrl(value: string): boolean {
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json(
-      { error: { code: "UNAUTHORIZED", message: "Sign in to upload" } },
-      { status: 401 }
-    );
+    return jsonError("Sign in to upload", 401, "UNAUTHORIZED");
   }
 
   try {
@@ -77,16 +74,10 @@ export async function POST(request: Request) {
       && String(formData.get("paidPartnership") ?? "").trim() === "true";
 
     if (!guid || !caption || !categorySlug) {
-      return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "Upload id, caption and category are required" } },
-        { status: 400 }
-      );
+      return jsonError("Upload id, caption and category are required", 400, "VALIDATION_ERROR");
     }
     if (!isValidGuid(guid) || caption.length > 280) {
-      return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "Upload id is invalid or caption is too long" } },
-        { status: 400 }
-      );
+      return jsonError("Upload id is invalid or caption is too long", 400, "VALIDATION_ERROR");
     }
 
     // M5: the guid must belong to a pending upload session owned by this user
@@ -104,29 +95,20 @@ export async function POST(request: Request) {
       .maybeSingle();
     if (sessionErr) throw sessionErr;
     if (!session) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Upload session not found for this account" } },
-        { status: 403 }
-      );
+      return jsonError("Upload session not found for this account", 403, "UNAUTHORIZED");
     }
 
     if (await creatorApprovalRequired()) {
       if (!(await isApprovedCreator(user.id))) {
         await releaseVideoUpload(user.id).catch(() => {});
-        return NextResponse.json(
-          { error: { code: "CREATOR_APPROVAL_REQUIRED", message: "Upload access requires an approved creator account. Check your application status in billing." } },
-          { status: 403 }
-        );
+        return jsonError("Upload access requires an approved creator account. Check your application status in billing.", 403, "CREATOR_APPROVAL_REQUIRED");
       }
     }
 
     const DISCLOSURES = ["SELF_PURCHASED", "AFFILIATE", "PAID_PARTNERSHIP"] as const;
     const effectiveDisclosure = legacyPaidPartnership ? "PAID_PARTNERSHIP" : disclosure;
     if (effectiveDisclosure && !(DISCLOSURES as readonly string[]).includes(effectiveDisclosure)) {
-      return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "Disclosure is not valid" } },
-        { status: 400 }
-      );
+      return jsonError("Disclosure is not valid", 400, "VALIDATION_ERROR");
     }
 
     const CONTENT_TYPES = ["REVIEW", "DUPE", "HAUL", "GRWM", "TUTORIAL", "DEMO"] as const;
@@ -147,10 +129,7 @@ export async function POST(request: Request) {
         const parsed = JSON.parse(rawProducts);
         if (Array.isArray(parsed) && parsed.length > 0) {
           if (parsed.length > 3) {
-            return NextResponse.json(
-              { error: { code: "VALIDATION_ERROR", message: "At most 3 products per review" } },
-              { status: 400 }
-            );
+            return jsonError("At most 3 products per review", 400, "VALIDATION_ERROR");
           }
           const cleaned: Array<Record<string, unknown>> = [];
           for (const r of parsed.slice(0, 3)) {
@@ -170,36 +149,21 @@ export async function POST(request: Request) {
             if (!title || !rawUrl) continue;
             const cleanUrl = sanitizeProductUrl(rawUrl);
             if (!cleanUrl || !isAllowedProductUrl(cleanUrl)) {
-              return NextResponse.json(
-                { error: { code: "VALIDATION_ERROR", message: `Product link not allowed: ${title}` } },
-                { status: 400 }
-              );
+              return jsonError(`Product link not allowed: ${title}`, 400, "VALIDATION_ERROR");
             }
             const PRICE_RE = /^[0-9]+(\.[0-9]{1,2})?$/;
             if (!price || !PRICE_RE.test(price)) {
-              return NextResponse.json(
-                { error: { code: "VALIDATION_ERROR", message: `Product selling price is required and must be valid: ${title}` } },
-                { status: 400 }
-              );
+              return jsonError(`Product selling price is required and must be valid: ${title}`, 400, "VALIDATION_ERROR");
             }
             if (mrp && !PRICE_RE.test(mrp)) {
-              return NextResponse.json(
-                { error: { code: "VALIDATION_ERROR", message: `Product MRP not valid: ${title}` } },
-                { status: 400 }
-              );
+              return jsonError(`Product MRP not valid: ${title}`, 400, "VALIDATION_ERROR");
             }
             if (mrp && Number.parseFloat(mrp) < Number.parseFloat(price)) {
-              return NextResponse.json(
-                { error: { code: "VALIDATION_ERROR", message: `MRP cannot be lower than selling price: ${title}` } },
-                { status: 400 }
-              );
+              return jsonError(`MRP cannot be lower than selling price: ${title}`, 400, "VALIDATION_ERROR");
             }
             for (const img of [imageUrl, realImageUrl]) {
               if (img && !isHttpsUrl(img)) {
-                return NextResponse.json(
-                  { error: { code: "VALIDATION_ERROR", message: `Product image link must be secure (https): ${title}` } },
-                  { status: 400 }
-                );
+                return jsonError(`Product image link must be secure (https): ${title}`, 400, "VALIDATION_ERROR");
               }
             }
             cleaned.push({
@@ -222,18 +186,12 @@ export async function POST(request: Request) {
             });
           }
           if (cleaned.length === 0) {
-            return NextResponse.json(
-              { error: { code: "VALIDATION_ERROR", message: "Every review needs at least one valid product" } },
-              { status: 400 }
-            );
+            return jsonError("Every review needs at least one valid product", 400, "VALIDATION_ERROR");
           }
           pProducts = cleaned;
         }
       } catch {
-        return NextResponse.json(
-          { error: { code: "VALIDATION_ERROR", message: "Products data is not valid" } },
-          { status: 400 }
-        );
+        return jsonError("Products data is not valid", 400, "VALIDATION_ERROR");
       }
     }
 
@@ -247,29 +205,14 @@ export async function POST(request: Request) {
       legacyUrl = String(formData.get("productUrl") ?? "").trim().slice(0, 2048);
       legacyPrice = String(formData.get("productPrice") ?? "").trim().slice(0, 40);
       if (!legacyTitle || !legacyUrl) {
-        return NextResponse.json(
-          { error: { code: "VALIDATION_ERROR", message: "Every review needs a linked product" } },
-          { status: 400 }
-        );
+        return jsonError("Every review needs a linked product", 400, "VALIDATION_ERROR");
       }
       legacyCleanUrl = legacyUrl ? sanitizeProductUrl(legacyUrl) : "";
       if (legacyCleanUrl && !isAllowedProductUrl(legacyCleanUrl)) {
-        return NextResponse.json(
-          {
-            error: {
-              code: "VALIDATION_ERROR",
-              message:
-                "Product links must be secure (https) and point to an approved marketplace such as Amazon, Flipkart, Myntra, or Meesho",
-            },
-          },
-          { status: 400 }
-        );
+        return jsonError("Product links must be secure (https) and point to an approved marketplace such as Amazon, Flipkart, Myntra, or Meesho", 400, "VALIDATION_ERROR");
       }
       if (legacyPrice && !/^[0-9]+(\.[0-9]{1,2})?$/.test(legacyPrice)) {
-        return NextResponse.json(
-          { error: { code: "VALIDATION_ERROR", message: "Product price is not valid" } },
-          { status: 400 }
-        );
+        return jsonError("Product price is not valid", 400, "VALIDATION_ERROR");
       }
     }
 
@@ -280,19 +223,13 @@ export async function POST(request: Request) {
     let coverFingerprint: string | null = null;
     if (cover && cover.size > 0) {
       if (cover.size > MAX_COVER_BYTES) {
-        return NextResponse.json(
-          { error: { code: "VALIDATION_ERROR", message: "Cover image must be smaller than 5 MB" } },
-          { status: 400 }
-        );
+        return jsonError("Cover image must be smaller than 5 MB", 400, "VALIDATION_ERROR");
       }
       try {
         const coverBytes = await cover.arrayBuffer();
         const signatureExt = detectImageType(coverBytes);
         if (!signatureExt) {
-          return NextResponse.json(
-            { error: { code: "VALIDATION_ERROR", message: "Cover image content is not a valid image" } },
-            { status: 400 }
-          );
+          return jsonError("Cover image content is not a valid image", 400, "VALIDATION_ERROR");
         }
         const contentType = mimeForImageExt(signatureExt)!;
         coverPath = `covers/${guid}.${signatureExt}`;
@@ -314,10 +251,7 @@ export async function POST(request: Request) {
     if (captions && captions.size > 0) {
       if (captions.size > MAX_CAPTION_BYTES) {
         if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
-        return NextResponse.json(
-          { error: { code: "VALIDATION_ERROR", message: "Caption file must be smaller than 256 KB" } },
-          { status: 400 }
-        );
+        return jsonError("Caption file must be smaller than 256 KB", 400, "VALIDATION_ERROR");
       }
       try {
         const text = await captions.text();
@@ -330,10 +264,7 @@ export async function POST(request: Request) {
       } catch {
         if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
         if (captionPath) await deleteStorageFile(captionPath).catch(() => undefined);
-        return NextResponse.json(
-          { error: { code: "VALIDATION_ERROR", message: "Caption file must be a valid .vtt with timed cues" } },
-          { status: 400 }
-        );
+        return jsonError("Caption file must be a valid .vtt with timed cues", 400, "VALIDATION_ERROR");
       }
     }
 
@@ -341,10 +272,7 @@ export async function POST(request: Request) {
       if (img && !isHttpsUrl(img)) {
         if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
         if (captionPath) await deleteStorageFile(captionPath).catch(() => undefined);
-        return NextResponse.json(
-          { error: { code: "VALIDATION_ERROR", message: "Product image link must be secure (https)" } },
-          { status: 400 }
-        );
+        return jsonError("Product image link must be secure (https)", 400, "VALIDATION_ERROR");
       }
     }
     const { data, error } = await supabase.rpc("publish_video", {
@@ -382,16 +310,10 @@ export async function POST(request: Request) {
       if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
       if (captionPath) await deleteStorageFile(captionPath).catch(() => undefined);
       if (msg.toLowerCase().includes("unknown category")) {
-        return NextResponse.json(
-          { error: { code: "VALIDATION_ERROR", message: "Unknown category" } },
-          { status: 400 }
-        );
+        return jsonError("Unknown category", 400, "VALIDATION_ERROR");
       }
       if (msg.toLowerCase().includes("upload session not found")) {
-        return NextResponse.json(
-          { error: { code: "VALIDATION_ERROR", message: "Upload session is not valid for this account" } },
-          { status: 400 }
-        );
+        return jsonError("Upload session is not valid for this account", 400, "VALIDATION_ERROR");
       }
       throw error;
     }
@@ -472,6 +394,6 @@ export async function POST(request: Request) {
     );
   } catch (err) {
     console.error("[publish] error", err);
-    return apiError(request, "Upload failed. Try again.", 500, "INTERNAL");
+    return jsonError("Upload failed. Try again.", 500, "INTERNAL");
   }
 }

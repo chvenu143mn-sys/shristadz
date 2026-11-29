@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/client";
 import { getStreamVideo } from "@/lib/bunny";
 import { assetFingerprintFor } from "@/lib/media-fingerprint";
@@ -86,10 +87,7 @@ export async function POST(request: Request) {
   const secret = process.env.BUNNY_WEBHOOK_SECRET || process.env.BUNNY_STREAM_READ_ONLY_API_KEY;
   const rpcSecret = process.env.VIDEO_WEBHOOK_RPC_SECRET;
   if (!secret || !rpcSecret || rpcSecret.length < 16) {
-    return NextResponse.json(
-      { error: { code: "NOT_CONFIGURED", message: "Webhooks are not configured" } },
-      { status: 503 }
-    );
+    return jsonError("Webhooks are not configured", 503, "NOT_CONFIGURED");
   }
 
   // IP allowlist: if BUNNY_WEBHOOK_ALLOWED_IPS is set, reject every caller
@@ -104,10 +102,7 @@ export async function POST(request: Request) {
     const entries = allowlist.split(",").map((s) => s.trim()).filter(Boolean);
     const ok = ip ? entries.some((e) => matchesCidr(ip, e)) : false;
     if (!ok) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Forbidden caller" } },
-        { status: 401 }
-      );
+      return jsonError("Forbidden caller", 401, "UNAUTHORIZED");
     }
   } else if (process.env.NODE_ENV === "production") {
     // Fail closed: an empty allowlist in production removes a whole
@@ -119,19 +114,13 @@ export async function POST(request: Request) {
         "[webhooks/bunny] BUNNY_WEBHOOK_ALLOWED_IPS is empty in production  -  rejecting all webhooks."
       );
     }
-    return NextResponse.json(
-      { error: { code: "NOT_CONFIGURED", message: "Webhook IP allowlist is not configured" } },
-      { status: 503 }
-    );
+    return jsonError("Webhook IP allowlist is not configured", 503, "NOT_CONFIGURED");
   }
 
   const version = request.headers.get("x-bunnystream-signature-version");
   const algorithm = request.headers.get("x-bunnystream-signature-algorithm");
   if (version !== SIGNATURE_VERSION || algorithm !== SIGNATURE_ALGORITHM) {
-    return NextResponse.json(
-      { error: { code: "UNAUTHORIZED", message: "Invalid signature metadata" } },
-      { status: 401 }
-    );
+    return jsonError("Invalid signature metadata", 401, "UNAUTHORIZED");
   }
 
   // M7: throttle before the HMAC check. A flood of well-formed requests with
@@ -143,24 +132,24 @@ export async function POST(request: Request) {
   const raw = await request.text();
   const signature = request.headers.get("x-bunnystream-signature");
   if (!signature) {
-    return NextResponse.json({ error: { code: "UNAUTHORIZED", message: "Missing signature" } }, { status: 401 });
+    return jsonError("Missing signature", 401, "UNAUTHORIZED");
   }
   const expected = createHmac("sha256", secret).update(raw, "utf8").digest("hex");
   if (!safeEqualHex(signature, expected)) {
-    return NextResponse.json({ error: { code: "UNAUTHORIZED", message: "Invalid signature" } }, { status: 401 });
+    return jsonError("Invalid signature", 401, "UNAUTHORIZED");
   }
 
   let payload: Record<string, unknown>;
   try {
     payload = JSON.parse(raw) as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ error: { code: "BAD_PAYLOAD", message: "Invalid JSON" } }, { status: 400 });
+    return jsonError("Invalid JSON", 400, "BAD_PAYLOAD");
   }
 
   const guid = String(payload.VideoGuid ?? payload.VideoId ?? "");
   const status = Number(payload.Status);
   if (!isValidGuid(guid)) {
-    return NextResponse.json({ error: { code: "BAD_PAYLOAD", message: "Invalid video guid" } }, { status: 400 });
+    return jsonError("Invalid video guid", 400, "BAD_PAYLOAD");
   }
 
   const statusClass = classifyBunnyStatus(status);
@@ -247,6 +236,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, result });
   } catch (err) {
     console.error("[webhooks/bunny] log failed", err);
-    return NextResponse.json({ error: { code: "INTERNAL", message: "Failed to record event" } }, { status: 500 });
+    return jsonError("Failed to record event", 500, "INTERNAL");
   }
 }

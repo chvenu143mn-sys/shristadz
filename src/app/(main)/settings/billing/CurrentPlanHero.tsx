@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
+import { apiErrorMessage } from "@/lib/api-error";
 import { useContent } from "@/lib/use-content";
 import type { Entitlements, Subscription } from "@/lib/entitlements/types";
 import { STATUS_LABELS, planDisplayName, type PlanOffer } from "@/lib/plan-presentation";
@@ -63,7 +64,7 @@ export function CurrentPlanHero({
       });
       const body = await res.json();
       if (!res.ok) {
-        setCancelError(body?.error?.message ?? "Could not cancel subscription");
+        setCancelError(apiErrorMessage(body?.error, "Could not cancel subscription"));
         setCancelProcessing(false);
         return;
       }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isValidGuid } from "@/lib/validate";
 
@@ -32,16 +32,16 @@ export async function GET(
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!user) return jsonError("Unauthorized", 401);
     userId = user.id;
     isMe = true;
   } else if (!isValidGuid(id)) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return jsonError("Not found", 404);
   }
 
   const cursor = request.nextUrl.searchParams.get("cursor");
   if (cursor && Number.isNaN(Date.parse(cursor))) {
-    return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
+    return jsonError("Invalid cursor", 400);
   }
 
   const { data, error } = await supabase.rpc("get_following", {
@@ -51,7 +51,7 @@ export async function GET(
   });
   if (error) {
     console.error("Following list error:", error);
-    return NextResponse.json({ error: "Failed to load following" }, { status: 500 });
+    return jsonError("Failed to load following", 500);
   }
 
   const result = data as { items?: unknown[]; nextCursor?: string | null } | null;

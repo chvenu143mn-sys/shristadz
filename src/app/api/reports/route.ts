@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, REPORT } from "@/lib/rate-limit";
@@ -28,16 +29,13 @@ export async function POST(request: NextRequest) {
 
     const idCount = [hasVideoId, hasProductId, hasCommentId, hasProfileId, hasCreatorId, hasMessageId].filter(Boolean).length;
     if (idCount !== 1) {
-      return NextResponse.json(
-        { error: "Exactly one of videoId, productId, commentId, profileId, creatorId, or messageId is required" },
-        { status: 400 }
-      );
+      return jsonError("Exactly one of videoId, productId, commentId, profileId, creatorId, or messageId is required", 400);
     }
     // The DB enforces a fixed reason vocabulary (Report_reason_check). Validating it
     // here turns a constraint violation into a 400 instead of a 500.
     const reasonId = typeof reason === "string" ? reason.trim().toLowerCase() : "";
     if (!reasonId || !REPORT_REASONS.some((r) => r.id === reasonId)) {
-      return NextResponse.json({ error: "Valid reason is required" }, { status: 400 });
+      return jsonError("Valid reason is required", 400);
     }
 
     const cleanDescription =
@@ -57,10 +55,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
 
     if (existingReport) {
-      return NextResponse.json(
-        { error: "You have already reported this content for this reason" },
-        { status: 409 }
-      );
+      return jsonError("You have already reported this content for this reason", 409);
     }
 
     const insertData: Record<string, any> = {
@@ -75,16 +70,16 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error("Report insert error:", error);
-      return NextResponse.json({ error: "Failed to submit report" }, { status: 500 });
+      return jsonError("Failed to submit report", 500);
     }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Report API error:", err);
-    return NextResponse.json({ error: "Failed to submit report" }, { status: 500 });
+    return jsonError("Failed to submit report", 500);
   }
 }
 
@@ -128,9 +123,9 @@ export async function GET(request: NextRequest) {
     });
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Reports GET error:", err);
-    return NextResponse.json({ error: "Failed to fetch reports" }, { status: 500 });
+    return jsonError("Failed to fetch reports", 500);
   }
 }

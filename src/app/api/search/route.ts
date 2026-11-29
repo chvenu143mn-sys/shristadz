@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clampInt, clampLimit, normalizeSearchType } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH } from "@/lib/rate-limit";
-import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 import { cachedJson, cacheKey } from "@/lib/redis";
 import { withTimeout } from "@/lib/with-timeout";
 
@@ -126,6 +126,6 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error("Search API error:", error);
-    return NextResponse.json({ error: "Search failed" }, { status: 500 });
+    return jsonError("Search failed", 500);
   }
 }

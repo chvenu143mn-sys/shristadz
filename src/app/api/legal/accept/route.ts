@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -81,16 +82,16 @@ export async function POST(request: NextRequest) {
     const requestId = body?.requestId;
 
     if (!isUuid(documentId) || !isUuid(versionId)) {
-      return NextResponse.json({ error: "documentId and versionId must be UUIDs" }, { status: 400 });
+      return jsonError("documentId and versionId must be UUIDs", 400);
     }
     if (typeof source !== "string" || !LEGAL_SOURCES.has(source)) {
-      return NextResponse.json({ error: "Invalid source" }, { status: 400 });
+      return jsonError("Invalid source", 400);
     }
     if (typeof acceptanceMethod !== "string" || !ACCEPTANCE_METHODS.has(acceptanceMethod)) {
-      return NextResponse.json({ error: "Invalid acceptanceMethod" }, { status: 400 });
+      return jsonError("Invalid acceptanceMethod", 400);
     }
     if (requestId !== undefined && requestId !== null && !validRequestId(requestId)) {
-      return NextResponse.json({ error: "Invalid requestId" }, { status: 400 });
+      return jsonError("Invalid requestId", 400);
     }
 
     const result = await acceptLegalVersion(supabase, {
@@ -103,13 +104,13 @@ export async function POST(request: NextRequest) {
     invalidateStatusCache(request);
 
     if (!result.ok) {
-      return NextResponse.json({ error: "Failed to accept legal version" }, { status: 400 });
+      return jsonError("Failed to accept legal version", 400);
     }
 
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     const guard = legalGuardResponse(error);
     if (guard) {
@@ -120,6 +121,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(body, { status });
     }
     console.error("Legal accept API error:", error);
-    return NextResponse.json({ error: "Failed to accept legal version" }, { status: 500 });
+    return jsonError("Failed to accept legal version", 500);
   }
 }

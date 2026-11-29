@@ -291,7 +291,7 @@ describe("POST /api/billing/verify (subscriptions v2)", () => {
     });
     expect(res.status).toBe(400);
     const json = await res.json();
-    expect(json.error.code).toBe("NOT_CONFIRMED");
+    expect(json.code).toBe("NOT_CONFIRMED");
     expect(mocks.applied).toHaveLength(0);
   });
 
@@ -358,7 +358,7 @@ describe("POST /api/billing/verify (creator approval gate)", () => {
 
     expect(res.status).toBe(403);
     const json = await res.json();
-    expect(json.error.code).toBe("CREATOR_APPROVAL_REQUIRED");
+    expect(json.code).toBe("CREATOR_APPROVAL_REQUIRED");
     expect(mocks.applied).toHaveLength(0);
     expect(mocks.pendingUpdates).toHaveLength(0);
     // Audited, so the refusal is recoverable rather than a silent dead end.

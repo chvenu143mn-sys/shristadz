@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { getCurrentUser } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, BILLING_CHECKOUT } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
@@ -216,10 +217,7 @@ export async function POST(request: Request) {
       return rateLimitedResponse(rateCheck.retryAfterMs ?? 60_000, "Too many checkout attempts");
     }
     if (!user) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
-        { status: 401 }
-      );
+      return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
     }
 
     // Per-user rate limit (in addition to IP-based)
@@ -247,7 +245,7 @@ export async function POST(request: Request) {
         reason: "checkout_blocked_creator_approval",
         planId: typeof body === "object" && body ? (body.planId as string) : undefined,
       }).catch(() => {});
-      return NextResponse.json({ error: { code: gate.code, message: gate.message } }, { status: 403 });
+      return jsonError(gate.message, 403, gate.code);
     }
 
     // Legal requirement gate (config-gated). Enforcement is server-side only:
@@ -257,48 +255,30 @@ export async function POST(request: Request) {
     const serviceReqs = await getServiceLegalRequirements(legalSupabase, "SUBSCRIPTION");
     const pendingLegal = serviceReqs.filter((d) => d.status === "NOT_ACCEPTED");
     if (pendingLegal.length > 0) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "LEGAL_REQUIREMENT_PENDING",
-            message: "Accept the required policies before continuing",
-            documents: pendingLegal,
-          },
-        },
-        { status: 409 }
+      return jsonError(
+        "Accept the required policies before continuing",
+        409,
+        "LEGAL_REQUIREMENT_PENDING",
+        { documents: pendingLegal }
       );
     }
 
     // Under-18 accounts need a guardian confirmation to enter the subscription
     // contract. Soft gate: one checkbox next to the payment options.
     if ((await isMinorAccount(legalSupabase, user.id)) && body?.guardianConsent !== true) {
-      return NextResponse.json(
-        {
-          error: {
-            code: GUARDIAN_CONFIRMATION_CODE,
-            message: GUARDIAN_CONFIRMATION_MESSAGE,
-          },
-        },
-        { status: 403 }
-      );
+      return jsonError(GUARDIAN_CONFIRMATION_MESSAGE, 403, GUARDIAN_CONFIRMATION_CODE);
     }
 
     // Validate request body
     if (!body || typeof body !== "object") {
-      return NextResponse.json(
-        { error: { code: "INVALID_REQUEST", message: "Invalid request body" } },
-        { status: 400 }
-      );
+      return jsonError("Invalid request body", 400, "INVALID_REQUEST");
     }
 
     const planId = body.planId as PlanId | undefined;
 
     // Validate planId  -  must be a real plan from our enum
     if (!isPlanId(planId)) {
-      return NextResponse.json(
-        { error: { code: "INVALID_PLAN", message: "Invalid plan selection" } },
-        { status: 400 }
-      );
+      return jsonError("Invalid plan selection", 400, "INVALID_PLAN");
     }
 
     // Validate cycle - must be explicit monthly or annual
@@ -307,28 +287,19 @@ export async function POST(request: Request) {
     
     // Invalid cycle values should be rejected, not silently defaulted
     if (cycleInput !== undefined && cycleInput !== "monthly" && cycleInput !== "annual") {
-      return NextResponse.json(
-        { error: { code: "INVALID_CYCLE", message: "Invalid billing cycle. Must be 'monthly' or 'annual'" } },
-        { status: 400 }
-      );
+      return jsonError("Invalid billing cycle. Must be 'monthly' or 'annual'", 400, "INVALID_CYCLE");
     }
 
     // Resolve plan from server-side catalog (never trust client amount/plan_id)
     const resolved = resolveRazorpayPlan(planId, cycle);
     if (!resolved) {
-      return NextResponse.json(
-        { error: { code: "PLAN_UNAVAILABLE", message: "This plan is not available for purchase" } },
-        { status: 404 }
-      );
+      return jsonError("This plan is not available for purchase", 404, "PLAN_UNAVAILABLE");
     }
 
     // Check for existing subscription (prevent duplicates) - only when already on exact same plan
     const existing = await getUserSubscriptionStatus(user.id);
     if (existing.planStatus === "ACTIVE" && existing.plan === planId) {
-      return NextResponse.json(
-        { error: { code: "ALREADY_SUBSCRIBED", message: "You are already on this plan" } },
-        { status: 409 }
-      );
+      return jsonError("You are already on this plan", 409, "ALREADY_SUBSCRIBED");
     }
 
     // Check for pending checkout (race condition defense)
@@ -382,15 +353,7 @@ export async function POST(request: Request) {
           { reason: "checkout_blocked_existing_subscription", planId }
         ).catch(() => {});
 
-        return NextResponse.json(
-          {
-            error: {
-              code: "CHECKOUT_IN_PROGRESS",
-              message: "A subscription is already being set up. Please wait for confirmation.",
-            },
-          },
-          { status: 409 }
-        );
+        return jsonError("A subscription is already being set up. Please wait for confirmation.", 409, "CHECKOUT_IN_PROGRESS");
       }
 
       if (abandoned) {
@@ -445,10 +408,7 @@ export async function POST(request: Request) {
       // Fallback to Subscription Link URLs (the existing approach)
       const link = getSubscriptionLink(planId, cycle);
       if (!link) {
-        return NextResponse.json(
-          { error: { code: "PLAN_UNAVAILABLE", message: "This plan is not available for purchase" } },
-          { status: 404 }
-        );
+        return jsonError("This plan is not available for purchase", 404, "PLAN_UNAVAILABLE");
       }
       checkoutUrl = link;
     }
@@ -462,9 +422,6 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     // Do not log raw error responses - they may contain sensitive data
-    return NextResponse.json(
-      { error: { code: "INTERNAL", message: "Failed to create checkout" } },
-      { status: 500 }
-    );
+    return jsonError("Failed to create checkout", 500, "INTERNAL");
   }
 }

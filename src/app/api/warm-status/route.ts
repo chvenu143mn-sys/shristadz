@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest) {
     if (error) throw error;
     return NextResponse.json({ services: data ?? [] });
   } catch {
-    return NextResponse.json({ error: "Failed to read warm status" }, { status: 500 });
+    return jsonError("Failed to read warm status", 500);
   }
 }
 
@@ -76,19 +77,19 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   if (!isAuthorizedWarmer(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError("Unauthorized", 401);
   }
   try {
     const body = await request.json().catch(() => null);
     const source = typeof body?.source === "string" ? body.source : null;
     if (!source || !isWarmSource(source)) {
-      return NextResponse.json({ error: "Valid source required (github | uptimerobot | manual | vercel)" }, { status: 400 });
+      return jsonError("Valid source required (github | uptimerobot | manual | vercel)", 400);
     }
     const admin = createAdminClient();
     const { error } = await admin.rpc("record_service_warm", { p_key: source });
     if (error) throw error;
     return NextResponse.json({ ok: true, source });
   } catch {
-    return NextResponse.json({ error: "Failed to record warm ping" }, { status: 500 });
+    return jsonError("Failed to record warm ping", 500);
   }
 }

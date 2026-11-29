@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isValidGuid } from "@/lib/validate";
 
@@ -21,7 +21,7 @@ export async function GET(
     params,
   ]);
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
-  if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!isValidGuid(id)) return jsonError("Not found", 404);
 
   const [{ data: creator, error: creatorError }, { data: feed, error: videosError }] =
     await Promise.all([
@@ -30,13 +30,13 @@ export async function GET(
     ]);
   if (creatorError) {
     console.error("Creator detail error:", creatorError);
-    return NextResponse.json({ error: "Failed to load creator" }, { status: 500 });
+    return jsonError("Failed to load creator", 500);
   }
-  if (!creator) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!creator) return jsonError("Not found", 404);
 
   if (videosError) {
     console.error("Creator videos error:", videosError);
-    return NextResponse.json({ error: "Failed to load videos" }, { status: 500 });
+    return jsonError("Failed to load videos", 500);
   }
 
   return applyHeaders(

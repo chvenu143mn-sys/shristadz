@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
     const notificationId = body?.notificationId;
 
     if (!isUuid(notificationId)) {
-      return NextResponse.json({ error: "notificationId must be a UUID" }, { status: 400 });
+      return jsonError("notificationId must be a UUID", 400);
     }
 
     const result = await acknowledgeLegalUpdate(supabase, notificationId);
@@ -26,9 +27,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Legal acknowledge API error:", error);
-    return NextResponse.json({ error: "Failed to acknowledge legal update" }, { status: 500 });
+    return jsonError("Failed to acknowledge legal update", 500);
   }
 }

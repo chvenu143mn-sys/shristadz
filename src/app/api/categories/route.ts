@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, jsonError } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson } from "@/lib/redis";
 
@@ -36,6 +36,6 @@ export async function GET(request: NextRequest) {
     return applyHeaders(NextResponse.json({ categories: payload }), CACHE);
   } catch (error) {
     console.error("Categories API error:", error);
-    return NextResponse.json({ error: "Failed to fetch categories" }, { status: 500 });
+    return jsonError("Failed to fetch categories", 500);
   }
 }

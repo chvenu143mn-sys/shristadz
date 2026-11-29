@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { getCurrentUser } from "@/lib/session";
 import { rateLimit, rateLimitedResponse, BILLING_VERIFY } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
@@ -36,10 +37,7 @@ function safeEqualHex(a: string, b: string): boolean {
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json(
-      { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
-      { status: 401 }
-    );
+    return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
   }
 
   const rateCheck = await rateLimit({
@@ -54,7 +52,7 @@ export async function POST(request: Request) {
   const keyId = process.env.RAZORPAY_KEY_ID;
   if (!secret || !keyId) {
     // Fail closed: without the key secret we cannot authenticate anything.
-    return NextResponse.json({ error: "Payments not configured" }, { status: 503 });
+    return jsonError("Payments not configured", 503);
   }
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
@@ -64,10 +62,7 @@ export async function POST(request: Request) {
   const signature = typeof body.razorpay_signature === "string" ? body.razorpay_signature : "";
 
   if (!paymentId || !subscriptionId || !signature) {
-    return NextResponse.json(
-      { error: { code: "INVALID_PAYLOAD", message: "Missing payment confirmation fields" } },
-      { status: 400 }
-    );
+    return jsonError("Missing payment confirmation fields", 400, "INVALID_PAYLOAD");
   }
 
   // Validate subscription ID format to prevent path injection. Underscore MUST be
@@ -81,7 +76,7 @@ export async function POST(request: Request) {
       userId: user.id,
       subscriptionId,
     }).catch(() => {});
-    return NextResponse.json({ error: "Invalid subscription ID format" }, { status: 400 });
+    return jsonError("Invalid subscription ID format", 400);
   }
 
   // Require strict hex format (64 chars for SHA-256) before constant-time compare
@@ -91,7 +86,7 @@ export async function POST(request: Request) {
       reason: "verify_signature_format_invalid",
       userId: user.id,
     }).catch(() => {});
-    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    return jsonError("Invalid signature", 401);
   }
 
   const expected = createHmac("sha256", secret)
@@ -102,7 +97,7 @@ export async function POST(request: Request) {
       reason: "verify_signature_invalid",
       userId: user.id,
     }).catch(() => {});
-    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    return jsonError("Invalid signature", 401);
   }
 
   // Server-side re-fetch: the client's word for the subscription state is
@@ -116,25 +111,16 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) {
-      return NextResponse.json(
-        { error: { code: "SUBSCRIPTION_NOT_FOUND", message: "Subscription not found" } },
-        { status: 400 }
-      );
+      return jsonError("Subscription not found", 400, "SUBSCRIPTION_NOT_FOUND");
     }
     sub = (await res.json()) as Record<string, unknown>;
   } catch {
-    return NextResponse.json(
-      { error: { code: "UPSTREAM_ERROR", message: "Could not confirm payment" } },
-      { status: 502 }
-    );
+    return jsonError("Could not confirm payment", 502, "UPSTREAM_ERROR");
   }
 
   const subStatus = typeof sub.status === "string" ? sub.status : "";
   if (subStatus !== "authenticated" && subStatus !== "active") {
-    return NextResponse.json(
-      { error: { code: "NOT_CONFIRMED", message: "Subscription is not confirmed yet" } },
-      { status: 400 }
-    );
+    return jsonError("Subscription is not confirmed yet", 400, "NOT_CONFIRMED");
   }
 
   // UPI AutoPay can sit in `authenticated` (mandate approved) before the first
@@ -152,10 +138,7 @@ export async function POST(request: Request) {
       reason: `unconfigured plan ${planId ?? "?"}`,
       source: "verify",
     }).catch(() => {});
-    return NextResponse.json(
-      { error: { code: "INVALID_PLAN", message: "Unknown plan" } },
-      { status: 400 }
-    );
+    return jsonError("Unknown plan", 400, "INVALID_PLAN");
   }
 
   // Ownership: this session must be the subscriber. Any ONE of the three
@@ -168,7 +151,7 @@ export async function POST(request: Request) {
   if (byRef && byRef.userId !== user.id) {
     // A valid signature for someone else's subscription must never activate
     // this session.
-    return NextResponse.json({ error: "Not your subscription" }, { status: 403 });
+    return jsonError("Not your subscription", 403);
   }
   if (!pendingMatch && !notesMatch && !byRef) {
     await logSecurityEvent("webhook_signature_invalid", "main", "razorpay", {
@@ -176,7 +159,7 @@ export async function POST(request: Request) {
       userId: user.id,
       subscriptionId,
     }).catch(() => {});
-    return NextResponse.json({ error: "Not your subscription" }, { status: 403 });
+    return jsonError("Not your subscription", 403);
   }
 
   // The customer was already on a different active plan. We must NOT cancel the
@@ -210,10 +193,7 @@ export async function POST(request: Request) {
         userId: user.id,
         subscriptionId,
       }).catch(() => {});
-      return NextResponse.json(
-        { error: { code: gate.code, message: gate.message } },
-        { status: 403 }
-      );
+      return jsonError(gate.message, 403, gate.code);
     }
 
     // UPI AutoPay can sit in `authenticated` (mandate approved) before the

@@ -120,7 +120,7 @@ describe("POST /api/billing/plan-change  -  billing cycle (F6)", () => {
     mocks.resolveResult = null;
     const res = await post({ toPlanId: "GOLD" });
     expect(res.status).toBe(404);
-    expect((await res.json()).error.code).toBe("PLAN_UNAVAILABLE");
+    expect((await res.json()).code).toBe("PLAN_UNAVAILABLE");
     expect(mocks.fetchCalls).toHaveLength(0);
   });
 
@@ -173,7 +173,7 @@ describe("POST /api/billing/plan-change  -  downgrade is refused (F6)", () => {
     const res = await post({ toPlanId: "PRO" });
     expect(res.status).toBe(409);
     const json = await res.json();
-    expect(json.error.code).toBe("DOWNGRADE_NOT_ALLOWED");
+    expect(json.code).toBe("DOWNGRADE_NOT_ALLOWED");
     expect(mocks.fetchCalls).toHaveLength(0);
     expect(mocks.resolveCalls).toHaveLength(0);
   });

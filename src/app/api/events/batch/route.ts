@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import type { Json } from "@/types/database.types";
 import { consumeMany, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { jsonError } from "@/lib/http";
 import {
   capViewProgress,
   extractViewIds,
@@ -91,14 +92,14 @@ export async function POST(request: NextRequest) {
   if (!originOk) return new NextResponse(null, { status: 403 });
 
   const parsed = await parsePromise;
-  if (!parsed.ok) return NextResponse.json({ ok: false }, { status: 400 });
+  if (!parsed.ok) return jsonError("Invalid request body", 400, "BAD_REQUEST", { ok: false });
   const body: { events?: InteractionEvent[]; turnstileToken?: unknown } = parsed.value;
   if (
     !(await verifyTurnstileToken(
       typeof body.turnstileToken === "string" ? body.turnstileToken : null
     ))
   ) {
-    return NextResponse.json({ ok: false, error: "Human check required" }, { status: 403 });
+    return jsonError("Human check required", 403, "HUMAN_CHECK_REQUIRED", { ok: false });
   }
 
   const rawEvents = Array.isArray(body.events) ? body.events.slice(0, 30) : [];

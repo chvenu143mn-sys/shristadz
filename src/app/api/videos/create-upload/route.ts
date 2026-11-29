@@ -18,7 +18,7 @@ import {
 } from "@/lib/upload-policy";
 import { createClient } from "@/lib/supabase/server";
 import { isValidGuid } from "@/lib/validate";
-import { apiError } from "@/lib/http";
+import { jsonError } from "@/lib/http";
 
 const TUS_VERSION = "1.0.0";
 const MAX_TITLE_LENGTH = 80;
@@ -59,16 +59,10 @@ function tusCredentials(libraryId: string, apiKey: string, guid: string) {
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json(
-      { error: { code: "UNAUTHORIZED", message: "Sign in to upload" } },
-      { status: 401 }
-    );
+    return jsonError("Sign in to upload", 401, "UNAUTHORIZED");
   }
   if (!isStreamConfigured()) {
-    return NextResponse.json(
-      { error: { code: "UNAVAILABLE", message: "Uploads are temporarily unavailable" } },
-      { status: 503 }
-    );
+    return jsonError("Uploads are temporarily unavailable", 503, "UNAVAILABLE");
   }
 
   const body = await request.json().catch(() => ({}));
@@ -77,30 +71,18 @@ export async function POST(request: Request) {
   const fileSize = body?.fileSize;
 
   if (typeof fileType !== "string" || !isSupportedVideoInput(fileType)) {
-    return NextResponse.json(
-      { error: { code: "INVALID_FILE_TYPE", message: "Only video files are allowed" } },
-      { status: 400 }
-    );
+    return jsonError("Only video files are allowed", 400, "INVALID_FILE_TYPE");
   }
   if (typeof fileSize !== "number" || !Number.isFinite(fileSize) || fileSize <= 0) {
-    return NextResponse.json(
-      { error: { code: "INVALID_FILE_SIZE", message: "A valid file size is required" } },
-      { status: 400 }
-    );
+    return jsonError("A valid file size is required", 400, "INVALID_FILE_SIZE");
   }
   if (fileSize > MAX_FILE_SIZE) {
-    return NextResponse.json(
-      { error: { code: "FILE_TOO_LARGE", message: "Video must be smaller than 2 GB" } },
-      { status: 400 }
-    );
+    return jsonError("Video must be smaller than 2 GB", 400, "FILE_TOO_LARGE");
   }
 
   const idempotencyKey = typeof body?.idempotencyKey === "string" ? body.idempotencyKey : null;
   if (idempotencyKey !== null && !isValidGuid(idempotencyKey)) {
-    return NextResponse.json(
-      { error: { code: "INVALID_IDEMPOTENCY_KEY", message: "Idempotency key is not valid" } },
-      { status: 400 }
-    );
+    return jsonError("Idempotency key is not valid", 400, "INVALID_IDEMPOTENCY_KEY");
   }
 
   const [userLimit, ipLimit] = await Promise.all([
@@ -143,10 +125,7 @@ export async function POST(request: Request) {
         });
       }
       if (existing?.status === "used") {
-        return NextResponse.json(
-          { error: { code: "UPLOAD_ALREADY_PUBLISHED", message: "This upload was already published" } },
-          { status: 409 }
-        );
+        return jsonError("This upload was already published", 409, "UPLOAD_ALREADY_PUBLISHED");
       }
     }
 
@@ -160,10 +139,7 @@ export async function POST(request: Request) {
     const allowance = await resolveUploadAllowance(user.id, limit);
     if (allowance?.reason) {
       const reason = allowance.reason;
-      return NextResponse.json(
-        { error: { code: reason, message: UPLOAD_BLOCK_MESSAGES[reason](allowance) } },
-        { status: UPLOAD_BLOCK_STATUS[reason] }
-      );
+      return jsonError(UPLOAD_BLOCK_MESSAGES[reason](allowance), UPLOAD_BLOCK_STATUS[reason], reason);
     }
 
     // Plan entitlement gate: approval (config-driven) + the advisory quota read.
@@ -171,10 +147,7 @@ export async function POST(request: Request) {
     // cannot influence either.
     const gate = await gateVideoUpload(user.id, sub);
     if (!gate.ok) {
-      return NextResponse.json(
-        { error: { code: gate.code, message: gate.message } },
-        { status: gate.code === "UPLOAD_LIMIT_REACHED" ? 429 : 403 }
-      );
+      return jsonError(gate.message, gate.code === "UPLOAD_LIMIT_REACHED" ? 429 : 403, gate.code);
     }
 
     let guid: string;
@@ -206,15 +179,12 @@ export async function POST(request: Request) {
         const reason = session.reason;
         const detail = allowance ?? (await resolveUploadAllowance(user.id, limit));
         if (!detail) {
-          return apiError(request, "Upload failed - please try again later", 500, "INTERNAL");
+          return jsonError("Upload failed - please try again later", 500, "INTERNAL");
         }
-        return NextResponse.json(
-          { error: { code: reason, message: UPLOAD_BLOCK_MESSAGES[reason](detail) } },
-          { status: UPLOAD_BLOCK_STATUS[reason] }
-        );
+        return jsonError(UPLOAD_BLOCK_MESSAGES[reason](detail), UPLOAD_BLOCK_STATUS[reason], reason);
       }
 
-      return apiError(request, "Upload failed - please try again later", 500, "INTERNAL");
+      return jsonError("Upload failed - please try again later", 500, "INTERNAL");
     }
 
     const creds = tusCredentials(libraryId, apiKey, guid);
@@ -236,6 +206,6 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     console.error("[create-upload] error", err);
-    return apiError(request, "Upload failed - please try again later", 500, "INTERNAL");
+    return jsonError("Upload failed - please try again later", 500, "INTERNAL");
   }
 }

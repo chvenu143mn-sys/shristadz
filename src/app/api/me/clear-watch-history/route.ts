@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -12,7 +13,7 @@ export async function POST(request: NextRequest) {
   try {
     await requireAuth();
   } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError("Unauthorized", 401);
   }
 
   try {
@@ -22,6 +23,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, deleted: (data as { deleted?: number } | null)?.deleted ?? 0 });
   } catch (err) {
     console.error("[/api/me/clear-watch-history]", err);
-    return NextResponse.json({ error: "Failed to clear watch history" }, { status: 500 });
+    return jsonError("Failed to clear watch history", 500);
   }
 }

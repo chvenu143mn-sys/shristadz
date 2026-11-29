@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { clampLimit, isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
-import { applyHeaders, noStoreHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 
 export async function GET(request: NextRequest) {
   try {
@@ -68,10 +68,10 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Notifications API error:", error);
-    return NextResponse.json({ error: "Failed to fetch notifications" }, { status: 500 });
+    return jsonError("Failed to fetch notifications", 500);
   }
 }
 
@@ -103,7 +103,7 @@ export async function PATCH(request: NextRequest) {
     const rawIds = body?.notificationIds;
 
     if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 50) {
-      return NextResponse.json({ error: "notificationIds required" }, { status: 400 });
+      return jsonError("notificationIds required", 400);
     }
     // Notification.id is a text column, NOT a uuid: every live row happens to
     // be uuid-shaped (140/140, all length 36) but the column itself is text, so
@@ -116,7 +116,7 @@ export async function PATCH(request: NextRequest) {
     );
 
     if (notificationIds.length === 0) {
-      return NextResponse.json({ error: "notificationIds required" }, { status: 400 });
+      return jsonError("notificationIds required", 400);
     }
 
     const { data: updatedRows, error } = await supabase
@@ -131,9 +131,9 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: true, updated: updatedRows?.length ?? 0 });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Notifications PATCH error:", error);
-    return NextResponse.json({ error: "Failed to mark notifications read" }, { status: 500 });
+    return jsonError("Failed to mark notifications read", 500);
   }
 }

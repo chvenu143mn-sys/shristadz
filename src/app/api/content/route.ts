@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, jsonError } from "@/lib/http";
 import { isContentKey } from "@/lib/content";
 
 const MAX_KEYS = 120;
@@ -34,6 +34,6 @@ export async function GET(request: NextRequest) {
     const entries = (data ?? {}) as Record<string, string>;
     return applyHeaders(NextResponse.json({ entries }), CACHE);
   } catch {
-    return NextResponse.json({ error: "Failed to load content" }, { status: 500 });
+    return jsonError("Failed to load content", 500);
   }
 }

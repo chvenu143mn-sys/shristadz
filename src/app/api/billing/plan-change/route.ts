@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { getCurrentUser } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, BILLING_PLAN_CHANGE } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
@@ -35,10 +36,7 @@ export async function POST(request: Request) {
       return rateLimitedResponse(rateCheck.retryAfterMs ?? 60_000, "Too many attempts");
     }
     if (!user) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
-        { status: 401 }
-      );
+      return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
     }
 
     // Parse body
@@ -46,10 +44,7 @@ export async function POST(request: Request) {
     const toPlanId = body.toPlanId as unknown;
 
     if (!isPlanId(toPlanId)) {
-      return NextResponse.json(
-        { error: { code: "INVALID_PLAN", message: "Invalid target plan" } },
-        { status: 400 }
-      );
+      return jsonError("Invalid target plan", 400, "INVALID_PLAN");
     }
 
     // Rate limit per user
@@ -70,23 +65,12 @@ export async function POST(request: Request) {
 
     // User must have an active subscription to change plans
     if (subscription.status !== "ACTIVE") {
-      return NextResponse.json(
-        {
-          error: {
-            code: "NO_ACTIVE_SUBSCRIPTION",
-            message: "Cannot change plans without an active subscription",
-          },
-        },
-        { status: 403 }
-      );
+      return jsonError("Cannot change plans without an active subscription", 403, "NO_ACTIVE_SUBSCRIPTION");
     }
 
     // Verify they're not already on the target plan
     if (subscription.plan === toPlanId) {
-      return NextResponse.json(
-        { error: { code: "SAME_PLAN", message: "You are already on this plan" } },
-        { status: 400 }
-      );
+      return jsonError("You are already on this plan", 400, "SAME_PLAN");
     }
 
     // Direction matters. Razorpay applies a plan_id change immediately by default,
@@ -98,29 +82,12 @@ export async function POST(request: Request) {
     // which already refuses a downgrade while ACTIVE. An unrecognised current
     // plan ranks -1 and is therefore never treated as a downgrade.
     if (planRank(toPlanId) < planRank(subscription.plan)) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "DOWNGRADE_NOT_ALLOWED",
-            message:
-              "You can upgrade at any time. To move to a lower plan, cancel at the end of your period and resubscribe.",
-          },
-        },
-        { status: 409 }
-      );
+      return jsonError("You can upgrade at any time. To move to a lower plan, cancel at the end of your period and resubscribe.", 409, "DOWNGRADE_NOT_ALLOWED");
     }
 
     // Verify subscription has a planRef
     if (!subscription.providerRef) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "NO_SUBSCRIPTION_REF",
-            message: "No subscription reference found. Contact support.",
-          },
-        },
-        { status: 404 }
-      );
+      return jsonError("No subscription reference found. Contact support.", 404, "NO_SUBSCRIPTION_REF");
     }
 
     // Billing cycle is derived from OUR recorded period, never from the client.
@@ -142,10 +109,7 @@ const currentCycle: BillingCycle = (() => {
 // period they never agreed to.
 const resolved = resolveRazorpayPlan(toPlanId, currentCycle);
     if (!resolved) {
-      return NextResponse.json(
-        { error: { code: "PLAN_UNAVAILABLE", message: "Target plan is not available" } },
-        { status: 404 }
-      );
+      return jsonError("Target plan is not available", 404, "PLAN_UNAVAILABLE");
     }
 
     const { razorpayPlanId: targetRazorpayPlanId } = resolved;
@@ -156,10 +120,7 @@ const resolved = resolveRazorpayPlan(toPlanId, currentCycle);
     const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (!razorpayKey || !razorpaySecret) {
-      return NextResponse.json(
-        { error: { code: "NOT_CONFIGURED", message: "Payment system not configured" } },
-        { status: 503 }
-      );
+      return jsonError("Payment system not configured", 503, "NOT_CONFIGURED");
     }
 
     const auth = Buffer.from(`${razorpayKey}:${razorpaySecret}`).toString("base64");
@@ -228,16 +189,10 @@ const resolved = resolveRazorpayPlan(toPlanId, currentCycle);
       });
     } catch (err) {
       console.error("[billing/plan-change] Failed:", err);
-      return NextResponse.json(
-        { error: { code: "PLAN_CHANGE_FAILED", message: "Failed to change plan" } },
-        { status: 500 }
-      );
+      return jsonError("Failed to change plan", 500, "PLAN_CHANGE_FAILED");
     }
   } catch (err) {
     console.error("[billing/plan-change] Error:", err);
-    return NextResponse.json(
-      { error: { code: "INTERNAL", message: "Failed to process plan change" } },
-      { status: 500 }
-    );
+    return jsonError("Failed to process plan change", 500, "INTERNAL");
   }
 }

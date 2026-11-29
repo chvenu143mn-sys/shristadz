@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, LOGIN, LOGIN_HOUR } from "@/lib/rate-limit";
@@ -8,7 +9,7 @@ import { isBreachedPassword, BREACHED_PASSWORD_ERROR } from "@/lib/password-brea
 
 export async function POST(request: NextRequest) {
   const user = await requireAuth().catch(() => null);
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return jsonError("Unauthorized", 401);
 
   const [rlMinute, rlHour, userRl] = await Promise.all([
     rateLimit({ key: `pwd-change:ip:${ipKey(request)}`, ...LOGIN }),
@@ -27,27 +28,21 @@ export async function POST(request: NextRequest) {
   const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
 
   if (!currentPassword || !newPassword) {
-    return NextResponse.json(
-      { error: "Enter your current password and a new password." },
-      { status: 400 }
-    );
+    return jsonError("Enter your current password and a new password.", 400);
   }
   const unmet = firstUnmetRule(newPassword);
   if (unmet) {
-    return NextResponse.json({ error: unmet }, { status: 400 });
+    return jsonError(unmet, 400);
   }
   if (isCommonPassword(newPassword)) {
-    return NextResponse.json({ error: COMMON_PASSWORD_ERROR }, { status: 400 });
+    return jsonError(COMMON_PASSWORD_ERROR, 400);
   }
   if (newPassword === currentPassword) {
-    return NextResponse.json(
-      { error: "New password must be different from your current password." },
-      { status: 400 }
-    );
+    return jsonError("New password must be different from your current password.", 400);
   }
 
   if (await isBreachedPassword(newPassword)) {
-    return NextResponse.json({ error: BREACHED_PASSWORD_ERROR }, { status: 400 });
+    return jsonError(BREACHED_PASSWORD_ERROR, 400);
   }
 
   const supabase = await createClient();
@@ -61,23 +56,14 @@ export async function POST(request: NextRequest) {
       at: new Date().toISOString(),
       reason: "password_change_current",
     });
-    return NextResponse.json(
-      {
-        error:
-          "We couldn't verify your current password. If you signed up with Google, sign in with Google instead.",
-      },
-      { status: 400 }
-    );
+    return jsonError("We couldn't verify your current password. If you signed up with Google, sign in with Google instead.", 400);
   }
 
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) {
     console.error("[/api/auth/change-password] update error:", error.message);
     const friendly = friendlyAuthError(error.message);
-    return NextResponse.json(
-      { error: friendly ?? "We couldn't update your password. Please try again." },
-      { status: friendly ? 400 : 500 }
-    );
+    return jsonError(friendly ?? "We couldn't update your password. Please try again.", friendly ? 400 : 500);
   }
 
   void logSecurityEvent("password_changed", "main", user.id, {

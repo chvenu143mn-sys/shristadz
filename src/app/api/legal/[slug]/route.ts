@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { getLegalDocumentData } from "@/lib/legal";
 
@@ -11,14 +12,14 @@ export async function GET(
   try {
     const { slug } = await params;
     if (!SLUG_PATTERN.test(slug)) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return jsonError("Not found", 404);
     }
 
     const supabase = await createClient();
     const doc = await getLegalDocumentData(supabase, slug);
 
     if (!doc?.document || !doc.version) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return jsonError("Not found", 404);
     }
 
     return NextResponse.json(doc, {
@@ -28,6 +29,6 @@ export async function GET(
     });
   } catch (error) {
     console.error("Legal document API error:", error);
-    return NextResponse.json({ error: "Failed to fetch legal document" }, { status: 500 });
+    return jsonError("Failed to fetch legal document", 500);
   }
 }

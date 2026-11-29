@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isMissingRelation } from "@/lib/missing-relation";
@@ -44,7 +45,7 @@ export async function GET(
       return NextResponse.json({ questions: [] });
     }
     console.error("QA GET error:", error);
-    return NextResponse.json({ error: "Failed to load questions" }, { status: 500 });
+    return jsonError("Failed to load questions", 500);
   }
 
   const questions: QuestionRow[] = (data as QuestionRow[]) ?? [];
@@ -65,17 +66,17 @@ export async function POST(
   const { id: productId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return jsonError("Unauthorized", 401);
 
   let body: { question?: string };
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid body" }, { status: 400 });
+    return jsonError("Invalid body", 400);
   }
   const question = String(body.question ?? "").trim().slice(0, 500);
   if (!question || question.length < 5) {
-    return NextResponse.json({ error: "Question too short" }, { status: 400 });
+    return jsonError("Question too short", 400);
   }
 
   const payload = {
@@ -103,7 +104,7 @@ export async function POST(
       return NextResponse.json({ question: fallback, persisted: false }, { status: 202 });
     }
     console.error("QA POST error:", error);
-    return NextResponse.json({ error: "Failed to create question" }, { status: 500 });
+    return jsonError("Failed to create question", 500);
   }
 
   return NextResponse.json({ question: data }, { status: 201 });

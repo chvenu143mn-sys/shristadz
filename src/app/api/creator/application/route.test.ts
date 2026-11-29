@@ -68,7 +68,7 @@ describe("POST /api/creator/application — validation", () => {
     const res = await post({ ...MINIMAL, audienceSize: "1billion" });
     expect(res.status).toBe(400);
     const json = await res.json();
-    expect(json.error.code).toBe("VALIDATION");
+    expect(json.code).toBe("VALIDATION");
     expect(mocks.rpcCalls).toHaveLength(0);
   });
 
@@ -217,7 +217,7 @@ describe("POST /api/creator/application — legal requirement gate", () => {
     const res = await post(MINIMAL);
     expect(res.status).toBe(409);
     const body = await res.json();
-    expect(body.error.code).toBe("LEGAL_REQUIREMENT_PENDING");
+    expect(body.code).toBe("LEGAL_REQUIREMENT_PENDING");
     expect(mocks.rpcCalls).toHaveLength(1);
     expect(mocks.rpcCalls[0].name).toBe("get_service_legal_requirements");
   });
@@ -235,7 +235,7 @@ describe("POST /api/creator/application — legal requirement gate", () => {
     const res = await post(MINIMAL);
     expect(res.status).toBe(403);
     const body = await res.json();
-    expect(body.error.code).toBe("GUARDIAN_CONFIRMATION_REQUIRED");
+    expect(body.code).toBe("GUARDIAN_CONFIRMATION_REQUIRED");
     expect(mocks.rpcCalls).toHaveLength(1);
     expect(mocks.rpcCalls[0].name).toBe("get_service_legal_requirements");
   });

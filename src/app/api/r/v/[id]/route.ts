@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
   const { id } = await params;
-  if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!isValidGuid(id)) return jsonError("Not found", 404);
   const admin = createAdminClient();
   const { data: link } = await admin
     .from("ProductLink")
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     .eq("id", id)
     .maybeSingle();
   if (!link || !isAllowedProductUrl(link.url)) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return jsonError("Not found", 404);
   }
   if (link.videoId) {
     // Status alone is not visibility: a private account, a followers-only
@@ -32,19 +33,19 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       .select("id, status, deletedAt, creatorId, audience")
       .eq("id", link.videoId)
       .maybeSingle();
-    if (!video) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!video) return jsonError("Not found", 404);
     const { data: visibleAnon } = await admin.rpc("video_visibility_ok", {
       p_video: video,
       p_viewer_id: null,
     });
     if (visibleAnon !== true) {
       const viewer = await getCurrentUser().catch(() => null);
-      if (!viewer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+      if (!viewer) return jsonError("Not found", 404);
       const { data: visibleViewer } = await admin.rpc("video_visibility_ok", {
         p_video: video,
         p_viewer_id: viewer.id,
       });
-      if (visibleViewer !== true) return NextResponse.json({ error: "Not found" }, { status: 404 });
+      if (visibleViewer !== true) return jsonError("Not found", 404);
     }
   }
 

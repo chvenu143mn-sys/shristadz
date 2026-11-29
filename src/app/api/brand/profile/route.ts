@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { SupabaseClient } from "@supabase/supabase-js";
 
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
     const { data: authData } = await supabase.auth.getUser();
 
     if (!authData.user) {
-      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+      return jsonError("Authentication required", 401);
     }
 
     const user = authData.user;
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
     // claim object can never be used as the role source.
     const { data: userRow } = await supabase.from("User").select("role").eq("id", user.id).maybeSingle();
     if (userRow?.role !== "BRAND") {
-      return NextResponse.json({ error: "Only brand accounts can complete their profile" }, { status: 403 });
+      return jsonError("Only brand accounts can complete their profile", 403);
     }
 
     const formData = await request.formData();
@@ -67,24 +68,24 @@ export async function POST(request: NextRequest) {
     const description = (formData.get("description") as string | null ?? "").trim() || null;
 
     if (brandName.length < MIN_BRAND_NAME_LENGTH || brandName.length > MAX_BRAND_NAME_LENGTH) {
-      return NextResponse.json({ error: `Brand name must be ${MIN_BRAND_NAME_LENGTH}-${MAX_BRAND_NAME_LENGTH} characters` }, { status: 400 });
+      return jsonError(`Brand name must be ${MIN_BRAND_NAME_LENGTH}-${MAX_BRAND_NAME_LENGTH} characters`, 400);
     }
 
     if (!categorySlug) {
-      return NextResponse.json({ error: "Category is required" }, { status: 400 });
+      return jsonError("Category is required", 400);
     }
 
     const category = await getCategoryBySlug(supabase, categorySlug);
     if (!category) {
-      return NextResponse.json({ error: "Category not found" }, { status: 400 });
+      return jsonError("Category not found", 400);
     }
 
     if (website && !website.startsWith("https://")) {
-      return NextResponse.json({ error: "Website must start with https://" }, { status: 400 });
+      return jsonError("Website must start with https://", 400);
     }
 
     if (description && description.length > MAX_DESCRIPTION_LENGTH) {
-      return NextResponse.json({ error: `Description must be ${MAX_DESCRIPTION_LENGTH} characters or less` }, { status: 400 });
+      return jsonError(`Description must be ${MAX_DESCRIPTION_LENGTH} characters or less`, 400);
     }
 
     // Check for duplicate brand name (case-insensitive, excluding self)
@@ -97,23 +98,23 @@ export async function POST(request: NextRequest) {
 
     if (dupCheckError) {
       console.error("[brand/profile] duplicate check error:", dupCheckError);
-      return NextResponse.json({ error: "Failed to save brand profile" }, { status: 500 });
+      return jsonError("Failed to save brand profile", 500);
     }
 
     if (existing) {
-      return NextResponse.json({ error: "A brand with that name already exists. Please choose a different one." }, { status: 409 });
+      return jsonError("A brand with that name already exists. Please choose a different one.", 409);
     }
 
     const { error } = await upsertBrandProfile(supabase, user.id, brandName, category.id, website, description);
 
     if (error) {
       console.error("[brand/profile] upsert failed:", error);
-      return NextResponse.json({ error: "Failed to save brand profile" }, { status: 500 });
+      return jsonError("Failed to save brand profile", 500);
     }
 
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("[brand/profile] unexpected error:", error);
-    return NextResponse.json({ error: "An unexpected error occurred" }, { status: 500 });
+    return jsonError("An unexpected error occurred", 500);
   }
 }

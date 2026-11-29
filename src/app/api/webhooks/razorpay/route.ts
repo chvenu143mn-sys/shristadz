@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { claimProviderEvent, configForPlan, findUserByPlanRef, findUserByPendingSubscriptionId, settleProviderEvent, applySubscriptionEventWithPendingClear, type PlanEventInput } from "@/lib/subscriptions";
 import { gateBillingPurchase } from "@/lib/billing-gate";
@@ -107,12 +108,12 @@ export async function POST(request: Request) {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
   if (!secret) {
     // Fail closed: without a secret we cannot authenticate anything.
-    return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
+    return jsonError("Webhook not configured", 503);
   }
 
   const signature = request.headers.get("x-razorpay-signature") ?? "";
   if (!signature) {
-    return NextResponse.json({ error: "Missing signature" }, { status: 401 });
+    return jsonError("Missing signature", 401);
   }
 
   // Signature is over the RAW body  -  parse only after verifying.
@@ -122,18 +123,18 @@ export async function POST(request: Request) {
     await logSecurityEvent("webhook_signature_invalid", "main", "razorpay", {
       reason: "invalid_signature",
     }).catch(() => {});
-    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    return jsonError("Invalid signature", 401);
   }
 
   let body: RazorpayEntity;
   try {
     body = JSON.parse(raw) as RazorpayEntity;
   } catch {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+    return jsonError("Invalid payload", 400);
   }
 
   const event = str(body.event);
-  if (!event) return NextResponse.json({ error: "Missing event" }, { status: 400 });
+  if (!event) return jsonError("Missing event", 400);
 
   // Razorpay nests entities under `payload` (payload.subscription.entity etc.).
   const payload = (body.payload as RazorpayEntity | undefined) ?? {};
@@ -165,7 +166,7 @@ export async function POST(request: Request) {
     claimed = await claimProviderEvent(SOURCE, providerEventId, body);
   } catch (err) {
     console.error("[razorpay] claim failed", err);
-    return NextResponse.json({ error: "Processing error" }, { status: 500 });
+    return jsonError("Processing error", 500);
   }
   if (!claimed) {
     // Duplicate delivery: acknowledge without repeating any business effect.
@@ -399,6 +400,6 @@ export async function POST(request: Request) {
     console.error("[razorpay] processing failed", message);
     // 500 so Razorpay retries; the event stays claimed and unresolved for
     // reconciliation rather than silently activating anything.
-    return NextResponse.json({ error: "Processing error" }, { status: 500 });
+    return jsonError("Processing error", 500);
   }
 }

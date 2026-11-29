@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, jsonError } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson } from "@/lib/redis";
 import type { RawProduct, RawVideo } from "@/features/feed/mappers";
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
   });
 
   if (!payload) {
-    return NextResponse.json({ error: "Failed to load trending" }, { status: 500 });
+    return jsonError("Failed to load trending", 500);
   }
 
   return applyHeaders(NextResponse.json(payload), CACHE);

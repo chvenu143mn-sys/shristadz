@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEALS, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? DEALS.windowMs);
 
   if (!id || id.length > 64) {
-    return NextResponse.json({ error: "Invalid deal id" }, { status: 400 });
+    return jsonError("Invalid deal id", 400);
   }
 
   const { data: deal, error } = await supabase
@@ -29,9 +30,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   if (error) {
     console.error("[deals] detail failed:", error.message);
-    return NextResponse.json({ error: "Failed to load deal" }, { status: 500 });
+    return jsonError("Failed to load deal", 500);
   }
-  if (!deal) return NextResponse.json({ error: "Deal not found" }, { status: 404 });
+  if (!deal) return jsonError("Deal not found", 404);
 
   // service_role-only since SEC-006; the DEALS per-IP limit above is the throttle.
   void createAdminClient()

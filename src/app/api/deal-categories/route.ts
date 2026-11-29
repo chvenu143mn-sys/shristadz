@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, jsonError } from "@/lib/http";
 
 // Active deal categories carry no viewer state and change rarely.
 const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   
   if (error) {
     console.error("[deal-categories] failed to fetch:", error.message);
-    return NextResponse.json({ error: "Failed to load categories" }, { status: 500 });
+    return jsonError("Failed to load categories", 500);
   }
   
   const result = (categories ?? []).map((c: any) => {

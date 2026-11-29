@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
-import { apiError } from "@/lib/http";
+import { jsonError } from "@/lib/http";
 import { redis } from "@/lib/redis";
 
 export async function DELETE(
@@ -27,7 +27,7 @@ export async function DELETE(
 
     const { id: videoId, commentId } = await params;
     if (!isValidGuid(videoId) || !isValidGuid(commentId)) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return jsonError("Not found", 404);
     }
 
     const supabase = await createClient();
@@ -35,12 +35,12 @@ export async function DELETE(
     if (error) {
       const msg = error.message?.toLowerCase() ?? "";
       if (msg.includes("unauthorized")) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        return jsonError("Unauthorized", 401);
       }
       if (msg.includes("not found")) {
-        return NextResponse.json({ error: "Not found" }, { status: 404 });
+        return jsonError("Not found", 404);
       }
-      return apiError(request, "Failed to delete comment", 500, "INTERNAL");
+      return jsonError("Failed to delete comment", 500, "INTERNAL");
     }
 
     // Bump the per-video comment epoch so viewer-scoped GET caches refetch.
@@ -49,9 +49,9 @@ export async function DELETE(
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return jsonError("Unauthorized", 401);
     }
     console.error("Comment DELETE error:", error);
-    return apiError(request, "Failed to delete comment", 500, "INTERNAL");
+    return jsonError("Failed to delete comment", 500, "INTERNAL");
   }
 }

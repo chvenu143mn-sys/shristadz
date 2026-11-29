@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, notFound, useParams } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { Badge } from "@/lib/ui/Badge";
 import { cn } from "@/utils/cn";
-import { ChevronLeft, Flag, Eye, Loader2, CheckCircle2, XCircle, AlertTriangle, MessageSquare, Heart, Bookmark, Scale, Upload, Search, User, Video, RotateCcw, History, FileText, UserCheck, UserX, ExternalLink } from "lucide-react";
+import { Flag, Eye, Loader2, CheckCircle2, XCircle, AlertTriangle, MessageSquare, Heart, Bookmark, Scale, Upload, Search, User, Video, RotateCcw, History, FileText, UserCheck, UserX, ExternalLink } from "lucide-react";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 
 const MAIN_SITE =
@@ -126,17 +126,7 @@ export default function ReportDetailPage() {
     );
   }
 
-  if (!report) {
-    return (
-      <div className="p-8 text-center">
-        <p className="font-medium text-ink">Report not found</p>
-        <p className="text-ink-3 text-label mt-1">It may have been removed</p>
-        <Button variant="ghost" size="sm" className="mt-4" onClick={() => router.push("/reports")}>
-          Back to reports
-        </Button>
-      </div>
-    );
-  }
+  if (!report) notFound();
 
   const reporter = report.reporter || "Unknown";
   const target = report.target || "Unknown";
@@ -148,15 +138,15 @@ export default function ReportDetailPage() {
 
   return (
     <div>
-      <PageHeader title={`Report ${reportId}`} description="Review reported content and take action">
+      <PageHeader
+        title={`Report ${reportId}`}
+        description="Review reported content and take action"
+        back={{ href: "/reports", label: "Back to reports" }}
+      >
         <Badge variant="muted" className="gap-1">
           {status === "open" && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
           {STATUS_LABELS[report.status] || report.status}
         </Badge>
-        <Button variant="ghost" size="sm" onClick={() => router.back()}>
-          <ChevronLeft size={16} strokeWidth={2} className="mr-1" />
-          Back
-        </Button>
       </PageHeader>
 
       <div className="grid gap-6 lg:grid-cols-3">

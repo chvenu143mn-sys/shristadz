@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, notFound, useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -206,6 +205,7 @@ export default function VideoDetailPage() {
 
   const [data, setData] = useState<DetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -220,11 +220,17 @@ export default function VideoDetailPage() {
     setError(null);
     try {
       const res = await fetch(`/api/videos/${id}?queue=review`, { cache: "no-store" });
-      if (!res.ok) {
-        setError(res.status === 404 ? "Video not found" : "Could not load this video");
+      if (res.status === 404) {
+        setMissing(true);
         setData(null);
         return;
       }
+      if (!res.ok) {
+        setError("Could not load this video");
+        setData(null);
+        return;
+      }
+      setMissing(false);
       setData(await res.json());
     } catch {
       setError("Could not load this video");
@@ -385,14 +391,17 @@ export default function VideoDetailPage() {
     return <p className="text-label text-ink-2">Loading video…</p>;
   }
 
+  if (missing) notFound();
+
   if (error || !data) {
     return (
       <div>
-        <PageHeader title="Video review" description={error ?? "Video unavailable"} />
+        <PageHeader
+          title="Video review"
+          description={error ?? "Video unavailable"}
+          back={{ href: "/moderation", label: "Back to queue" }}
+        />
         <div className="flex items-center gap-3">
-          <Button variant="secondary" size="sm" onClick={() => router.push("/moderation")}>
-            Back to queue
-          </Button>
           <Button variant="ghost" size="sm" onClick={() => void load()}>
             Retry
           </Button>
@@ -415,10 +424,8 @@ export default function VideoDetailPage() {
       <PageHeader
         title={video.title || "Untitled video"}
         description={`${video.status} · uploaded ${formatDates(video.createdAt)}`}
+        back={{ href: "/moderation", label: "Back to queue" }}
       >
-        <Button variant="ghost" size="sm" onClick={() => router.push("/moderation")}>
-          <ArrowLeft size={14} /> Queue
-        </Button>
         <Button
           variant="secondary"
           size="sm"

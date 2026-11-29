@@ -3,14 +3,13 @@
 /* eslint-disable react-hooks/set-state-in-effect -- server→client sync on mount */
 
 import { SkeletonPanel } from "@/components/admin/Skeleton";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 
 type Pilot = { id: string; brand_user_id: string; brand_name: string; status: string; notes: string | null; createdAt: string };
 type Product = { id: string; pilot_id: string; product_name: string; product_url: string | null; notes: string | null; createdAt: string };
@@ -21,6 +20,7 @@ export default function PilotDetailPage() {
   const [pilot, setPilot] = useState<Pilot | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [productId, setProductId] = useState("");
@@ -32,10 +32,15 @@ export default function PilotDetailPage() {
     setLoading(true);
     try {
       const res = await fetch(`/api/pilots/${id}`, { cache: "no-store" });
+      if (res.status === 404) {
+        setMissing(true);
+        return;
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error ?? "Failed to load");
       setPilot(data.pilot);
       setProducts(data.products ?? []);
+      setMissing(false);
       setError("");
     } catch (e: any) {
       setError(e.message ?? "Failed to load pilot");
@@ -120,15 +125,17 @@ export default function PilotDetailPage() {
   }
 
   if (loading) return <SkeletonPanel label="Loading pilot…" />;
+  if (missing) notFound();
   if (error && !pilot) return <p className="py-12 text-center text-micro text-error">{error}</p>;
-  if (!pilot) return <p className="py-12 text-center text-micro text-ink-3">Pilot not found</p>;
+  if (!pilot) notFound();
 
   return (
     <>
-      <Link href="/pilots" className="mb-4 inline-flex items-center gap-1.5 text-label text-ink-2 hover:text-ink">
-        <ArrowLeft size={15} /> Back to pilots
-      </Link>
-      <PageHeader title={pilot.brand_name} description={`Pilot ${pilot.id}`} />
+      <PageHeader
+        title={pilot.brand_name}
+        description={`Pilot ${pilot.id}`}
+        back={{ href: "/pilots", label: "Back to pilots" }}
+      />
 
       <div className="rounded-rmd border border-line bg-surface p-5">
         <div className="flex flex-wrap items-center gap-3">

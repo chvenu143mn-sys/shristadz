@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
 
@@ -21,10 +19,11 @@ export default function CohortsPage() {
 
   return (
     <>
-      <Link href="/analytics" className="mb-4 inline-flex items-center gap-1.5 text-label text-ink-2 hover:text-ink">
-        <ArrowLeft size={15} /> Back to analytics
-      </Link>
-      <PageHeader title="Retention  -  D7" description="How many users from 7 days ago returned in the last day (interaction_events)." />
+      <PageHeader
+        title="Retention  -  D7"
+        description="How many users from 7 days ago returned in the last day (interaction_events)."
+        back={{ href: "/analytics", label: "Back to analytics" }}
+      />
       {err && <p className="rounded-rsm border border-danger/30 bg-danger/10 px-3 py-2 text-label text-danger">Failed: {err}</p>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatCard label="Cohort (D-7)" value={cohort ? String(cohort.cohortSize) : " - "} />

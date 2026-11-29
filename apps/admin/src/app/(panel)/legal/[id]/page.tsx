@@ -2,14 +2,13 @@
 
 import { SkeletonPanel } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-import Link from "next/link";
+import { notFound, useParams } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass, textareaClass, selectClass, Toggle } from "@/components/admin/form";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { ArrowLeft, Plus, Eye } from "lucide-react";
+import { Plus, Eye } from "lucide-react";
 
 type DocumentMeta = {
   id: string;
@@ -52,6 +51,7 @@ export default function LegalDocumentDetailPage() {
   const [document, setDocument] = useState<DocumentMeta | null>(null);
   const [versions, setVersions] = useState<VersionRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [editDraft, setEditDraft] = useState<VersionRow | null>(null);
@@ -69,8 +69,13 @@ export default function LegalDocumentDetailPage() {
         fetch(`/api/legal/${id}`),
         fetch(`/api/legal/${id}/versions`),
       ]);
+      if (docRes.status === 404) {
+        setMissing(true);
+        setLoading(false);
+        return;
+      }
       if (!docRes.ok) {
-        setError("Document not found");
+        setError("Could not load document");
         setLoading(false);
         return;
       }
@@ -78,6 +83,7 @@ export default function LegalDocumentDetailPage() {
       const versionsJson = await versionsRes.json();
       setDocument(docJson.document);
       setVersions(versionsJson.versions ?? []);
+      setMissing(false);
     } catch {
       setError("Failed to load document");
     } finally {
@@ -180,14 +186,10 @@ export default function LegalDocumentDetailPage() {
 
   const currentApproved = versions.find((v) => v.status === "APPROVED");
 
+  if (missing) notFound();
+
   return (
     <>
-      <div className="pb-6">
-        <Link href="/legal" className="inline-flex items-center gap-1 text-micro text-ink-3 hover:text-ink">
-          <ArrowLeft size={13} /> All documents
-        </Link>
-      </div>
-
       <PageHeader
         title={document?.title ?? "Legal document"}
         description={
@@ -195,6 +197,7 @@ export default function LegalDocumentDetailPage() {
             ? `/${document.slug} · ${document.document_type.replace(/_/g, " ")} · ${document.category ?? "CONTRACT"} · ${document.audience.replace(/_/g, " ")}`
             : undefined
         }
+        back={{ href: "/legal", label: "All documents" }}
       >
         {document?.is_active && (
           <Button size="sm" variant="secondary" onClick={() => setCreateOpen(true)}>

@@ -45,7 +45,7 @@ export default async function TrendingPage() {
     loadError = true;
   }
   return (
-    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+    <div style={{ maxWidth: 960, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
       <TrendingNext
         loadError={loadError}
         videos={data.videos.map(apiVideo)}

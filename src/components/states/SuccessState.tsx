@@ -8,6 +8,8 @@ type SuccessStateProps = {
   description: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** Shorter than a full viewport - for a confirmation inside an existing shell. */
+  compact?: boolean;
   className?: string;
 };
 
@@ -17,13 +19,15 @@ export function SuccessState({
   description,
   actionLabel,
   onAction,
+  compact = false,
   className,
 }: SuccessStateProps) {
   return (
     <div
       role="status"
       className={cn(
-        "flex min-h-[60dvh] w-full flex-col items-center justify-center gap-3 px-6 py-16 text-center",
+        "flex w-full flex-col items-center justify-center gap-3 px-6 text-center",
+        compact ? "min-h-[40dvh] py-10" : "min-h-[60dvh] py-16",
         className
       )}
     >

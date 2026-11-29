@@ -6,6 +6,7 @@ import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass, textareaClass } from "@/components/admin/form";
 import { Plus, AlertTriangle } from "lucide-react";
+import { adminGet, adminMutate, mutationMessage } from "@/lib/admin-fetch";
 
 export default function MaintenancePage() {
   const [enabled, setEnabled] = useState(false);
@@ -20,11 +21,12 @@ export default function MaintenancePage() {
   const [sheetError, setSheetError] = useState("");
   const [actionError, setActionError] = useState("");
   const [toggleBusy, setToggleBusy] = useState(false);
+  const [confirmOn, setConfirmOn] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState<{ id: string; window: string } | null>(null);
   const toggleBusyRef = useRef(false);
 
   useEffect(() => {
-    fetch("/api/maintenance", { cache: "no-store" })
-      .then((r) => r.json())
+    adminGet<{ enabled?: boolean; message?: string; windows?: typeof windows }>("/api/maintenance")
       .then((j) => {
         setEnabled(!!j.enabled);
         if (j.message) setMessage(j.message);
@@ -36,18 +38,43 @@ export default function MaintenancePage() {
   async function save() {
     setActionError("");
     try {
-      const res = await fetch("/api/maintenance", {
+      await adminMutate("/api/maintenance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ enabled, message, windows }),
       });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        setActionError(j.error ?? "Failed to save maintenance settings.");
-      }
-    } catch {
-      setActionError("Failed to save maintenance settings. Check your connection.");
+    } catch (err) {
+      setActionError(mutationMessage(err, "Failed to save maintenance settings."));
     }
+  }
+
+  async function applyToggle(next: boolean) {
+    if (toggleBusyRef.current) return;
+    toggleBusyRef.current = true;
+    setToggleBusy(true);
+    setEnabled(next);
+    setActionError("");
+    try {
+      await adminMutate("/api/maintenance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: next }),
+      });
+    } catch (err) {
+      setActionError(mutationMessage(err, "Failed to update maintenance mode."));
+      setEnabled(!next);
+    } finally {
+      toggleBusyRef.current = false;
+      setToggleBusy(false);
+    }
+  }
+
+  function requestToggle() {
+    if (enabled) {
+      void applyToggle(false);
+      return;
+    }
+    setConfirmOn(true);
   }
 
   async function scheduleWindow() {
@@ -70,42 +97,37 @@ export default function MaintenancePage() {
     setSaving(true);
     setSheetError("");
     try {
-      const res = await fetch("/api/maintenance", {
+      await adminMutate("/api/maintenance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ windows: next }),
       });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        setSheetError(j.error ?? "Failed to schedule the window.");
-        return;
-      }
       setWindows(next);
       setSheetOpen(false);
       setStart("");
       setEnd("");
       setReason("");
+    } catch (err) {
+      setSheetError(mutationMessage(err, "Failed to schedule the window."));
     } finally {
       setSaving(false);
     }
   }
 
   async function cancelWindow(id: string) {
+    setConfirmCancel(null);
     const next = windows.filter((w) => w.id !== id);
     setCancelBusy(id);
     setSheetError("");
     try {
-      const res = await fetch("/api/maintenance", {
+      await adminMutate("/api/maintenance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ windows: next }),
       });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        setSheetError(j.error ?? "Failed to cancel the window.");
-        return;
-      }
       setWindows(next);
+    } catch (err) {
+      setSheetError(mutationMessage(err, "Failed to cancel the window."));
     } finally {
       setCancelBusy(null);
     }
@@ -140,32 +162,7 @@ export default function MaintenancePage() {
             aria-checked={enabled}
             aria-label="Toggle maintenance mode"
             disabled={toggleBusy}
-            onClick={async () => {
-              if (toggleBusyRef.current) return;
-              toggleBusyRef.current = true;
-              setToggleBusy(true);
-              const next = !enabled;
-              setEnabled(next);
-              setActionError("");
-              try {
-                const res = await fetch("/api/maintenance", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ enabled: next }),
-                });
-                if (!res.ok) {
-                  const j = await res.json().catch(() => ({}));
-                  setActionError(j.error ?? "Failed to update maintenance mode.");
-                  setEnabled(!next);
-                }
-              } catch {
-                setActionError("Failed to update maintenance mode. Check your connection.");
-                setEnabled(!next);
-              } finally {
-                toggleBusyRef.current = false;
-                setToggleBusy(false);
-              }
-            }}
+            onClick={requestToggle}
             className={enabled ? "relative h-6 w-11 rounded-full bg-warning transition-colors duration-state ease-calm" : "relative h-6 w-11 rounded-full bg-white/12 transition-colors duration-state ease-calm"}
           >
             <span className={enabled ? "absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform duration-state ease-calm translate-x-5" : "absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform duration-state ease-calm"} />
@@ -198,7 +195,7 @@ export default function MaintenancePage() {
                   <p className="font-medium text-ink">{w.window}</p>
                   <p className="text-micro text-ink-2">{w.reason}</p>
                 </div>
-                <Button variant="ghost" size="sm" className="text-error hover:text-error" disabled={cancelBusy === w.id} onClick={() => cancelWindow(w.id)}>
+                <Button variant="ghost" size="sm" className="text-error hover:text-error" disabled={cancelBusy === w.id} onClick={() => setConfirmCancel({ id: w.id, window: w.window })}>
                   {cancelBusy === w.id ? "Cancelling…" : "Cancel"}
                 </Button>
               </div>
@@ -223,6 +220,54 @@ export default function MaintenancePage() {
           <Button fullWidth onClick={scheduleWindow} disabled={saving}>
             {saving ? "Scheduling…" : "Schedule window"}
           </Button>
+        </div>
+      </Sheet>
+
+      <Sheet open={confirmOn} onOpenChange={() => setConfirmOn(false)}>
+        <div className="flex flex-col gap-4 px-5 pb-8">
+          <h2 className="text-body font-semibold text-ink">Turn on maintenance mode?</h2>
+          <p className="text-label text-ink-2">
+            Every user is sent to the maintenance page immediately. The admin panel stays accessible, and you can turn
+            it back off at any time.
+          </p>
+          <div className="flex gap-2 pt-1">
+            <Button variant="secondary" fullWidth onClick={() => setConfirmOn(false)}>
+              Cancel
+            </Button>
+            <Button
+              fullWidth
+              onClick={() => {
+                setConfirmOn(false);
+                void applyToggle(true);
+              }}
+            >
+              Turn on
+            </Button>
+          </div>
+        </div>
+      </Sheet>
+
+      <Sheet open={confirmCancel !== null} onOpenChange={() => setConfirmCancel(null)}>
+        <div className="flex flex-col gap-4 px-5 pb-8">
+          <h2 className="text-body font-semibold text-ink">Cancel this window?</h2>
+          <p className="text-label text-ink-2">
+            {confirmCancel ? `${confirmCancel.window} will no longer take the app offline.` : ""} You can schedule it
+            again at any time.
+          </p>
+          <div className="flex gap-2 pt-1">
+            <Button variant="secondary" fullWidth onClick={() => setConfirmCancel(null)}>
+              Keep
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              onClick={() => {
+                if (confirmCancel) void cancelWindow(confirmCancel.id);
+              }}
+            >
+              Cancel window
+            </Button>
+          </div>
         </div>
       </Sheet>
     </>

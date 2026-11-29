@@ -10,6 +10,7 @@ import { FileCheck2, Search } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { groupApplicationPayload, type ApplicationFieldGroup } from "@/lib/application-fields";
 import { adminGet } from "@/lib/admin-fetch";
+import { AdminLoadError } from "@/components/admin/AdminLoadError";
 
 const kindFilters = ["all", "brand", "creator", "elite"] as const;
 const statusFilters = ["all", "pending", "review", "approved", "rejected", "requested"] as const;
@@ -274,7 +275,9 @@ export default function ApplicationsPage() {
           ))}
         </div>
       </div>
-      {loading && rows.length === 0 && !loadError ? (
+      {loadError ? (
+        <AdminLoadError title="Couldn't load applications" description={loadError} onRetry={() => void load()} />
+      ) : loading && rows.length === 0 && !loadError ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading applications...</p>
       ) : visibleRows.length === 0 && !loadError ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
@@ -310,7 +313,7 @@ export default function ApplicationsPage() {
                 Previous
               </Button>
               <span className="text-micro text-ink-3">Page {page}</span>
-              <Button variant="secondary" size="sm" disabled={visibleRows.length < 50} onClick={() => setPage((p) => p + 1)}>
+              <Button variant="secondary" size="sm" disabled={page * 50 >= total} onClick={() => setPage((p) => p + 1)}>
                 Next
               </Button>
             </div>

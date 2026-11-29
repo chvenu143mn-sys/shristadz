@@ -140,22 +140,27 @@ function AnalyticsV1View({ quota, subscription }: Props) {
   const [topMetric, setTopMetric] = useState<TopMetricKey>("views");
   const [daySel, setDaySel] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setStatus("loading");
     try {
-      const res = await fetch(`/api/creator/analytics?range=${rangeId}`, { cache: "no-store" });
+      const res = await fetch(`/api/creator/analytics?range=${rangeId}`, { cache: "no-store", signal });
+      if (signal?.aborted) return;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as { analytics: FullAnalytics };
+      if (signal?.aborted) return;
       setData(json.analytics);
       setDaySel(null);
       setStatus("ready");
     } catch {
+      if (signal?.aborted) return;
       setStatus("error");
     }
   }, [rangeId]);
 
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   // Fill every IST day of the window; anchored at the range END so month
@@ -299,7 +304,7 @@ function AnalyticsV1View({ quota, subscription }: Props) {
           <RefreshCw size={22} className="wk-stateIcon" aria-hidden />
           <p className="wk-stateTitle">Couldn&apos;t load analytics</p>
           <p className="wk-stateText">Check your connection and try again  -  your numbers are safe.</p>
-          <button type="button" onClick={load} className="wk-btn">
+          <button type="button" onClick={() => void load()} className="wk-btn">
             <RefreshCw size={15} aria-hidden />
             Try again
           </button>
@@ -852,29 +857,35 @@ function AnalyticsV2View({ quota, subscription }: Props) {
     hourlyViews: Array<{ hour: number; views: number }>;
   } | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setStatus("loading");
     try {
       const [mainRes, insightsRes] = await Promise.all([
-        fetch(`/api/creator/analytics?range=${rangeId}`, { cache: "no-store" }),
-        fetch(`/api/creator/analytics/insights?range=${rangeId}`, { cache: "no-store" }),
+        fetch(`/api/creator/analytics?range=${rangeId}`, { cache: "no-store", signal }),
+        fetch(`/api/creator/analytics/insights?range=${rangeId}`, { cache: "no-store", signal }),
       ]);
+      if (signal?.aborted) return;
       if (!mainRes.ok) throw new Error(`HTTP ${mainRes.status}`);
       const json = (await mainRes.json()) as { analytics: FullAnalytics };
+      if (signal?.aborted) return;
       setData(json.analytics);
       if (insightsRes.ok) {
         const ij = (await insightsRes.json()) as { insights: typeof insights };
+        if (signal?.aborted) return;
         setInsights(ij.insights);
       }
       setDaySel(null);
       setStatus("ready");
     } catch {
+      if (signal?.aborted) return;
       setStatus("error");
     }
   }, [rangeId]);
 
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const series = useMemo<DayRow[]>(() => {
@@ -1038,7 +1049,7 @@ function AnalyticsV2View({ quota, subscription }: Props) {
           <p className="mt-1 text-label text-ink-3">Check your connection and try again — your numbers are safe.</p>
           <button
             type="button"
-            onClick={load}
+            onClick={() => void load()}
             className="mt-4 inline-flex items-center gap-1.5 rounded-rmd px-4 py-2.5 text-label font-semibold text-white"
             style={{ background: C.accentCta }}
           >

@@ -11,6 +11,8 @@ import { Sheet } from "@/lib/ui/Sheet";
 import { Search, Play } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { riskPresentation, riskToneClass } from "@/lib/moderation-display";
+import { adminMutate, mutationMessage } from "@/lib/admin-fetch";
+import { AdminLoadError } from "@/components/admin/AdminLoadError";
 
 const filters = ["all", "published", "flagged", "removed", "pending", "rejected"] as const;
 
@@ -39,6 +41,7 @@ export default function VideosPage() {
   const [rows, setRows] = useState<VideoRow[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const [page, setPage] = useState(1);
@@ -53,9 +56,11 @@ export default function VideosPage() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [bulkSkipped, setBulkSkipped] = useState<BulkSkipped[]>([]);
+  const [confirmBulkRemove, setConfirmBulkRemove] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const params = new URLSearchParams();
       if (filter !== "all") params.set("status", filter);
@@ -63,15 +68,18 @@ export default function VideosPage() {
       params.set("page", String(page));
       params.set("limit", "50");
       const res = await fetch(`/api/videos?${params}`, { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setRows(data.videos ?? []);
-        setTotal(data.total ?? 0);
-        setHasMore(data.hasMore ?? false);
-        setTotalPages(Math.max(1, Math.ceil((data.total ?? 0) / 50)));
+      if (!res.ok) {
+        setLoadError(true);
+        return;
       }
+      const data = await res.json();
+      setRows(data.videos ?? []);
+      setTotal(data.total ?? 0);
+      setHasMore(data.hasMore ?? false);
+      setTotalPages(Math.max(1, Math.ceil((data.total ?? 0) / 50)));
     } catch (err) {
       console.error(err);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -102,20 +110,14 @@ export default function VideosPage() {
       setBusyId(id);
       setActionError(null);
       try {
-        const res = await fetch("/api/videos", {
+        await adminMutate("/api/videos", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id, status }),
         });
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
-          return;
-        }
         await load();
       } catch (err) {
-        console.error(err);
-        setActionError("Action failed. Check your connection and try again.");
+        setActionError(mutationMessage(err, "Action failed."));
       } finally {
         setBusyId(null);
       }
@@ -130,20 +132,14 @@ export default function VideosPage() {
     setBusyId(id);
     setActionError(null);
     try {
-      const res = await fetch("/api/videos", {
+      await adminMutate("/api/videos", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status: "REMOVED" }),
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
-        return;
-      }
       await load();
     } catch (err) {
-      console.error(err);
-      setActionError("Action failed. Check your connection and try again.");
+      setActionError(mutationMessage(err, "Action failed."));
     } finally {
       setBusyId(null);
     }
@@ -155,7 +151,7 @@ export default function VideosPage() {
     setBulkError(null);
     setBulkSkipped([]);
     try {
-      const res = await fetch("/api/videos/bulk", {
+      const data = await adminMutate<{ skipped?: BulkSkipped[] }>("/api/videos/bulk", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -164,12 +160,6 @@ export default function VideosPage() {
           reason: bulkReason.trim() || undefined,
         }),
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setBulkError(`Bulk action failed (${res.status}): ${body?.error ?? "unknown error"}`);
-        return;
-      }
-      const data = await res.json();
       await load();
       setSelectedRows(new Set());
       setBulkAction(null);
@@ -177,15 +167,24 @@ export default function VideosPage() {
       // Per-item skips are surfaced, not swallowed: the old all-or-nothing path
       // reported one error for a whole batch and left the operator guessing.
       if (Array.isArray(data?.skipped) && data.skipped.length > 0) {
-        setBulkSkipped(data.skipped as BulkSkipped[]);
+        setBulkSkipped(data.skipped);
       }
     } catch (err) {
-      console.error(err);
-      setBulkError("Bulk action failed. Check your connection and try again.");
+      setBulkError(mutationMessage(err, "Bulk action failed."));
     } finally {
       setBulkBusy(false);
     }
   }, [bulkAction, bulkReason, selectedRows, bulkBusy, load]);
+
+  // Bulk approve/flag are reversible; removing N videos is not, and single-row
+  // remove already confirms. Same action must not be easier in bulk.
+  const requestBulkApply = useCallback(() => {
+    if (bulkAction === "REMOVED") {
+      setConfirmBulkRemove(true);
+      return;
+    }
+    void applyBulkAction();
+  }, [bulkAction, applyBulkAction]);
 
   const columns: Column<VideoRow>[] = [
     {
@@ -308,7 +307,9 @@ export default function VideosPage() {
           ))}
         </div>
       </div>
-      {loading && rows.length === 0 ? (
+      {loadError ? (
+        <AdminLoadError title="Couldn't load videos" onRetry={() => void load()} />
+      ) : loading && rows.length === 0 ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading videos…</p>
       ) : (
         <>
@@ -331,7 +332,7 @@ export default function VideosPage() {
                     variant="primary"
                     size="sm"
                     disabled={!bulkAction || selectedRows.size === 0 || bulkBusy}
-                    onClick={applyBulkAction}
+                    onClick={requestBulkApply}
                   >
                     {bulkBusy ? "Applying…" : "Apply"}
                   </Button>
@@ -404,6 +405,31 @@ export default function VideosPage() {
           </div>
         </>
       )}
+      <Sheet open={confirmBulkRemove} onOpenChange={(open) => { if (!open) setConfirmBulkRemove(false); }}>
+        <div className="p-6">
+          <h2 className="text-headline text-ink">Remove {selectedRows.size} video(s)?</h2>
+          <p className="mt-2 text-body text-ink-2">
+            They will be hidden from the app for everyone. You can approve them again later, but
+            creators see the removal immediately.
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setConfirmBulkRemove(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={bulkBusy}
+              onClick={() => {
+                setConfirmBulkRemove(false);
+                void applyBulkAction();
+              }}
+            >
+              {bulkBusy ? "Removing…" : "Remove videos"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
       <Sheet open={confirmRemoveId !== null} onOpenChange={(open) => { if (!open) setConfirmRemoveId(null); }}>
         <div className="p-6">
           <h2 className="text-headline text-ink">Remove this video?</h2>

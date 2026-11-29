@@ -55,7 +55,11 @@ export function openExternalUrl(url: string, opts: OpenOptions = {}): void {
   // Attribute the click through the tracked hop without putting it in the
   // user's navigation path: PWA hand-off below still opens the store directly.
   if (opts.trackPath) {
-    void fetch(opts.trackPath, { redirect: "manual", credentials: "include" }).catch(() => undefined);
+    void fetch(opts.trackPath, {
+      redirect: "manual",
+      credentials: "include",
+      signal: AbortSignal.timeout(5_000),
+    }).catch(() => undefined);
   }
 
   const target = url;

@@ -8,6 +8,7 @@ import { BEST_QUERIES, bestQueryIntro, formatCategoryLabel, parseBestSlug } from
 import { formatCount, formatPrice } from "@/utils/format";
 import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { BackAnchor } from "@/components/navigation/BackAnchor";
+import { LoadError } from "@/components/states/LoadError";
 import { Avatar } from "@/lib/ui/Avatar";
 import "@/features/static/static.css";
 
@@ -86,6 +87,7 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
 
   let videos: VideoCard[] = [];
   let products: ProductCard[] = [];
+  let loadError = false;
 
   try {
     const { data, error } = await supabase.rpc("search_all", {
@@ -93,7 +95,10 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
       p_type: "all",
       p_limit: 20,
     } as never);
-    if (!error && data) {
+    if (error) {
+      loadError = true;
+      console.error("[best] search_all RPC failed:", error.message);
+    } else if (data) {
       const raw = data as { videos?: unknown[]; products?: unknown[] };
       const rawVideos = (raw.videos ?? []) as Array<Record<string, unknown>>;
       videos = rawVideos.slice(0, 12).map((v) => {
@@ -131,6 +136,7 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
         }));
     }
   } catch (err) {
+    loadError = true;
     console.error("search_all RPC failed:", (err as Error)?.message);
   }
 
@@ -148,10 +154,20 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
         <div className="stc-pagePad">
           <h1 className="stc-h1">Best {lowerLabel} under {priceLabel}  -  real videos</h1>
           <p className="stc-lead">{intro}</p>
-          <p className="stc-meta">
-            {videos.length} video{videos.length !== 1 ? "s" : ""} · {products.length} product{products.length !== 1 ? "s" : ""} · Updated from real creator posts
-          </p>
+          {!loadError && (
+            <p className="stc-meta">
+              {videos.length} video{videos.length !== 1 ? "s" : ""} · {products.length} product{products.length !== 1 ? "s" : ""} · Updated from real creator posts
+            </p>
+          )}
         </div>
+
+        {loadError && (
+          <LoadError
+            title="Couldn't load results"
+            description="Something went wrong while fetching videos for this page. Check your connection and try again."
+            compact
+          />
+        )}
 
         {videos.length > 0 && (
           <section className="stc-section">
@@ -217,7 +233,7 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
           </section>
         )}
 
-        {videos.length === 0 && products.length === 0 && (
+        {!loadError && videos.length === 0 && products.length === 0 && (
           <div className="stc-empty">
             <ShoppingBag size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
             <p className="stc-emptyTitle">No results yet for {lowerLabel} under {priceLabel}</p>

@@ -94,22 +94,27 @@ export function CreatorTrustClient() {
   const [state, setState] = useState<"loading" | "error" | "ready">("loading");
   const [status, setStatus] = useState<CreatorStatus | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setState("loading");
     try {
-      const res = await fetch("/api/me/creator-status", { cache: "no-store" });
+      const res = await fetch("/api/me/creator-status", { cache: "no-store", signal });
+      if (signal?.aborted) return;
       if (!res.ok) throw new Error(`status ${res.status}`);
       const parsed = parseStatus(await res.json());
+      if (signal?.aborted) return;
       if (!parsed) throw new Error("unexpected payload");
       setStatus(parsed);
       setState("ready");
     } catch {
+      if (signal?.aborted) return;
       setState("error");
     }
   }, []);
 
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const allowance = status?.allowance ?? null;

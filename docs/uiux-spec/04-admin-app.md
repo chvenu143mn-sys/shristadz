@@ -9,7 +9,6 @@ Standalone Next.js 16 App Router app for Getnayi staff. One repo, two Vercel pro
 >   **6 groups / 48 items** (labels: Overview+Retention; Content & Discovery;
 >   Messaging; System & Security; …), not 7/34.
 > - Screens documented but **not present** in code: `/cms` (CMS lives at
->   `/content`), `/feature-flags`, `/api-keys`, `/backup`, `/support`.
 >   Screens present but absent from this doc: `/campaigns`, `/content`,
 >   `/ops/*` (admins/feed/incidents/monitor/payments/privacy/subscriptions),
 >   `/legal/enforcement`, `/notifications/{overview,devices,queue}`,
@@ -432,14 +431,6 @@ Layout: offer field card + **draggable plan cards** + **draggable testimonials**
 | Save | toolbar | button | writes whole pricing document | `POST /api/pricing` (GET + POST) | inline |
 | Sample/intent warning | banner | static | reminds these edits alter the public pricing page | — | — |
 
-### Feature Flags (`/feature-flags`) ◆
-**Source:** `apps/admin/src/app/(panel)/feature-flags/page.tsx`
-Purpose: staged rollout controls.
-Layout: table rows per flag: key/label, rollout **%** input, enable **Toggle**. **No save button — save onBlur**.
-| Element | Where | Type | Action | Destination | Confirmation? |
-|---|---|---|---|---|---|
-| Rollout % | row | number input | commit on blur | `POST /api/feature-flags` | inline |
-| Toggle | row | toggle | flip flag | `POST /api/feature-flags` | — |
 
 ### Storage (`/storage`) ◆
 **Source:** `apps/admin/src/app/(panel)/storage/page.tsx` (+ `StorageClient.tsx`)
@@ -474,7 +465,7 @@ Purpose: live dependency probe (DB, Supabase auth, Bunny, Upstash, mail).
 Layout: overall banner + per-check cards; **auto-polls every 30 s**.
 | Element | Where | Type | Action | Destination | Confirmation? |
 |---|---|---|---|---|---|
-| Refresh | card | poll/auto | re-run checks | `GET /api/health/detailed` (only health route) | — |
+| Refresh | card | poll/auto | re-run checks | `GET /api/health/detailed` (admin-only authenticated route; public liveness/readiness are `/api/health/live` and `/api/health/ready`) | — |
 
 ### Scaling Alerts (`/scaling`) ◆
 **Source:** `apps/admin/src/app/(panel)/scaling/page.tsx`
@@ -582,7 +573,6 @@ getnayi.com (main app)
  │    ├── /legal             Legal Documents  └ /legal/[id] (row click; version workflow)
  │    ├── /settings          Settings
  │    ├── /pricing           Pricing
- │    ├── /feature-flags     Feature Flags
  │    ├── /storage           Storage
  │    ├── /audit-logs        Audit Logs
  │    ├── /health            System Health    (30 s auto-poll)
@@ -629,8 +619,7 @@ Route order note: the "System" group order above matches `AdminSidebar.tsx` (Not
 | `/api/deals` | GET, POST | Deals (list/create) |
 | `/api/deals/[id]` | GET, PATCH, DELETE | Deals (status machine/delete) |
 | `/api/deals/bulk` | PATCH | Deals (bulk 3 actions) |
-| `/api/feature-flags` | GET, POST | Feature Flags |
-| `/api/health/detailed` | GET | System Health |
+| `/api/health/detailed` | GET | System Health (admin-only detailed probe; external uptime monitors should use `/api/health/live` and `/api/health/ready`) |
 | `/api/inbox` | GET | Header bell (unread + 8 recent) |
 | `/api/intent` | GET | Intent Funnel |
 | `/api/legal` | GET, POST | Legal Documents |
@@ -691,7 +680,7 @@ Mobile behavior (verified against shell/page CSS):
 4. **Intentional empty states**: `/api-keys` (no key store) and `/support` (no ticket store) are static placeholders by design; `/backup`'s "Back up now" is permanently disabled (free-tier manual export). Do not "fix" these into feature parity claims.
 5. **Historical-only consoles**: `/waitlist`, `/intent` still render and expose data but their producer flows were removed from the main app (TODO-010/011/012) — nothing new lands in them; the policy in AGENTS.md about not treating admin consoles as live is correct. (`/landing-tests` was deleted outright on 2026-11-01.)
 6. **Reports status writes route through the collection**: `/api/reports/[id]` is **GET-only**; every resolve/dismiss/escalate/reopen PATCH (list or detail page) targets `PATCH /api/reports`. Allocator building against a per-ID PATCH will 405 — mirror `/api/moderation` instead.
-7. **Feature-flags + settings + maintenance + pricing persist via POST, not PATCH**: misc small route-shape mismatch for anyone generating clients from the map above.
+7. **Settings + maintenance + pricing persist via POST, not PATCH**: misc small route-shape mismatch for anyone generating clients from the map above. Feature flags are env-driven and have no API route.
 
 ### Low-detail screens (captured at summary level this pass — re-read page before pixel-matching)
 

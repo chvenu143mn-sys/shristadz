@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, Mail, Globe } from "lucide-react";
 import { BackAnchor } from "@/components/navigation/BackAnchor";
-import { getContent } from "@/lib/content";
+import { getContentEntries } from "@/lib/content";
 import { getCmsPageMeta } from "@/lib/page-meta";
 import "@/features/settings/settings.css";
 
@@ -68,23 +68,38 @@ const FALLBACK_FAQ_ITEMS = [
 ];
 
 export default async function HelpPage() {
-  const backLabel = await getContent("ui.back_label", "Back");
-  const title = await getContent("help.title", "Help center");
-  const faqHeading = await getContent("help.faq_heading", "Popular questions");
-  const contactHeading = await getContent("help.contact_heading", "Contact us");
-  const emailTitle = await getContent("help.email_support_title", "Email support");
-  const emailSub = await getContent(
+  // ONE CMS round-trip for the whole page. The previous version awaited eight
+  // separate getContent() calls (each with its own 3s deadline), so a degraded
+  // DB added ~24s of serial latency to the page people open when things break.
+  const STATIC_KEYS = [
+    "ui.back_label",
+    "help.title",
+    "help.faq_heading",
+    "help.contact_heading",
+    "help.email_support_title",
     "help.email_support_sub",
-    "support@getnayi.com - response within 24h"
-  );
-  const guidelinesTitle = await getContent("help.guidelines_title", "Community Guidelines");
-  const guidelinesSub = await getContent("help.guidelines_sub", "Learn what's allowed on Getnayi");
-  const faq = await Promise.all(
-    FALLBACK_FAQ_ITEMS.map(async (item, i) => ({
-      q: await getContent(`help.faq.${i + 1}.q`, item.q),
-      a: await getContent(`help.faq.${i + 1}.a`, item.a),
-    }))
-  );
+    "help.guidelines_title",
+    "help.guidelines_sub",
+  ];
+  const FAQ_KEYS = FALLBACK_FAQ_ITEMS.flatMap((_, i) => [
+    `help.faq.${i + 1}.q`,
+    `help.faq.${i + 1}.a`,
+  ]);
+  const entries = await getContentEntries([...STATIC_KEYS, ...FAQ_KEYS]);
+  const c = (key: string, fallback: string) => entries[key] ?? fallback;
+
+  const backLabel = c("ui.back_label", "Back");
+  const title = c("help.title", "Help center");
+  const faqHeading = c("help.faq_heading", "Popular questions");
+  const contactHeading = c("help.contact_heading", "Contact us");
+  const emailTitle = c("help.email_support_title", "Email support");
+  const emailSub = c("help.email_support_sub", "support@getnayi.com - response within 24h");
+  const guidelinesTitle = c("help.guidelines_title", "Community Guidelines");
+  const guidelinesSub = c("help.guidelines_sub", "Learn what's allowed on Getnayi");
+  const faq = FALLBACK_FAQ_ITEMS.map((item, i) => ({
+    q: c(`help.faq.${i + 1}.q`, item.q),
+    a: c(`help.faq.${i + 1}.a`, item.a),
+  }));
 
   return (
     <div className="st-root">

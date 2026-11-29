@@ -149,7 +149,7 @@ export default function BrandsPage() {
                 Previous
               </Button>
               <span className="text-micro text-ink-3">Page {page}</span>
-              <Button variant="secondary" size="sm" disabled={rows.length < 50} onClick={() => setPage((p) => p + 1)}>
+              <Button variant="secondary" size="sm" disabled={page * 50 >= total} onClick={() => setPage((p) => p + 1)}>
                 Next
               </Button>
             </div>

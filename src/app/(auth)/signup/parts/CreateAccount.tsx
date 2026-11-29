@@ -151,8 +151,15 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     fd.set("birthYear", birthYear);
     fd.set("guardianConsent", guardianConsent ? "true" : "");
     fd.set("turnstileToken", turnstileToken ?? "");
-    const result = await signUpWithPassword({}, fd);
-    setLoading(false);
+    let result: Awaited<ReturnType<typeof signUpWithPassword>>;
+    try {
+      result = await signUpWithPassword({}, fd);
+    } catch {
+      setErrors({ form: "Network error - check your connection and try again." });
+      return;
+    } finally {
+      setLoading(false);
+    }
     if (result?.requiresEmailConfirmation) {
       trackEvent({ name: "signup_submitted", properties: { method: "email" } });
       if (refParam) {

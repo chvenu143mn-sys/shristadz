@@ -6,11 +6,13 @@ import { requireAdminWithRateLimit } from "@/lib/session";
 import { normalizeText } from "@/lib/validate";
 
 const MAX_BROADCAST_RECIPIENTS = 100000;
+const BROADCAST_CONFIRM_PHRASE = "SEND TO ALL";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_ROUTES = [
   "/feed",
   "/discover",
   "/activity",
+  "/alerts",
   "/profile",
   "/settings",
   "/legal",
@@ -21,7 +23,6 @@ const ALLOWED_ROUTES = [
   "/creator/",
   "/search",
   "/trending",
-  "/notifications",
   "/offline",
   "/upload",
   "/saved",
@@ -75,9 +76,16 @@ export async function POST(request: NextRequest) {
     const admin = createAdminClient();
 
     const body = await request.json().catch(() => ({}));
-    const { title, body: bodyText, audience = "all", destination = "", userIds = [], testUserId = null } = body;
+    const { title, body: bodyText, audience = "all", destination = "", userIds = [], testUserId = null, confirm = "" } = body;
     const rawKey = typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
     const idempotencyKey = rawKey && UUID_RE.test(rawKey) ? rawKey : null;
+
+    // A whole-user-table broadcast must be typed out. One mis-click used to fan
+    // a notification out to every account; the phrase is the deliberate act,
+    // and the server enforces it so a direct API call cannot skip it either.
+    if (audience === "all" && String(confirm).trim() !== BROADCAST_CONFIRM_PHRASE) {
+      return adminError(request, `Type "${BROADCAST_CONFIRM_PHRASE}" to confirm a broadcast to every user`, 400);
+    }
 
     const cleanTitle = typeof title === "string" ? normalizeText(title) : "";
     const cleanBody = typeof bodyText === "string" ? normalizeText(bodyText) : "";

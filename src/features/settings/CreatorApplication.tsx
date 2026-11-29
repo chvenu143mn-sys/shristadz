@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Check, Clock } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
+import { SuccessState } from "@/components/states/SuccessState";
+import { ErrorState } from "@/components/states/ErrorState";
 import type { PlanId, PlanStatus } from "@/lib/entitlements";
 import {
   STATUS_LABELS,
@@ -94,12 +96,14 @@ export function CreatorApplication({
   const [motivation, setMotivation] = useState("");
   const [equipment, setEquipment] = useState("");
 
-  useEffect(() => {
-    async function loadApplication() {
+  const loadApplication = useCallback(
+    async (signal?: AbortSignal) => {
       try {
-        const res = await fetch("/api/creator/application", { cache: "no-store" });
+        const res = await fetch("/api/creator/application", { cache: "no-store", signal });
+        if (signal?.aborted) return;
         if (res.ok) {
           const json = await res.json();
+          if (signal?.aborted) return;
           if (json.application) {
             setExistingApplication(json.application);
             // Initialize local state from existing application
@@ -143,35 +147,44 @@ export function CreatorApplication({
           setFetchError("Could not load your application. Please try again.");
         }
       } catch {
+        if (signal?.aborted) return;
         setFetchError("Network error. Could not load your application.");
       } finally {
-        setLoadingApplication(false);
+        if (!signal?.aborted) setLoadingApplication(false);
       }
-    }
+    },
+    [onSubmitted]
+  );
 
-    async function loadCategories() {
-      setLoadingCategories(true);
-      try {
-        const res = await fetch("/api/categories", { cache: "no-store" });
-        if (res.ok) {
-          const json = await res.json();
-          setCategories((prev) => {
-            const next = json.categories ?? [];
-            return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
-          });
-        } else {
-          setFetchError("Could not load categories. Please try again.");
-        }
-      } catch {
-        setFetchError("Network error. Could not load categories.");
-      } finally {
-        setLoadingCategories(false);
+  const loadCategories = useCallback(async (signal?: AbortSignal) => {
+    setLoadingCategories(true);
+    try {
+      const res = await fetch("/api/categories", { cache: "no-store", signal });
+      if (signal?.aborted) return;
+      if (res.ok) {
+        const json = await res.json();
+        if (signal?.aborted) return;
+        setCategories((prev) => {
+          const next = json.categories ?? [];
+          return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+        });
+      } else {
+        setFetchError("Could not load categories. Please try again.");
       }
+    } catch {
+      if (signal?.aborted) return;
+      setFetchError("Network error. Could not load categories.");
+    } finally {
+      if (!signal?.aborted) setLoadingCategories(false);
     }
+  }, []);
 
-    void loadApplication();
-    void loadCategories();
-  }, [onSubmitted]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadApplication(controller.signal);
+    void loadCategories(controller.signal);
+    return () => controller.abort();
+  }, [loadApplication, loadCategories]);
 
   const handlePlanSelect = (plan: PlanId) => {
     setSelectedPlan(plan);
@@ -304,54 +317,30 @@ export function CreatorApplication({
 
   if (fetchError && !existingApplication) {
     return (
-      <section className="st-rise st-rise--3" role="alert">
-        <h2 className="au-title" style={{ margin: 0, marginBottom: 4 }}>
-          Unable to load application
-        </h2>
-        <p className="au-sub" style={{ marginTop: 4, marginBottom: 16 }}>
-          {fetchError}
-        </p>
-        <button
-          type="button"
-          onClick={() => {
+      <section className="st-rise st-rise--3" aria-label="Creator application">
+        <ErrorState
+          compact
+          title="Unable to load application"
+          description={fetchError}
+          onRetry={() => {
             setFetchError(null);
-            setLoadingApplication(true);
-            void (async () => {
-              try {
-                const res = await fetch("/api/creator/application", { cache: "no-store" });
-                if (res.ok) {
-                  const json = await res.json();
-                  if (json.application) {
-                    setExistingApplication(json.application);
-                  }
-                } else if (res.status === 404) {
-                  setExistingApplication(null);
-                }
-              } catch {
-                setFetchError("Network error. Could not load your application.");
-              } finally {
-                setLoadingApplication(false);
-              }
-            })();
+            void loadApplication();
+            void loadCategories();
           }}
-          className="au-btn au-btn--secondary"
-        >
-          Retry
-        </button>
+        />
       </section>
     );
   }
 
   if (phase === "review") {
     return (
-      <section className="st-rise st-rise--3" role="status">
-        <h2 className="au-title" style={{ margin: 0, marginBottom: 4 }}>
-          Application under review
-        </h2>
-        <p className="au-sub" style={{ marginTop: 4, marginBottom: 0 }}>
-          We received your creator application and will notify you once it is
-          reviewed. You can upload as soon as it is approved.
-        </p>
+      <section className="st-rise st-rise--3" aria-label="Creator application status">
+        <SuccessState
+          compact
+          icon={Clock}
+          title="Application under review"
+          description="We received your creator application and will notify you once it is reviewed. You can upload as soon as it is approved."
+        />
       </section>
     );
   }

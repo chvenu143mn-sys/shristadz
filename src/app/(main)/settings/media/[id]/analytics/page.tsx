@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -7,6 +7,7 @@ import { canViewAnalytics } from "@/lib/entitlements";
 import { VideoAnalyticsV2 } from "@/features/analytics/VideoAnalyticsV2";
 import type { VideoAnalytics } from "@/features/analytics/types";
 import { BackAnchor } from "@/components/navigation/BackAnchor";
+import { LoadError } from "@/components/states/LoadError";
 import { colors } from "@/design-system";
 import "@/features/settings/settings.css";
 
@@ -91,8 +92,9 @@ export default async function VideoAnalyticsPage({
   if (error) {
     console.error("[settings/media analytics]", error.message);
   }
-
-  if (!error && !data) redirect("/settings/media");
+  // A failed request may still have partial data; only a confirmed empty row
+  // (no error) means the video does not exist.
+  if (!error && !data) notFound();
 
   return (
     <div className="st-root">
@@ -106,15 +108,12 @@ export default async function VideoAnalyticsPage({
       </header>
 
       <div className="st-shell" style={{ paddingTop: 16, paddingBottom: 24 }}>
-        {error || !data ? (
-          <section className="st-card">
-            <div className="st-card-pad">
-              <p style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>Couldn&apos;t load analytics</p>
-              <p style={{ margin: "6px 0 0", fontSize: 13, color: "rgba(255,255,255,.48)" }}>
-                Try again in a bit.
-              </p>
-            </div>
-          </section>
+        {error ? (
+          <LoadError
+            title="Couldn't load analytics"
+            description="Something went wrong while fetching this video's stats. Try again in a bit."
+            compact
+          />
         ) : (
           <VideoAnalyticsV2 analytics={data as VideoAnalytics} />
         )}

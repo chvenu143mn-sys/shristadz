@@ -122,26 +122,31 @@ export function BrandDashboardClient() {
   const [section, setSection] = useState<"dashboard" | "deals">("dashboard");
   const [dealFilter, setDealFilter] = useState<"all" | "active" | "ended" | "draft">("all");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setStatus("loading");
     try {
       const [res, dealsRes] = await Promise.all([
-        fetch(`/api/brand/dashboard?range=${range}`, { cache: "no-store" }),
-        fetch(`/api/brand/deals-analytics?range=${range}`, { cache: "no-store" }),
+        fetch(`/api/brand/dashboard?range=${range}`, { cache: "no-store", signal }),
+        fetch(`/api/brand/deals-analytics?range=${range}`, { cache: "no-store", signal }),
       ]);
+      if (signal?.aborted) return;
       if (!res.ok || !dealsRes.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as { dashboard: Dashboard };
       const dj = (await dealsRes.json()) as { deals: DealsPayload };
+      if (signal?.aborted) return;
       setData(json.dashboard);
       setDeals(dj.deals);
       setStatus("ready");
     } catch {
+      if (signal?.aborted) return;
       setStatus("error");
     }
   }, [range]);
 
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const totals = data?.totals;
@@ -196,7 +201,7 @@ export function BrandDashboardClient() {
       {status === "error" && (
         <div className="rounded-rmd border border-line bg-surface px-4 py-6">
           <p className="text-label text-ink-2">Couldn&apos;t load analytics</p>
-          <button type="button" onClick={load} className="mt-3 rounded-rmd bg-accent-cta px-4 py-2 text-label font-semibold text-white">
+          <button type="button" onClick={() => void load()} className="mt-3 rounded-rmd bg-accent-cta px-4 py-2 text-label font-semibold text-white">
             Try again
           </button>
         </div>

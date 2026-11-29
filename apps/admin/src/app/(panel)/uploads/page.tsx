@@ -8,6 +8,7 @@ import { Button } from "@/lib/ui/Button";
 import { Avatar } from "@/lib/ui/Avatar";
 import { Search, RefreshCw, Copy } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { AdminLoadError } from "@/components/admin/AdminLoadError";
 
 const tabs = ["Uploads", "Webhooks"] as const;
 const uploadFilters = ["all", "pending", "used"] as const;
@@ -52,6 +53,7 @@ export default function UploadsPage() {
   const [eventsTotal, setEventsTotal] = useState(0);
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState("");
   const [uploadFilter, setUploadFilter] = useState<(typeof uploadFilters)[number]>("all");
   const [webhookFilter, setWebhookFilter] = useState<(typeof webhookFilters)[number]>("all");
@@ -61,6 +63,7 @@ export default function UploadsPage() {
 
   const loadUploads = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const params = new URLSearchParams();
       if (uploadFilter !== "all") params.set("status", uploadFilter);
@@ -68,14 +71,17 @@ export default function UploadsPage() {
       params.set("page", String(page));
       params.set("limit", "20");
       const res = await fetch(`/api/uploads?${params}`, { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setUploads(data.uploads ?? []);
-        setUploadsTotal(data.total ?? 0);
-        setUnresolvedCount(data.stats?.unresolvedCount ?? data.unresolvedCount ?? 0);
+      if (!res.ok) {
+        setLoadError(true);
+        return;
       }
+      const data = await res.json();
+      setUploads(data.uploads ?? []);
+      setUploadsTotal(data.total ?? 0);
+      setUnresolvedCount(data.stats?.unresolvedCount ?? data.unresolvedCount ?? 0);
     } catch (err) {
       console.error(err);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -83,6 +89,7 @@ export default function UploadsPage() {
 
   const loadWebhooks = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const params = new URLSearchParams();
       if (webhookFilter === "resolved") params.set("resolved", "true");
@@ -92,13 +99,16 @@ export default function UploadsPage() {
       params.set("page", String(page));
       params.set("limit", "50");
       const res = await fetch(`/api/webhooks?${params}`, { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setEvents(data.events ?? []);
-        setEventsTotal(data.total ?? 0);
+      if (!res.ok) {
+        setLoadError(true);
+        return;
       }
+      const data = await res.json();
+      setEvents(data.events ?? []);
+      setEventsTotal(data.total ?? 0);
     } catch (err) {
       console.error(err);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -340,7 +350,12 @@ export default function UploadsPage() {
         </div>
       </div>
 
-      {tab === "Uploads" ? (
+      {loadError ? (
+        <AdminLoadError
+          title={tab === "Uploads" ? "Couldn't load upload sessions" : "Couldn't load webhook events"}
+          onRetry={() => void (tab === "Uploads" ? loadUploads() : loadWebhooks())}
+        />
+      ) : tab === "Uploads" ? (
         loading && uploads.length === 0 ? (
           <p className="py-12 text-center text-micro text-ink-3">Loading uploads…</p>
         ) : (

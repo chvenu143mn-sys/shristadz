@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { RefreshCw, Lock } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Lock } from "lucide-react";
 import type { FullAnalytics } from "@/lib/analytics/payload";
 import { AllVideos } from "./AllVideos";
 import { colors as C, radius as R } from "@/design-system";
+import { EmptyState } from "@/components/states/EmptyState";
+import { ErrorState } from "@/components/states/ErrorState";
 
 const card: React.CSSProperties = {
   background: C.surface,
@@ -19,14 +21,17 @@ type State =
   | { kind: "error"; message: string; locked: boolean };
 
 export function VideosTab() {
+  const router = useRouter();
   const [state, setState] = useState<State>({ kind: "loading" });
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setState({ kind: "loading" });
     try {
-      const res = await fetch("/api/creator/analytics?range=d30", { cache: "no-store" });
+      const res = await fetch("/api/creator/analytics?range=d30", { cache: "no-store", signal });
+      if (signal?.aborted) return;
       if (res.status === 403) {
         const body = await res.json().catch(() => null);
+        if (signal?.aborted) return;
         setState({ kind: "error", message: body?.error ?? "Analytics requires a paid plan", locked: true });
         return;
       }
@@ -35,14 +40,18 @@ export function VideosTab() {
         return;
       }
       const json = await res.json();
+      if (signal?.aborted) return;
       setState({ kind: "ready", data: json as FullAnalytics });
     } catch {
+      if (signal?.aborted) return;
       setState({ kind: "error", message: "Network error. Please try again.", locked: false });
     }
   }, []);
 
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   if (state.kind === "loading") {
@@ -57,28 +66,23 @@ export function VideosTab() {
 
   if (state.kind === "error") {
     return (
-      <div style={{ ...card, padding: 36, textAlign: "center" }} role="status">
-        {state.locked ? <Lock size={30} strokeWidth={1.75} aria-hidden /> : <RefreshCw size={30} strokeWidth={1.75} aria-hidden />}
-        <p style={{ margin: "12px 0 4px", fontSize: 17, fontWeight: 700, color: C.ink }}>
-          {state.locked ? "Analytics are a paid-plan feature" : "Could not load videos"}
-        </p>
-        <p style={{ margin: 0, fontSize: 13.5, color: C.ink3 }}>{state.message}</p>
+      <div style={card}>
         {state.locked ? (
-          <Link
-            href="/settings/billing"
-            style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 16, minHeight: 42, padding: "0 20px", borderRadius: R.rmd, background: C.accentCta, color: C.accentInk, fontWeight: 650, fontSize: 14, textDecoration: "none" }}
-          >
-            See Creator Silver
-          </Link>
+          <EmptyState
+            compact
+            icon={Lock}
+            title="Analytics are a paid-plan feature"
+            description={state.message}
+            actionLabel="See Creator Silver"
+            onAction={() => router.push("/settings/billing")}
+          />
         ) : (
-          <button
-            type="button"
-            onClick={() => void load()}
-            style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 16, minHeight: 42, padding: "0 20px", borderRadius: R.rmd, border: `1px solid ${C.lineStrong}`, background: "transparent", color: C.ink, fontWeight: 650, fontSize: 14, cursor: "pointer" }}
-          >
-            <RefreshCw size={15} strokeWidth={2} />
-            Retry
-          </button>
+          <ErrorState
+            compact
+            title="Could not load videos"
+            description={state.message}
+            onRetry={() => void load()}
+          />
         )}
       </div>
     );

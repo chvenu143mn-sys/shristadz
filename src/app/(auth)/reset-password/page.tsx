@@ -11,6 +11,7 @@ import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 import { useBack } from "@/hooks/useBack";
 import { AuthBrand } from "@/features/auth/AuthShared";
+import { LoadingState } from "@/components/states/LoadingState";
 import { useContent } from "@/lib/use-content";
 import "@/features/auth/auth.css";
 
@@ -85,8 +86,15 @@ function ResetPasswordForm() {
     setLoading(true);
     const fd = new FormData();
     fd.set("password", password);
-    const result = await updatePassword({}, fd);
-    setLoading(false);
+    let result: Awaited<ReturnType<typeof updatePassword>>;
+    try {
+      result = await updatePassword({}, fd);
+    } catch {
+      setError("Network error - check your connection and try again.");
+      return;
+    } finally {
+      setLoading(false);
+    }
     if (result?.error) {
       setError(result.error);
       return;
@@ -212,7 +220,7 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoadingState compact />}>
       <ResetPasswordForm />
     </Suspense>
   );

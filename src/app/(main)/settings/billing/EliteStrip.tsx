@@ -91,9 +91,10 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
     "billing.elite_aria": "Elite plan",
   });
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await api("/api/creator/elite");
+      const res = await api("/api/creator/elite", { cache: "no-store", signal });
+      if (signal?.aborted) return;
       if (res.status === 401) {
         setGrant(null);
         return;
@@ -102,15 +103,18 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
       setGrant(body?.grant ?? null);
       setError(null);
     } catch {
+      if (signal?.aborted) return;
       // A failed read must not blank the strip  -  it just leaves the invite CTA.
       setGrant(null);
     } finally {
-      setLoaded(true);
+      if (!signal?.aborted) setLoaded(true);
     }
   }, []);
 
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const run = useCallback(

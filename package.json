@@ -24,6 +24,7 @@
     "verify:lib-fork": "node scripts/verify-lib-fork.mjs",
     "verify:css": "node scripts/verify-css.mjs",
     "verify:illustrations": "node scripts/verify-illustrations.mjs",
+    "verify:ops": "node scripts/verify-ops-docs.mjs",
     "verify:routes": "node scripts/verify-routes.mjs",
     "verify:tokens": "node scripts/verify-tokens.mjs",
     "design:tokens": "node scripts/gen-tokens.mjs",

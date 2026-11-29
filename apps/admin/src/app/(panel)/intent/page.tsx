@@ -233,7 +233,7 @@ export default function IntentPage() {
               <span className="text-micro text-ink-3">Page {page}</span>
               <button
                 type="button"
-                disabled={rows.length < 50}
+                disabled={page * 50 >= total}
                 onClick={() => setPage((p) => p + 1)}
                 className="rounded-rsm border border-line bg-surface px-3 py-1.5 text-micro font-medium text-ink-2 hover:text-ink disabled:opacity-40"
               >

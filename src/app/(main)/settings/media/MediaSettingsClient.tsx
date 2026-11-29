@@ -3,7 +3,7 @@
 import { BarChart3, ChevronLeft, Clapperboard, Eye, Heart, MessageCircle, Plus, Trash2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Sheet } from "@/lib/ui/Sheet";
 import { useToast } from "@/lib/ui/Toast";
 import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
@@ -75,13 +75,20 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
   const [pendingDelete, setPendingDelete] = useState<MediaVideo | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const refetchAbort = useRef<AbortController | null>(null);
+
   // Own-video changes (encoding finished, moderation decision, new upload
   // from another device) refresh this list live.
   const refetch = useCallback(async () => {
+    refetchAbort.current?.abort();
+    const controller = new AbortController();
+    refetchAbort.current = controller;
     try {
-      const res = await fetch("/api/me/videos", { cache: "no-store" });
+      const res = await fetch("/api/me/videos", { cache: "no-store", signal: controller.signal });
+      if (controller.signal.aborted) return;
       if (!res.ok) return;
       const json = await res.json();
+      if (controller.signal.aborted) return;
       const items = (json?.videos ?? []) as Record<string, unknown>[];
       setVideos(
         items.map((item) => ({
@@ -102,6 +109,8 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
   }, []);
 
   const throttledRefetch = useThrottledLive(refetch, 15_000);
+
+  useEffect(() => () => refetchAbort.current?.abort(), []);
 
   useLiveTable({
     table: "Video",

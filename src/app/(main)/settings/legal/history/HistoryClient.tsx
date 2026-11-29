@@ -32,22 +32,27 @@ export default function HistoryClient() {
   });
   const goBack = useBack("/settings/legal");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/legal/history?limit=100");
+      const res = await fetch("/api/legal/history?limit=100", { signal });
+      if (signal?.aborted) return;
       if (!res.ok) {
         setError(true);
         return;
       }
       const json = await res.json();
+      if (signal?.aborted) return;
       setHistory(Array.isArray(json.history) ? json.history : []);
     } catch {
+      if (signal?.aborted) return;
       setError(true);
     }
   }, []);
 
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const fmtDate = (iso: string) =>

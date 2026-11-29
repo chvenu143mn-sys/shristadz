@@ -34,6 +34,7 @@ async function fetchRole(): Promise<string | null> {
   const res = await fetch("/api/flow/state?path=%2Ffeed", {
     cache: "no-store",
     credentials: "same-origin",
+    signal: AbortSignal.timeout(5_000),
   });
   if (!res.ok) throw new Error(`flow state responded ${res.status}`);
   const data = (await res.json()) as { role?: string | null };

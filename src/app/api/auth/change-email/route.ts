@@ -76,7 +76,10 @@ export async function POST(request: NextRequest) {
   );
 
   if (error) {
-    return NextResponse.json({ error: error.message ?? "Could not update email. Try again." }, { status: 400 });
+    // GoTrue messages leak internals (rate limits, SMTP failures, project refs);
+    // the client only needs a fixed, actionable string.
+    console.error("[change-email] updateUser failed:", error.message);
+    return NextResponse.json({ error: "Could not update email. Try again." }, { status: 400 });
   }
 
   void logSecurityEvent("email_changed", "main", user.id, {

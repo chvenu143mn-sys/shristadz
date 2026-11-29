@@ -84,6 +84,15 @@ describe("csvEscape", () => {
     expect(csvEscape('say "hi"')).toBe('"say ""hi"""');
     expect(csvEscape("line1\nline2")).toBe('"line1\nline2"');
   });
+
+  it("neutralises spreadsheet formulas in text cells", () => {
+    expect(csvEscape('=HYPERLINK("https://evil")')).toBe('"\'=HYPERLINK(""https://evil"")"');
+    expect(csvEscape("+cmd|' /C calc'!A0")).toBe("'+cmd|' /C calc'!A0");
+    expect(csvEscape("-1+1")).toBe("'-1+1");
+    expect(csvEscape("@SUM(A1)")).toBe("'@SUM(A1)");
+    // Numeric cells stay numeric so sums keep working.
+    expect(csvEscape(-42)).toBe("-42");
+  });
 });
 
 describe("analyticsToCsv", () => {

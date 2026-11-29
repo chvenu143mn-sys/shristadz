@@ -1,7 +1,9 @@
-﻿import { createClient } from "@/lib/supabase/server";
+﻿import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
 import { apiCreator, apiVideo, type RawCreator, type RawVideo } from "@/features/feed/mappers";
+import { LoadError } from "@/components/states/LoadError";
 import CreatorClient from "./CreatorClient";
 import { colors as C } from "@/design-system";
 
@@ -9,9 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function CreatorProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!isValidGuid(id)) {
-    return <CreatorClient creator={null} videos={[]} viewerId={null} initialFollowing={false} />;
-  }
+  if (!isValidGuid(id)) notFound();
 
   const supabase = await createClient();
   const viewer = await getCurrentUser(supabase);
@@ -21,23 +21,28 @@ export default async function CreatorProfilePage({ params }: { params: Promise<{
     supabase.rpc("get_feed_videos", { p_limit: 50, p_creator_id: id }),
   ]);
 
+  // A failed request is not a missing creator: keep the page and offer retry
+  // instead of telling every visitor the account is gone.
   if (creatorError) {
     console.error("[creator/[id]] get_user_profile failed:", creatorError.message);
-    return <CreatorClient creator={null} videos={[]} viewerId={viewer?.id ?? null} initialFollowing={false} />;
+    return (
+      <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+        <LoadError title="We couldn't load this creator" description="Something went wrong while fetching this profile. Check your connection and try again." />
+      </div>
+    );
   }
-  if (!creator) {
-    return <CreatorClient creator={null} videos={[]} viewerId={viewer?.id ?? null} initialFollowing={false} />;
-  }
+
+  // Confirmed empty result: the creator does not exist.
+  if (!creator) notFound();
 
   if (videosError) {
     console.error("[creator/[id]] get_feed_videos failed:", videosError.message);
-    return <CreatorClient creator={null} videos={[]} viewerId={viewer?.id ?? null} initialFollowing={false} />;
   }
 
   const initialFollowing = Boolean((creator as { isFollowing?: unknown } | null)?.isFollowing);
 
   return (
-    <div style={{ maxWidth: 1080, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+    <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
       <CreatorClient
         creator={apiCreator(creator as unknown as RawCreator)}
         videos={((feed as { videos?: RawVideo[] } | null)?.videos ?? []).map(apiVideo)}

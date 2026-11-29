@@ -35,11 +35,11 @@ export function EditProfileClient() {
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    fetch("/api/me")
+    const controller = new AbortController();
+    fetch("/api/me", { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((u) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setMe(u ?? null);
         if (u) {
           const d: Draft = {
@@ -51,10 +51,10 @@ export function EditProfileClient() {
           setDraft(d);
         }
       })
-      .catch(() => setMe(null));
-    return () => {
-      cancelled = true;
-    };
+      .catch(() => {
+        if (!controller.signal.aborted) setMe(null);
+      });
+    return () => controller.abort();
   }, []);
 
   const dirty = useMemo(

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { productDetailFromRpc } from "@/features/products/productDetail";
+import { LoadError } from "@/components/states/LoadError";
 import { ProductDetailClient } from "./ProductDetailClient";
 import { colors as C } from "@/design-system";
 
@@ -36,10 +37,25 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const detail = await loadProduct(id).catch(() => null);
+
+  let detail: Awaited<ReturnType<typeof loadProduct>>;
+  try {
+    detail = await loadProduct(id);
+  } catch (error) {
+    console.error("[product] load failed:", (error as Error)?.message);
+    return (
+      <div style={{ maxWidth: 960, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+        <LoadError
+          title="Couldn't load this product"
+          description="Something went wrong while fetching the product. Check your connection and try again."
+        />
+      </div>
+    );
+  }
+
   if (!detail) notFound();
   return (
-    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+    <div style={{ maxWidth: 960, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
       <ProductDetailClient detail={detail} />
     </div>
   );

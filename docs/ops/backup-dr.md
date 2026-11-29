@@ -26,18 +26,30 @@
 
 ## Restore drill (do this quarterly)
 
-1. Create a throwaway Supabase project (same region as production).
-2. Restore the latest automated backup into it (Dashboard → Backups → Restore, or `supabase db restore`).
-3. Replay any migrations newer than the backup: `supabase db push` or apply the SQL files in order.
-4. Run the app locally against the restored project (`DATABASE_URL` / `NEXT_PUBLIC_SUPABASE_URL` pointed at the throwaway).
-5. Verify: login works, feed loads, admin panel loads, video playback works.
-6. Record the drill date + result in the table below.
+**Status: NOT YET PERFORMED — no successful restorable-backup evidence exists yet.** A backup you have never restored is a hypothesis, not a backup.
 
-| Date | Restored to | Result | Issues found |
-|---|---|---|---|
-| — | — | — | — |
+Required env: `DATABASE_URL` or `SUPABASE_DB_URL` (a direct Postgres connection to a disposable database). Optional local dependency: `pg` (`npm i --no-save pg`). Never point this at production.
 
-**A backup you have never restored is a hypothesis, not a backup.**
+```bash
+node scripts/restore-drill.mjs \
+  --source <path-to-backup.sql> \
+  --tables User,Video \
+  --output docs/ops/restore-drill-evidence.json
+```
+
+The runner creates a temporary schema, restores the SQL inside a transaction, compares row counts and full-row set equality for each named table, and **rolls back** before writing evidence. It writes `docs/ops/restore-drill-evidence.json` only after every check passes; a failed or partial drill never creates evidence. The default output path is the file above. Evidence includes `passed`, `verifiedAt` and per-table counts/sample result; it does **not** claim a whole-project restore or an incident recovery.
+
+1. Export the latest automated backup into a local `.sql` file (Dashboard → Backups, or `pg_dump --data-only --inserts` from a verified source). The runner rejects `COPY ... FROM stdin` and any DDL/GRANT statements: this drill proves data restore into an existing schema, not schema recreation.
+2. Run the command above against a disposable database. Use the exact table list you want proven; add tables in later drills. The table list must already exist in the target database schema; the runner clones each table's structure with `CREATE TABLE ... (LIKE public."..." INCLUDING ALL)` inside the temporary schema.
+3. Confirm the evidence file exists and `passed: true`; if the command failed, there is no evidence and the drill did not pass.
+4. Restore the same backup into a throwaway Supabase project (same region as production), replay migrations newer than the backup (`supabase db push` or apply SQL files in order), and verify login, feed, admin panel and playback manually.
+5. Record the drill date + result in the table below only when steps 2–4 succeeded.
+
+| Date | Restored to | Tables proven | Result | Issues found |
+|---|---|---|---|---|
+| — | — | — | NOT YET PERFORMED | — |
+
+**Status note:** no drill has succeeded as of this document revision; `docs/ops/restore-drill-evidence.json` is generated only by a real run and is absent until then.
 
 ## Failure scenarios
 

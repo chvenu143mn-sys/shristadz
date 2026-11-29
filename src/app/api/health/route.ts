@@ -36,8 +36,8 @@ function safeEqual(a: string, b: string): boolean {
  * told an unauthenticated caller exactly which mitigations were live  -  e.g.
  * "redis: unconfigured" means every rate limit in the app is per-instance
  * memory rather than a shared store. The detail is still available to the
- * operator behind CRON_SECRET, and the admin panel has its own
- * requireAdmin-gated /api/health/detailed.
+ * operator behind CRON_SECRET. Public uptime monitors should use
+ * /api/health/live and /api/health/ready instead of this legacy route.
  */
 export async function GET(request: Request): Promise<Response> {
   const secret = process.env.CRON_SECRET;

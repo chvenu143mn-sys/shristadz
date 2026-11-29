@@ -1,5 +1,4 @@
 ﻿import { getCurrentUser } from "@/lib/session";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getRemainingVideoQuota, hasCreatorCapability } from "@/lib/entitlements";
 import { getFlowState } from "@/lib/flow/server";
@@ -22,7 +21,10 @@ export default async function SettingsPage() {
   const flow = await getFlowState();
 
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  // The settings layout already gated this render (requireAuthOrRedirect); if
+  // the user vanished between the two reads, the layout guard on the next
+  // navigation handles it rather than a second, competing redirect here.
+  if (!user) return null;
   const supabase = await createClient();
 
   // Mutually independent reads: blocked-users and account paths (which is two

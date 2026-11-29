@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { ChevronLeft, FileQuestion, LayoutGrid } from "lucide-react";
 import { Avatar } from "@/lib/ui/Avatar";
+import { LoadError } from "@/components/states/LoadError";
 import "@/features/category/category.css";
 
 type Category = {
@@ -29,9 +30,36 @@ const CATEGORY_ICONS: Record<string, string> = {
   "health & wellness": "🌿",
 };
 
-export default function CategoriesClient({ categories }: { categories: Category[] }) {
+export default function CategoriesClient({
+  categories,
+  loadError = false,
+}: {
+  categories: Category[];
+  loadError?: boolean;
+}) {
   const router = useRouter();
   const goBack = useBack();
+
+  if (loadError) {
+    return (
+      <div className="ct-root" role="main">
+        <h1 className="sr-only">Categories</h1>
+        <header className="ct-topbar">
+          <div className="ct-topbar-left">
+            <button type="button" aria-label="Back" onClick={() => goBack()} className="ct-backbtn">
+              <ChevronLeft size={22} strokeWidth={2} />
+            </button>
+            <span className="ct-topbar-title">Categories</span>
+          </div>
+        </header>
+        <LoadError
+          title="Couldn't load categories"
+          description="Something went wrong while fetching the category list. Check your connection and try again."
+          compact
+        />
+      </div>
+    );
+  }
 
   if (categories.length === 0) {
     return (

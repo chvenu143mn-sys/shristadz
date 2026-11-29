@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ExternalLink, MousePointerClick, Package, ShieldCheck, Ticket, X } from "lucide-react";
+import { Check, Copy, ExternalLink, MousePointerClick, Package, ShieldCheck, Ticket, X } from "lucide-react";
 import type { FeedVideo } from "@/types/feed";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import {
@@ -37,6 +37,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   const [titleExpanded, setTitleExpanded] = useState(false);
   const [extraOpens, setExtraOpens] = useState(0);
   const [freshClicks, setFreshClicks] = useState<number | null>(null);
+  const [copied, setCopied] = useState(false);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const productId = product?.id ?? null;
 
@@ -88,11 +89,34 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   const disclosure = video.disclosure ?? (product.isAffiliate ? "AFFILIATE" : null);
   const checked = checkedLabel(product.urlCheckedAt);
   const ctaLabel = allowed ? (store?.ctaLabel ?? `Open ${storeName}`) : "Link unavailable";
-  const titleNeedsToggle = product.title.length > 60;
+  const titleNeedsToggle = product.title.length > 72;
   const clicks = Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens);
   const hasOffer = Boolean(price || showMrp || discount != null);
   const hasCoupon = Boolean(product.couponCode || product.couponLabel);
   const hasDetails = Boolean(product.description || product.variant || product.quantity);
+
+  const copyCoupon = async () => {
+    if (!product.couponCode) return;
+    try {
+      await navigator.clipboard.writeText(product.couponCode);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = product.couponCode;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch {
+        // execCommand is the legacy fallback for the rejected clipboard promise above and throws where unsupported  -  setCopied below runs regardless.
+      }
+      ta.remove();
+    }
+    setCopied(true);
+    sendFeedEvents([
+      { type: "coupon_copy", targetId: video.id, meta: { productId: product.id } },
+    ]);
+    setTimeout(() => setCopied(false), 1600);
+  };
 
   const handleOpen = () => {
     if (!allowed || !cleanUrl) return;
@@ -170,13 +194,11 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
             )}
 
             {hasOffer && (
-              <div className="fn-ps-offer" role="group" aria-label="Price and discount">
+              <div className="fn-ps-offer" aria-label="Price">
                 {price && <span className="fn-ps-price">{price}</span>}
                 {showMrp && <s className="fn-ps-mrp">{formatPrice(product.mrp)}</s>}
                 {discount != null && <span className="fn-ps-discount">{discount}% off</span>}
-                {!price && !showMrp && discount == null && (
-                  <span className="fn-ps-offer-empty">Price not listed</span>
-                )}
+                {!price && !showMrp && <span className="fn-ps-offer-empty">Price not listed</span>}
               </div>
             )}
 
@@ -192,13 +214,16 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
                   </span>
                 </span>
                 {product.couponCode && (
-                  <CouponCopy
-                    code={product.couponCode}
-                    size="md"
-                    videoId={video.id}
-                    productId={product.id}
+                  <button
+                    type="button"
+                    onClick={copyCoupon}
+                    aria-live="polite"
+                    aria-label={copied ? `Coupon code ${product.couponCode} copied` : `Copy coupon code ${product.couponCode}`}
                     className="fn-ps-coupon"
-                  />
+                  >
+                    {copied ? <Check size={13} strokeWidth={2.5} aria-hidden /> : <Copy size={13} strokeWidth={2} aria-hidden />}
+                    {copied ? "Copied" : product.couponCode}
+                  </button>
                 )}
               </div>
             )}

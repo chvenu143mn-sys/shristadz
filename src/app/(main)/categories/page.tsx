@@ -29,20 +29,38 @@ export const metadata: Metadata = {
 };
 
 export default async function CategoriesPage() {
-  const categories = await cachedJson("categories:v1", 300, async () => {
-    const supabase = await createClient();
-    const { data, error } = await supabase.rpc("get_categories_with_counts");
-    if (error) throw error;
-    return (Array.isArray(data) ? data : []).map((c: any) => ({
-      id: c.id,
-      name: c.name,
-      label: c.name,
-      slug: c.slug,
-      icon: c.icon,
-      imageUrl: c.imageUrl ?? null,
-      videoCount: c.videoCount ?? 0,
-    }));
-  });
+  // A DB failure renders an explicit retry card  -  never the "No categories
+  // yet" empty state, which would read as a content problem.
+  let categories: Array<{
+    id: string;
+    name: string;
+    label: string;
+    slug: string;
+    icon?: string;
+    imageUrl: string | null;
+    videoCount: number;
+  }> = [];
+  let loadError = false;
+  try {
+    const rows = await cachedJson("categories:v1", 300, async () => {
+      const supabase = await createClient();
+      const { data, error } = await supabase.rpc("get_categories_with_counts");
+      if (error) throw error;
+      return (Array.isArray(data) ? data : []).map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        label: c.name,
+        slug: c.slug,
+        icon: c.icon,
+        imageUrl: c.imageUrl ?? null,
+        videoCount: c.videoCount ?? 0,
+      }));
+    });
+    categories = rows ?? [];
+  } catch (error) {
+    console.error("[categories] load failed:", error);
+    loadError = true;
+  }
 
-  return <CategoriesClient categories={categories ?? []} />;
+  return <CategoriesClient categories={categories} loadError={loadError} />;
 }

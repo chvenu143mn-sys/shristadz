@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, MousePointerClick, Package } from "lucide-react";
+import { ExternalLink, MousePointerClick } from "lucide-react";
 import type { FeedVideo } from "@/types/feed";
 import { destinationDomain } from "@/lib/product-url";
 import { optimizedImageUrl } from "@/lib/image";
@@ -93,50 +93,48 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
     const mrpNum = product.mrp ? Number.parseFloat(product.mrp) : null;
     const priceNum = product.price ? Number.parseFloat(product.price) : null;
     const showMrp = mrpNum != null && Number.isFinite(mrpNum) && priceNum != null && Number.isFinite(priceNum) && priceNum < mrpNum;
-    const storedDiscount =
+    const discount =
       product.discountPercent && Number.isFinite(Number.parseFloat(product.discountPercent))
         ? Math.round(Number.parseFloat(product.discountPercent))
         : null;
-    const discount =
-      storedDiscount && storedDiscount > 0
-        ? storedDiscount
-        : showMrp && priceNum && mrpNum
-          ? Math.round(((mrpNum - priceNum) / mrpNum) * 100)
-          : null;
-    const clicks = Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0);
     const image = product.realImageUrl || product.imageUrl;
     return (
       <div key={product.id} data-product-card className="fn-product-card">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={optimizedImageUrl(image, { width: 104, height: 104, fit: "cover" })}
+            src={optimizedImageUrl(image, { width: 96, height: 96, fit: "cover" })}
             alt=""
             className="fn-product-img"
-            width={52}
-            height={52}
+            width={48}
+            height={48}
             loading="lazy"
           />
         ) : (
-          <span className="fn-product-img fn-product-img--empty" aria-hidden>
-            <Package size={20} strokeWidth={1.75} />
-          </span>
+          <span className="fn-product-img" aria-hidden />
         )}
         <span className="fn-product-meta">
           <span className="fn-product-title">{product.title}</span>
-          <span className="fn-product-facts" aria-label="Price and offers">
-            {price && <span className="fn-product-price">{price}</span>}
-            {showMrp && <s className="fn-product-mrp">{formatPrice(product.mrp)}</s>}
-            {discount != null && <span className="fn-product-discount">{discount}% off</span>}
-            {product.couponCode && (
-              <CouponCopy code={product.couponCode} size="sm" videoId={video.id} productId={product.id} />
-            )}
+          <span className="fn-product-facts">
+            <span className="fn-product-sub">
+              <span className="fn-product-store">{store}</span>
+              {(price || showMrp) && (
+                <>
+                  <span aria-hidden>·</span>
+                  {showMrp && <s className="fn-product-mrp">{formatPrice(product.mrp)}</s>}
+                  {price && <span className="fn-product-price">{price}</span>}
+                </>
+              )}
+              {discount != null && <span className="fn-product-discount">{discount}% off</span>}
+              {product.couponCode && (
+                <CouponCopy code={product.couponCode} size="sm" videoId={video.id} productId={product.id} />
+              )}
+            </span>
           </span>
           <span className="fn-product-clicks">
             <MousePointerClick size={10} strokeWidth={2} aria-hidden />
-            <span className="fn-product-store">{store}</span>
-            <span aria-hidden>·</span>
-            {formatCount(clicks)} store {clicks === 1 ? "click" : "clicks"}
+            {formatCount(Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0))} store{" "}
+            {Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0) === 1 ? "click" : "clicks"}
           </span>
         </span>
         <button

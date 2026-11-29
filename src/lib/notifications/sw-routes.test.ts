@@ -101,7 +101,8 @@ describe("public/sw.js ALLOWED_ROUTES", () => {
   });
 
   it("does not reference the non-existent /notifications route", () => {
-    // The app's notification centre is /alerts. /notifications has no page.
+    // The notification centre is /activity; /alerts is kept only as a
+    // redirect alias for older push payloads. /notifications has no page.
     expect(allowed).not.toContain("/notifications");
     expect(allowed).toContain("/alerts");
   });

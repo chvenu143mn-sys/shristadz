@@ -120,6 +120,23 @@ if [ -n "$CRON_STAGED" ]; then
   fi
 fi
 
+# Ops documentation truth guard. Stale health/feature-flag paths in runbooks
+# are operationally dangerous (pagers poll removed routes). Runs on any ops or
+# architecture doc change; failures are real stale references.
+OPS_DOC_STAGED=$(git diff --cached --name-only --diff-filter=ACMR -- \
+  'docs/ops/*' 'docs/uiux-spec/04-admin-app.md' 'docs/architecture/PAGE_INVENTORY.md')
+if [ -n "$OPS_DOC_STAGED" ]; then
+  if command -v node >/dev/null 2>&1; then
+    node scripts/verify-ops-docs.mjs
+    if [ $? -ne 0 ]; then
+      echo "BLOCKED: ops docs reference removed health/feature-flag surfaces." >&2
+      exit 1
+    fi
+  else
+    echo "WARNING: node not found — skipping ops docs truth check." >&2
+  fi
+fi
+
 # lib-fork drift guard. apps/admin is a separate Vercel project that carries its
 # own copy of every src/lib module. Nothing used to enforce that they matched,
 # so the two rate-limiters drifted into three different x-forwarded-for trust

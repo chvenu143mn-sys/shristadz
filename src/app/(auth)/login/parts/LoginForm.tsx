@@ -90,8 +90,15 @@ export function LoginForm() {
     fd.set("email", email.trim());
     fd.set("password", password);
     fd.set("turnstileToken", turnstileToken ?? "");
-    const result = await signInWithPassword({}, fd);
-    setLoading(false);
+    let result: Awaited<ReturnType<typeof signInWithPassword>>;
+    try {
+      result = await signInWithPassword({}, fd);
+    } catch {
+      setErrors({ form: "Network error - check your connection and try again." });
+      return;
+    } finally {
+      setLoading(false);
+    }
     if (result?.error) {
       setErrors({ form: result.error });
       return;
@@ -136,8 +143,15 @@ export function LoginForm() {
     fd.set("email", email.trim());
     fd.set("password", password);
     fd.set("otp", otp.trim());
-    const result = await verifyLoginOtp({}, fd);
-    setOtpLoading(false);
+    let result: Awaited<ReturnType<typeof verifyLoginOtp>>;
+    try {
+      result = await verifyLoginOtp({}, fd);
+    } catch {
+      setErrors({ form: "Network error - check your connection and try again." });
+      return;
+    } finally {
+      setOtpLoading(false);
+    }
     if (result?.error) {
       setErrors({ form: result.error });
       return;

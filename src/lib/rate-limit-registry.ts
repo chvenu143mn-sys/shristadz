@@ -642,6 +642,13 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: userRead(60) },
   },
   {
+    pattern: "/api/onboarding/hashtags",
+    category: "write",
+    auth: "authenticated",
+    notes: "Onboarding interest picker. Route also caps at 10/min per IP.",
+    defaults: { POST: userWrite(10) },
+  },
+  {
     pattern: "/api/me/creator-status",
     category: "read",
     auth: "authenticated",
@@ -1319,6 +1326,13 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     category: "read",
     auth: "admin",
     notes: "Notification ops overview dashboard.",
+    defaults: { GET: adminRead(30) },
+  },
+  {
+    pattern: "/api/notifications/audience",
+    category: "read",
+    auth: "admin",
+    notes: "Recipient count preview for the broadcast composer.",
     defaults: { GET: adminRead(30) },
   },
   {

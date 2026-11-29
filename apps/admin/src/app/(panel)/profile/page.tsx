@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { Avatar } from "@/lib/ui/Avatar";
 import { Field, inputClass } from "@/components/admin/form";
+import { AdminLoadError } from "@/components/admin/AdminLoadError";
 
 type Me = {
   id: string;
@@ -17,6 +18,7 @@ type Me = {
 
 export default function AdminProfilePage() {
   const [me, setMe] = useState<Me | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [name, setName] = useState("");
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -24,17 +26,31 @@ export default function AdminProfilePage() {
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/me")
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.user) {
-          setMe(data.user);
-          setName(data.user.name ?? data.user.username);
-        }
-      })
-      .catch((err) => console.error(err));
+  const loadMe = useCallback(async () => {
+    setLoadError(false);
+    try {
+      const r = await fetch("/api/me");
+      if (!r.ok) {
+        setLoadError(true);
+        return;
+      }
+      const data = await r.json();
+      if (data.user) {
+        setMe(data.user);
+        setName(data.user.name ?? data.user.username);
+      } else {
+        setLoadError(true);
+      }
+    } catch (err) {
+      console.error(err);
+      setLoadError(true);
+    }
   }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void loadMe(), 0);
+    return () => clearTimeout(timer);
+  }, [loadMe]);
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -92,6 +108,10 @@ export default function AdminProfilePage() {
     <>
       <PageHeader title="Profile" description="Your admin account" />
 
+      {loadError ? (
+        <AdminLoadError title="Couldn't load your admin profile" onRetry={() => void loadMe()} />
+      ) : (
+        <>
       <section className="rounded-rmd border border-line bg-surface p-5">
         <div className="flex items-center gap-4">
           <Avatar alt={displayName} size={64} />
@@ -136,6 +156,8 @@ export default function AdminProfilePage() {
           </div>
         </form>
       </section>
+        </>
+      )}
     </>
   );
 }

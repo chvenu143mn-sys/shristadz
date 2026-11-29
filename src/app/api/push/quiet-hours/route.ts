@@ -4,13 +4,16 @@ import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { applyHeaders, noStoreHeaders } from "@/lib/http";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const ip = ipKey(new NextRequest("http://local"));
+    const ip = ipKey(request);
     const rl = await rateLimit({ key: `quiet-hours-get:${ip}`, limit: 30, windowMs: 60_000 });
     if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
-    await requireAuth();
+    const user = await requireAuth();
+    const userRl = await rateLimit({ key: `quiet-hours-get:user:${user.id}`, limit: 30, windowMs: 60_000 });
+    if (!userRl.ok) return rateLimitedResponse(userRl.retryAfterMs ?? 60_000);
+
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("get_my_quiet_hours");
     if (error) throw error;

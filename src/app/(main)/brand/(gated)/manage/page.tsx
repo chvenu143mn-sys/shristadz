@@ -1,10 +1,8 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Globe, ArrowUpRight, BadgeCheck, Building2, FileText } from "lucide-react";
-import { getCurrentUser } from "@/lib/session";
+import { requireAuthOrRedirect } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import { brandState, getAccountPaths } from "@/lib/account-paths";
-import { getBrandFeaturesEnabled } from "@/lib/brand-features";
 import { colors as C, radius as R } from "@/design-system";
 
 export const dynamic = "force-dynamic";
@@ -32,14 +30,10 @@ const actionLink = {
 };
 
 export default async function BrandManagePage() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
-  const paths = await getAccountPaths(user.id);
-  if (paths.role !== "BRAND") redirect("/settings");
-
+  // Gate + BRAND check + features flag live in the (gated) layout.
+  const user = await requireAuthOrRedirect();
   const supabase = await createClient();
-  if (!(await getBrandFeaturesEnabled(supabase))) redirect("/settings");
+  const paths = await getAccountPaths(user.id);
   const { data } = await supabase.rpc("get_my_brand_application");
   const app = Array.isArray(data) && data[0] ? data[0] : null;
   const row = brandState(paths.role, paths.brandApplication, paths.brandProfileComplete);

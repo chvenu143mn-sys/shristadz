@@ -7,7 +7,7 @@ import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass } from "@/components/admin/form";
 import { ArrowLeftRight, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
-import { adminGet } from "@/lib/admin-fetch";
+import { adminGet, adminMutate } from "@/lib/admin-fetch";
 
 type CategoryRow = {
   id: string;
@@ -62,18 +62,13 @@ export default function CategoriesPage() {
     setBusy(true);
     setActionError(key, null);
     try {
-      const res = await fetch(url, init);
-      const body = (await res.json().catch(() => ({}))) as any;
-      if (!res.ok) {
-        const msg = typeof body?.error === "string" && body.error ? body.error : opts.fallbackError;
-        setActionError(key, msg);
-        return false;
-      }
+      const body = await adminMutate(url, init);
       opts.onSuccess?.(body);
       return true;
     } catch (err) {
       console.error(err);
-      setActionError(key, opts.networkError);
+      const status = (err as { status?: number })?.status;
+      setActionError(key, status ? (err as Error).message : opts.networkError);
       return false;
     } finally {
       setBusy(false);

@@ -69,6 +69,9 @@ const SETTING_LABELS: Record<string, string> = {
   "site.tagline": "Tagline",
   "site.copyright": "Copyright line",
   "contact.support_email": "Support email",
+  "contact.grievance_officer": "Grievance officer name (IT Rules, 2021)",
+  "contact.grievance_address": "Grievance officer postal address",
+  "contact.grievance_email": "Grievance officer email",
   "seo.default_title": "Default page title (SEO)",
   "seo.default_description": "Default page description (SEO)",
 };

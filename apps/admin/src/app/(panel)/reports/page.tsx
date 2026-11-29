@@ -281,7 +281,10 @@ export default function ReportsPage() {
                   {loadError ? (
                     <>
                       <p className="font-medium">Couldn&apos;t load reports</p>
-                      <p className="text-label text-ink-3 mt-1">Something went wrong  -  try refreshing the page</p>
+                      <p className="text-label text-ink-3 mt-1">Check your connection and try again</p>
+                      <Button size="sm" variant="secondary" className="mt-3" onClick={() => void refetch()}>
+                        Retry
+                      </Button>
                     </>
                   ) : (
                     <>

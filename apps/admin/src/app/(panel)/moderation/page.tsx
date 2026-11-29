@@ -12,6 +12,7 @@ import { cn } from "@/utils/cn";
 import { riskPresentation, riskToneClass } from "@/lib/moderation-display";
 import { PAGE_SIZE, pageIndexFor, pushCursor, shouldReturnToHead } from "@/lib/review-page";
 import { CreatorTrustDrawer } from "./CreatorTrustDrawer";
+import { AdminLoadError } from "@/components/admin/AdminLoadError";
 import {
   RISK_BANDS,
   VIDEO_STATUS_FILTERS,
@@ -19,8 +20,65 @@ import {
   videoFilterParams,
   type VideoStatusFilter,
 } from "@/lib/review-filter";
+import { videoTransitionOk } from "@/lib/validate";
 
 const tabs = ["Videos", "Reports"] as const;
+
+/**
+ * Undo re-uses the same transition table the API enforces, so an undo can never
+ * push a row into a state the server would reject. The row goes back to the
+ * status it held before the action; when that is not directly reachable it
+ * returns to the review queue (PENDING), which is always the safe state. Null
+ * means no automatic restore is possible.
+ */
+function undoTarget(from: string, to: string): string | null {
+  if (!from || from === to) return null;
+  if (videoTransitionOk(to, from)) return from;
+  if (from !== "PENDING" && videoTransitionOk(to, "PENDING")) return "PENDING";
+  return null;
+}
+
+function confirmCopy(action: {
+  kind: "approve" | "remove" | "resolve" | "dismiss";
+  ids: string[];
+}): { title: string; body: string; cta: string } {
+  const n = action.ids.length;
+  const many = n > 1;
+  switch (action.kind) {
+    case "approve":
+      return {
+        title: many ? `Approve ${n} videos?` : "Approve this video?",
+        body: many
+          ? "They publish immediately and become visible in the app."
+          : "It publishes immediately and becomes visible in the app.",
+        cta: "Approve",
+      };
+    case "remove":
+      return {
+        title: many ? `Remove ${n} videos?` : "Remove this video?",
+        body: many
+          ? "They are hidden from the app and each creator is notified with the reason below."
+          : "It is hidden from the app and the creator is notified with the reason below.",
+        cta: "Remove",
+      };
+    case "resolve":
+      return {
+        title: many ? `Resolve ${n} reports?` : "Resolve this report?",
+        body: many
+          ? "They close as resolved and the reporters are notified."
+          : "It closes as resolved and the reporter is notified.",
+        cta: "Resolve",
+      };
+    default:
+      return {
+        title: many ? `Dismiss ${n} reports?` : "Dismiss this report?",
+        body: many
+          ? "They close without action being taken."
+          : "It closes without action being taken.",
+        cta: "Dismiss",
+      };
+  }
+}
 
 type FlaggedVideo = {
   id: string;
@@ -55,6 +113,7 @@ export default function ModerationPage() {
   const [flagged, setFlagged] = useState<FlaggedVideo[]>([]);
   const [openReports, setOpenReports] = useState<ReportRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   // Keyset paging: index 0 is the unbounded first page and each Next push
   // stores the cursor of the page it came from. `page` is only a label and an
   // index into these stacks -- it is no longer sent to the API.
@@ -80,11 +139,27 @@ export default function ModerationPage() {
   const [pendingRemove, setPendingRemove] = useState<FlaggedVideo | null>(null);
   const [pendingDismiss, setPendingDismiss] = useState<ReportRow | null>(null);
   const [removeReason, setRemoveReason] = useState("");
+  // H-9: bulk review, a confirmation on approve, undo, and keyboard review.
+  // Selection is per tab and cleared whenever the tab or the page changes.
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [confirmAction, setConfirmAction] = useState<{
+    kind: "approve" | "remove" | "resolve" | "dismiss";
+    ids: string[];
+  } | null>(null);
+  const [confirmReason, setConfirmReason] = useState("");
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
+  const [undoBatch, setUndoBatch] = useState<{
+    kind: "video" | "report";
+    label: string;
+    entries: Array<{ id: string; from: string; to: string }>;
+  } | null>(null);
+  const [focusIndex, setFocusIndex] = useState(0);
 
   const resetToHead = useCallback(() => {
     setPage(1);
     setVideoCursors([null]);
     setReportCursors([null]);
+    setFocusIndex(0);
   }, []);
 
   // Responses can land out of order (a page of 50 signed thumbnails is much
@@ -94,6 +169,7 @@ export default function ModerationPage() {
 
   const load = useCallback(() => {
     const seq = ++requestSeq.current;
+    setLoadError(false);
     const pageIndex = pageIndexFor(page, videoCursors);
     const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
     for (const [key, value] of Object.entries(
@@ -131,134 +207,238 @@ export default function ModerationPage() {
           // position a cursor cannot outrun, so fall back to it.
           const activeRows = tab === "Videos" ? flaggedRows.length : reportRows.length;
           if (shouldReturnToHead(pageIndex, activeRows)) resetToHead();
+        } else {
+          setLoadError(true);
         }
       })
-      .catch((err) => console.error(err))
+      .catch((err) => {
+        if (seq !== requestSeq.current) return;
+        console.error(err);
+        setLoadError(true);
+      })
       .finally(() => {
         if (seq === requestSeq.current) setLoading(false);
       });
   }, [page, videoCursors, reportCursors, tab, statusFilter, minRisk, duplicatesOnly, sampledOnly, resetToHead]);
 
   useEffect(() => {
-    load();
+    const timer = setTimeout(() => load(), 0);
+    return () => clearTimeout(timer);
   }, [load]);
 
-  const updateVideo = useCallback(
-    async (id: string, status: string) => {
-      if (status === "REMOVED") {
-        const target = flagged.find((v) => v.id === id) ?? null;
-        setActionError("");
-        setRemoveReason("");
-        setPendingRemove(target);
-        return;
-      }
-      setBusyId(id);
-      setActionError("");
+  // One write path for single and bulk actions: sequential, so a partial
+  // failure is reported honestly instead of leaving an unknown number applied.
+  const patchOne = useCallback(
+    async (kind: "video" | "report", id: string, status: string, reason?: string) => {
       try {
-        const res = await fetch("/api/moderation", {
+        const res = await fetch(kind === "video" ? "/api/moderation" : "/api/reports", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, status }),
+          body: JSON.stringify(kind === "video" ? { id, status, reason } : { id, status }),
         });
         if (!res.ok) {
           const body = await res.json().catch(() => ({}));
-          setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
-          return;
+          return { ok: false, error: `Action failed (${res.status}): ${body?.error ?? "unknown error"}` };
         }
-        await load();
+        return { ok: true };
       } catch (err) {
         console.error(err);
-        setActionError("Action failed. Check your connection and try again.");
-      } finally {
-        setBusyId(null);
+        return { ok: false, error: "Action failed. Check your connection and try again." };
       }
     },
-    [flagged, load]
+    []
   );
 
-  const confirmRemoveVideo = useCallback(async () => {
-    if (!pendingRemove || busyId) return;
+  const runBatch = useCallback(
+    async (kind: "video" | "report", ids: string[], status: string, reason?: string) => {
+      if (ids.length === 0) return;
+      setActionError("");
+      setUndoBatch(null);
+      if (ids.length === 1) setBusyId(ids[0]);
+      setBulkProgress({ done: 0, total: ids.length });
+      const entries: Array<{ id: string; from: string; to: string }> = [];
+      const failures: string[] = [];
+      for (const [i, id] of ids.entries()) {
+        const previous =
+          kind === "video"
+            ? (flagged.find((v) => v.id === id)?.status ?? "").toUpperCase()
+            : "OPEN";
+        const result = await patchOne(kind, id, status, reason);
+        if (result.ok && previous && previous !== status) entries.push({ id, from: previous, to: status });
+        if (!result.ok && result.error) failures.push(result.error);
+        setBulkProgress({ done: i + 1, total: ids.length });
+      }
+      setBulkProgress(null);
+      setBusyId(null);
+      setSelectedIds([]);
+      if (failures.length) {
+        setActionError(
+          failures.length === ids.length
+            ? failures[0]
+            : `${failures.length} of ${ids.length} failed. ${failures[0]}`
+        );
+      }
+      if (entries.length) {
+        const noun = kind === "video" ? (entries.length === 1 ? "video" : "videos") : entries.length === 1 ? "report" : "reports";
+        const verb =
+          status === "PUBLISHED"
+            ? "Approved"
+            : status === "REMOVED"
+              ? "Removed"
+              : status === "RESOLVED"
+                ? "Resolved"
+                : status === "DISMISSED"
+                  ? "Dismissed"
+                  : "Updated";
+        setUndoBatch({ kind, label: `${verb} ${entries.length} ${noun}`, entries });
+      }
+      load();
+    },
+    [flagged, load, patchOne]
+  );
+
+  const undoLast = useCallback(async () => {
+    if (!undoBatch) return;
+    const batch = undoBatch;
+    setUndoBatch(null);
+    setActionError("");
+    setBulkProgress({ done: 0, total: batch.entries.length });
+    const failures: string[] = [];
+    for (const [i, entry] of batch.entries.entries()) {
+      // Reports have no transition table, so reopening is always allowed.
+      // Videos must satisfy the same table the API enforces; when the exact
+      // prior status is unreachable the row goes back into the review queue.
+      const target =
+        batch.kind === "report" ? "OPEN" : undoTarget(entry.from, entry.to);
+      if (!target) {
+        failures.push(`"${entry.id}" cannot be restored automatically.`);
+        continue;
+      }
+      const result = await patchOne(batch.kind, entry.id, target);
+      if (!result.ok && result.error) failures.push(result.error);
+      setBulkProgress({ done: i + 1, total: batch.entries.length });
+    }
+    setBulkProgress(null);
+    if (failures.length) setActionError(failures[0]);
+    load();
+  }, [undoBatch, patchOne, load]);
+
+  const confirmRemoveVideo = useCallback(() => {
+    if (!pendingRemove) return;
     const id = pendingRemove.id;
     setPendingRemove(null);
-    setBusyId(id);
-    setActionError("");
-    try {
-      const res = await fetch("/api/moderation", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status: "REMOVED", reason: removeReason }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
-        return;
-      }
-      await load();
-    } catch (err) {
-      console.error(err);
-      setActionError("Action failed. Check your connection and try again.");
-    } finally {
-      setBusyId(null);
-    }
-  }, [pendingRemove, busyId, load, removeReason]);
+    void runBatch("video", [id], "REMOVED", removeReason);
+  }, [pendingRemove, runBatch, removeReason]);
 
-  const updateReport = useCallback(
-    async (id: string, status: string) => {
-      if (status === "DISMISSED") {
-        const target = openReports.find((r) => r.id === id) ?? null;
-        setActionError("");
-        setPendingDismiss(target);
-        return;
-      }
-      setBusyId(id);
-      setActionError("");
-      try {
-        const res = await fetch("/api/reports", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, status }),
-        });
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
-          return;
-        }
-        await load();
-      } catch (err) {
-        console.error(err);
-        setActionError("Action failed. Check your connection and try again.");
-      } finally {
-        setBusyId(null);
-      }
-    },
-    [openReports, load]
-  );
-
-  const confirmDismissReport = useCallback(async () => {
-    if (!pendingDismiss || busyId) return;
+  const confirmDismissReport = useCallback(() => {
+    if (!pendingDismiss) return;
     const id = pendingDismiss.id;
     setPendingDismiss(null);
-    setBusyId(id);
-    setActionError("");
-    try {
-      const res = await fetch("/api/reports", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status: "DISMISSED" }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+    void runBatch("report", [id], "DISMISSED");
+  }, [pendingDismiss, runBatch]);
+
+  const confirmPendingAction = useCallback(() => {
+    if (!confirmAction) return;
+    const { kind, ids } = confirmAction;
+    setConfirmAction(null);
+    if (kind === "approve") void runBatch("video", ids, "PUBLISHED");
+    else if (kind === "remove") void runBatch("video", ids, "REMOVED", confirmReason);
+    else if (kind === "resolve") void runBatch("report", ids, "RESOLVED");
+    else void runBatch("report", ids, "DISMISSED");
+    setConfirmReason("");
+  }, [confirmAction, confirmReason, runBatch]);
+
+  const requestVideoStatus = useCallback(
+    (video: FlaggedVideo, status: "PUBLISHED" | "REMOVED") => {
+      setActionError("");
+      if (status === "REMOVED") {
+        setRemoveReason("");
+        setPendingRemove(video);
         return;
       }
-      await load();
-    } catch (err) {
-      console.error(err);
-      setActionError("Action failed. Check your connection and try again.");
-    } finally {
-      setBusyId(null);
-    }
-  }, [pendingDismiss, busyId, load]);
+      setConfirmAction({ kind: "approve", ids: [video.id] });
+    },
+    []
+  );
+
+  const requestReportStatus = useCallback(
+    (report: ReportRow, status: "RESOLVED" | "DISMISSED") => {
+      setActionError("");
+      if (status === "DISMISSED") {
+        setPendingDismiss(report);
+        return;
+      }
+      setConfirmAction({ kind: "resolve", ids: [report.id] });
+    },
+    []
+  );
+
+  const pageIds = tab === "Videos" ? flagged.map((v) => v.id) : openReports.map((r) => r.id);
+  const allOnPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
+  const pendingCopy = confirmAction ? confirmCopy(confirmAction) : null;
+
+  const toggleSelected = useCallback((id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }, []);
+
+  // Keyboard review, mirroring the video detail page: J/K (or arrows) move,
+  // A approves/resolves, R removes/dismisses, O opens. Never fires while a
+  // dialog is open or while the operator is typing in a field.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) return;
+      }
+      if (pendingRemove || pendingDismiss || confirmAction) return;
+      const rows: Array<FlaggedVideo | ReportRow> = tab === "Videos" ? flagged : openReports;
+      if (rows.length === 0) return;
+      const key = event.key.toLowerCase();
+      if (key === "j" || event.key === "ArrowDown") {
+        event.preventDefault();
+        setFocusIndex((i) => Math.min(rows.length - 1, i + 1));
+        return;
+      }
+      if (key === "k" || event.key === "ArrowUp") {
+        event.preventDefault();
+        setFocusIndex((i) => Math.max(0, i - 1));
+        return;
+      }
+      const row = rows[Math.min(focusIndex, rows.length - 1)];
+      if (!row) return;
+      if (key === "o") {
+        event.preventDefault();
+        router.push(tab === "Videos" ? `/videos/${row.id}` : `/reports/${row.id}`);
+        return;
+      }
+      if (key === "a") {
+        event.preventDefault();
+        if (tab === "Videos") requestVideoStatus(row as FlaggedVideo, "PUBLISHED");
+        else requestReportStatus(row as ReportRow, "RESOLVED");
+        return;
+      }
+      if (key === "r" || key === "x") {
+        event.preventDefault();
+        if (tab === "Videos") requestVideoStatus(row as FlaggedVideo, "REMOVED");
+        else requestReportStatus(row as ReportRow, "DISMISSED");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [
+    tab,
+    flagged,
+    openReports,
+    focusIndex,
+    pendingRemove,
+    pendingDismiss,
+    confirmAction,
+    router,
+    requestVideoStatus,
+    requestReportStatus,
+  ]);
 
   return (
     <>
@@ -374,7 +554,15 @@ export default function ModerationPage() {
             {tab === "Videos" ? (filteredTotal ?? totalReview) : totalReports}
           </p>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page <= 1}
+              onClick={() => {
+                setFocusIndex(0);
+                setPage((p) => Math.max(1, p - 1));
+              }}
+            >
               Previous
             </Button>
             <span className="text-micro text-ink-3">Page {page}</span>
@@ -387,6 +575,7 @@ export default function ModerationPage() {
                 if (!cursor) return;
                 const setCursors = tab === "Videos" ? setVideoCursors : setReportCursors;
                 setCursors((prev) => pushCursor(prev, page, cursor));
+                setFocusIndex(0);
                 setPage((p) => p + 1);
               }}
             >
@@ -396,18 +585,94 @@ export default function ModerationPage() {
         </div>
       )}
 
-      {loading ? (
+      {!loading && !loadError && pageIds.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-rmd border border-line bg-surface px-3 py-2">
+          <label className="flex items-center gap-2 text-micro text-ink-2">
+            <input
+              type="checkbox"
+              checked={allOnPageSelected}
+              onChange={(e) => setSelectedIds(e.target.checked ? pageIds : [])}
+              aria-label="Select every row on this page"
+              className="h-4 w-4 accent-accent"
+            />
+            {selectedIds.length > 0 ? `${selectedIds.length} selected` : "Select all"}
+          </label>
+          {selectedIds.length > 0 && !bulkProgress && (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setConfirmAction({ kind: tab === "Videos" ? "approve" : "resolve", ids: selectedIds })}
+              >
+                <Check size={15} /> {tab === "Videos" ? "Approve" : "Resolve"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-error hover:text-error"
+                onClick={() => {
+                  setConfirmReason("");
+                  setConfirmAction({ kind: tab === "Videos" ? "remove" : "dismiss", ids: selectedIds });
+                }}
+              >
+                <Trash2 size={15} /> {tab === "Videos" ? "Remove" : "Dismiss"}
+              </Button>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="text-micro text-ink-3 underline-offset-2 hover:text-ink hover:underline"
+              >
+                Clear
+              </button>
+            </>
+          )}
+          {bulkProgress && (
+            <span className="text-micro text-ink-3" aria-live="polite">
+              Working… {bulkProgress.done}/{bulkProgress.total}
+            </span>
+          )}
+          {undoBatch && !bulkProgress && (
+            <span className="ml-auto flex items-center gap-2 text-micro text-ink-3">
+              {undoBatch.label}
+              <button
+                type="button"
+                onClick={() => void undoLast()}
+                className="rounded-rsm border border-line px-2 py-1 text-micro font-medium text-ink transition-colors duration-state ease-calm hover:text-accent"
+              >
+                Undo
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+
+      {loadError ? (
+        <AdminLoadError
+          title={tab === "Videos" ? "Couldn't load the moderation queue" : "Couldn't load open reports"}
+          onRetry={load}
+        />
+      ) : loading ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading queue…</p>
       ) : tab === "Videos" ? (
         <div className="flex flex-col gap-3">
-          {flagged.map((v) => {
+          {flagged.map((v, i) => {
             const risk = riskPresentation(v.riskScore, v.moderationDecision);
             const reason = v.flagReason ?? v.moderationReasons?.[0] ?? null;
             return (
               <div
                 key={v.id}
-                className="flex flex-wrap items-center gap-4 rounded-rmd border border-line bg-surface p-4 transition-colors duration-state ease-calm hover:border-white/20"
+                className={cn(
+                  "flex flex-wrap items-center gap-4 rounded-rmd border bg-surface p-4 transition-colors duration-state ease-calm",
+                  focusIndex === i ? "border-accent" : "border-line hover:border-white/20"
+                )}
               >
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(v.id)}
+                  onChange={() => toggleSelected(v.id)}
+                  aria-label={`Select ${v.caption}`}
+                  className="h-4 w-4 shrink-0 accent-accent"
+                />
                 {v.thumbnailUrl ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
@@ -469,10 +734,10 @@ export default function ModerationPage() {
                   <Button variant="secondary" size="sm" onClick={() => router.push(`/videos/${v.id}`)}>
                     <Eye size={15} /> Review
                   </Button>
-                  <Button variant="secondary" size="sm" disabled={busyId === v.id} onClick={() => updateVideo(v.id, "PUBLISHED")}>
+                  <Button variant="secondary" size="sm" disabled={busyId === v.id} onClick={() => requestVideoStatus(v, "PUBLISHED")}>
                     <Check size={15} /> {busyId === v.id ? "Working…" : "Approve"}
                   </Button>
-                  <Button variant="ghost" size="sm" disabled={busyId === v.id} className="text-error hover:text-error" onClick={() => updateVideo(v.id, "REMOVED")}>
+                  <Button variant="ghost" size="sm" disabled={busyId === v.id} className="text-error hover:text-error" onClick={() => requestVideoStatus(v, "REMOVED")}>
                     <Trash2 size={15} /> {busyId === v.id ? "Working…" : "Remove"}
                   </Button>
                 </div>
@@ -489,8 +754,21 @@ export default function ModerationPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          {openReports.map((r) => (
-            <div key={r.id} className="flex flex-wrap items-center gap-4 rounded-rmd border border-line bg-surface p-4">
+          {openReports.map((r, i) => (
+            <div
+              key={r.id}
+              className={cn(
+                "flex flex-wrap items-center gap-4 rounded-rmd border bg-surface p-4 transition-colors duration-state ease-calm",
+                focusIndex === i ? "border-accent" : "border-line hover:border-white/20"
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={selectedIds.includes(r.id)}
+                onChange={() => toggleSelected(r.id)}
+                aria-label={`Select report on ${r.target}`}
+                className="h-4 w-4 shrink-0 accent-accent"
+              />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
                   <span>{r.target}</span>
@@ -503,10 +781,10 @@ export default function ModerationPage() {
                 <Button variant="primary" size="sm" onClick={() => router.push(`/reports/${r.id}`)}>
                   <Eye size={15} /> Open
                 </Button>
-                <Button variant="secondary" size="sm" disabled={busyId === r.id} onClick={() => updateReport(r.id, "RESOLVED")}>
+                <Button variant="secondary" size="sm" disabled={busyId === r.id} onClick={() => requestReportStatus(r, "RESOLVED")}>
                   <Check size={15} /> {busyId === r.id ? "Working…" : "Resolve"}
                 </Button>
-                <Button variant="ghost" size="sm" disabled={busyId === r.id} className="text-error hover:text-error" onClick={() => updateReport(r.id, "DISMISSED")}>
+                <Button variant="ghost" size="sm" disabled={busyId === r.id} className="text-error hover:text-error" onClick={() => requestReportStatus(r, "DISMISSED")}>
                   <Trash2 size={15} /> {busyId === r.id ? "Working…" : "Dismiss"}
                 </Button>
               </div>
@@ -519,6 +797,54 @@ export default function ModerationPage() {
           )}
         </div>
       )}
+
+      <Sheet
+        open={confirmAction !== null && pendingCopy !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConfirmAction(null);
+            setConfirmReason("");
+          }
+        }}
+      >
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{pendingCopy?.title ?? "Confirm"}</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            {pendingCopy?.body ?? ""}
+          </p>
+          {confirmAction?.kind === "remove" && (
+            <textarea
+              value={confirmReason}
+              onChange={(e) => setConfirmReason(e.target.value)}
+              placeholder="Reason for removal (recorded in audit log, sent to each creator)"
+              rows={3}
+              style={{ width: "100%", marginTop: 12, padding: 8, borderRadius: 8, border: "1px solid rgba(255,255,255,.12)", background: "rgba(255,255,255,.06)", color: "inherit", fontSize: 13 }}
+            />
+          )}
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button
+              variant="secondary"
+              fullWidth
+              disabled={bulkProgress !== null}
+              onClick={() => {
+                setConfirmAction(null);
+                setConfirmReason("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              className={confirmAction?.kind === "remove" || confirmAction?.kind === "dismiss" ? "bg-like text-white hover:brightness-110" : undefined}
+              disabled={bulkProgress !== null}
+              onClick={confirmPendingAction}
+            >
+              {bulkProgress ? "Working…" : pendingCopy?.cta ?? "Confirm"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
 
       <Sheet open={pendingRemove !== null} onOpenChange={(open) => { if (!open) setPendingRemove(null); }}>
         <div style={{ padding: 20 }}>

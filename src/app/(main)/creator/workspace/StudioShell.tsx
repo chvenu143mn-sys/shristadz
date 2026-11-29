@@ -105,7 +105,7 @@ export function StudioShell({
       </aside>
 
       {/* Content */}
-      <div style={{ flex: 1, minWidth: 0, padding: "28px 32px 64px", maxWidth: 1080, margin: "0 auto" }}>
+      <div style={{ flex: 1, minWidth: 0, padding: "28px 32px 64px", maxWidth: 720, margin: "0 auto" }}>
         {children}
       </div>
     </div>

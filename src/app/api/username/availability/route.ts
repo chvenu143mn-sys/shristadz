@@ -92,7 +92,10 @@ export async function GET(request: Request) {
 
     if (rpcError) {
       console.error("[username] availability rpc failed:", rpcError.message, rpcError.code);
-      return NextResponse.json({ available: false, reason: "Unable to check username." });
+      return NextResponse.json(
+        { available: null, reason: "Unable to check right now. Try again." },
+        { status: 503, headers: { "Retry-After": "5" } }
+      );
     }
 
     const body =
@@ -103,6 +106,9 @@ export async function GET(request: Request) {
     return NextResponse.json(body);
   } catch (e) {
     console.error("[username] unexpected error:", e);
-    return NextResponse.json({ available: false, reason: "Check timed out. Try again." });
+    return NextResponse.json(
+      { available: null, reason: "Unable to check right now. Try again." },
+      { status: 503, headers: { "Retry-After": "5" } }
+    );
   }
 }

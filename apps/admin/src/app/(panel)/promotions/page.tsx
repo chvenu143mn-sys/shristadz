@@ -8,6 +8,7 @@ import { Avatar } from "@/lib/ui/Avatar";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { cn } from "@/utils/cn";
+import { AdminLoadError } from "@/components/admin/AdminLoadError";
 
 const tabs = ["PENDING", "ALL"] as const;
 
@@ -27,6 +28,7 @@ type RequestRow = {
 export default function PromotionsPage() {
   const [rows, setRows] = useState<RequestRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [tab, setTab] = useState<(typeof tabs)[number]>("PENDING");
   const [currentAdminId, setCurrentAdminId] = useState("");
   const [busyId, setBusyId] = useState("");
@@ -34,23 +36,28 @@ export default function PromotionsPage() {
   const [pendingDecision, setPendingDecision] = useState<{ row: RequestRow; approve: boolean } | null>(null);
 
   const load = useCallback(() => {
+    setLoading(true);
+    setLoadError(false);
     fetch(`/api/promotions?status=${tab}`)
-      .then((res) => {
-        setLoading(true);
-        return res.ok ? res.json() : null;
-      })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data) {
           setRows(data.requests ?? []);
           setCurrentAdminId(data.currentAdminId ?? "");
+        } else {
+          setLoadError(true);
         }
       })
-      .catch((err) => console.error(err))
+      .catch((err) => {
+        console.error(err);
+        setLoadError(true);
+      })
       .finally(() => setLoading(false));
   }, [tab]);
 
   useEffect(() => {
-    load();
+    const timer = setTimeout(() => load(), 0);
+    return () => clearTimeout(timer);
   }, [load]);
 
   const decide = useCallback(
@@ -171,7 +178,9 @@ export default function PromotionsPage() {
         ))}
       </div>
 
-      {loading && rows.length === 0 ? (
+      {loadError ? (
+        <AdminLoadError title="Couldn't load promotions" onRetry={load} />
+      ) : loading && rows.length === 0 ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading promotions…</p>
       ) : rows.length === 0 ? (
         <p className="py-12 text-center text-micro text-ink-3">

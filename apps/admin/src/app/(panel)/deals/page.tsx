@@ -255,6 +255,29 @@ export default function DealsPage() {
 
   const sheetDeal = useMemo(() => rows.find((r) => r.id === sheetId) ?? null, [rows, sheetId]);
 
+  const [confirmAction, setConfirmAction] = useState<{ ids: string[]; status: string; label: string } | null>(null);
+
+  const requestStatus = (id: string, status: string, label: string) => {
+    if (status === "ARCHIVED" || status === "EXPIRED") {
+      setConfirmAction({ ids: [id], status, label });
+      return;
+    }
+    void updateStatus(id, status);
+  };
+
+  const requestBulkAction = (targetStatus: string, label: string) => {
+    if (selectedRows.size === 0) return;
+    if (!bulkAllowed(targetStatus)) {
+      setActionError("bulk", "That transition is not legal for every selected deal.");
+      return;
+    }
+    if (targetStatus === "ARCHIVED" || targetStatus === "EXPIRED") {
+      setConfirmAction({ ids: Array.from(selectedRows), status: targetStatus, label });
+      return;
+    }
+    void applyBulkAction(targetStatus);
+  };
+
   const columns: Column<DealRow>[] = [
     {
       key: "title",
@@ -314,7 +337,7 @@ export default function DealsPage() {
               size="sm"
               className={a.danger ? "text-error hover:text-error" : undefined}
               disabled={isBusy(d.id)}
-              onClick={() => updateStatus(d.id, a.status)}
+              onClick={() => requestStatus(d.id, a.status, a.label)}
             >
               {isBusy(d.id) ? "Working..." : a.label}
             </Button>
@@ -395,7 +418,7 @@ export default function DealsPage() {
                       variant={a.status === "ACTIVE" ? "primary" : "secondary"}
                       size="sm"
                       disabled={!bulkAllowed(a.status) || bulkBusy}
-                      onClick={() => void applyBulkAction(a.status)}
+                      onClick={() => requestBulkAction(a.status, a.label)}
                     >
                       {a.label}
                     </Button>
@@ -476,11 +499,48 @@ export default function DealsPage() {
                   size="sm"
                   className={a.danger ? "text-error hover:text-error" : undefined}
                   disabled={isBusy(sheetDeal.id)}
-                  onClick={() => void updateStatus(sheetDeal.id, a.status)}
+                  onClick={() => requestStatus(sheetDeal.id, a.status, a.label)}
                 >
                   {isBusy(sheetDeal.id) ? "Working..." : a.label}
                 </Button>
               ))}
+            </div>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet
+        open={confirmAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmAction(null);
+        }}
+      >
+        {confirmAction && (
+          <div className="p-6">
+            <h2 className="text-headline text-ink">
+              {confirmAction.label} {confirmAction.ids.length} deal{confirmAction.ids.length === 1 ? "" : "s"}?
+            </h2>
+            <p className="mt-2 text-label text-ink-2">
+              {confirmAction.status === "ARCHIVED"
+                ? "Archived deals stop showing in the feed and leave the review queue until someone restores them."
+                : "Expired deals stop showing in the feed immediately."}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="secondary" size="sm" onClick={() => setConfirmAction(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  const action = confirmAction;
+                  setConfirmAction(null);
+                  if (action.ids.length === 1) void updateStatus(action.ids[0], action.status);
+                  else void applyBulkAction(action.status);
+                }}
+              >
+                {confirmAction.label}
+              </Button>
             </div>
           </div>
         )}

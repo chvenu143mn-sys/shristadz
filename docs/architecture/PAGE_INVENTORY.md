@@ -91,8 +91,8 @@
 ## 6. Admin routes
 
 - Auth: `/login` (password+Turnstile+OTP fallback), `/login/mfa` (authenticator/recovery), `/gate/unlock` (ADMIN_ACCESS_KEY → 24h cookie).
-- Panel (`(panel)/`): dashboard, applications (brand/creator/elite), users, videos, uploads, moderation, comments, reports, deals, brands, creators, catalog, categories, deal-categories, pricing, promotions, referrals, analytics, cohorts, scaling, intent, search-misses, notifications (overview/queue/devices), campaigns, pilots, legal (+pending/versions), cms, feature-flags, settings, maintenance, storage, backup, health, push-health, audit-logs, security (+rate-limits), api-keys, waitlist, profile, brand-dashboard, support.
-- API (`api/`): ~60 service-role routes (users, videos, uploads, apps, deals, brands, creators, catalog, categories, legal, notifications, campaigns, pilots, analytics, reports, audit-logs, security-events, feature-flags, settings, maintenance, storage, backup, health, counts, me, webhooks, referrals, search-misses, inbox, moderation, promotions, pricing, scaling, cohorts, push-health, admin-rate-limits, deal-categories, comments, waitlist, etc.).
+- Panel (`(panel)/`): dashboard, applications (brand/creator/elite), users, videos, uploads, moderation, comments, reports, deals, brands, creators, catalog, categories, deal-categories, pricing, promotions, referrals, analytics, cohorts, scaling, intent, search-misses, notifications (overview/queue/devices), campaigns, pilots, legal (+pending/versions), cms, settings, maintenance, storage, backup, health, push-health, audit-logs, security (+rate-limits), api-keys, waitlist, profile, brand-dashboard, support.
+- API (`api/`): ~60 service-role routes (users, videos, uploads, apps, deals, brands, creators, catalog, categories, legal, notifications, campaigns, pilots, analytics, reports, audit-logs, security-events, settings, maintenance, storage, backup, health, counts, me, webhooks, referrals, search-misses, inbox, moderation, promotions, pricing, scaling, cohorts, push-health, admin-rate-limits, deal-categories, comments, waitlist, etc.).
 
 ## 7. Confirmed defects / observations
 

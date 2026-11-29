@@ -1,8 +1,11 @@
 import type { AnalyticsPayload } from "./derive";
 
 export function csvEscape(v: string | number): string {
-  const s = String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  let s = String(v);
+  // Spreadsheet formula injection: a cell starting with = + - @ is executed by
+  // Excel/Sheets. Prefix with an apostrophe so it stays literal text.
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 /** Three sections: totals (with previous period), daily series, top videos. */

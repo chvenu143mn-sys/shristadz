@@ -319,22 +319,21 @@ export default function BillingClient(props: BillingClientProps) {
     purchaseState.kind === "checkout_starting" && purchaseState.plan === cardId;
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     void (async () => {
       try {
-        const res = await fetch("/api/billing/status", { cache: "no-store" });
+        const res = await fetch("/api/billing/status", { cache: "no-store", signal: controller.signal });
+        if (controller.signal.aborted) return;
         if (!res.ok) return;
         const body = await res.json();
-        if (!cancelled && body?.pendingPlanChange) {
+        if (!controller.signal.aborted && body?.pendingPlanChange) {
           setPendingPlanChange(body.pendingPlanChange);
         }
       } catch {
-        if (!cancelled) setPendingPlanChange(null);
+        if (!controller.signal.aborted) setPendingPlanChange(null);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, []);
 
   // Commercial-terms gate: subscription checkout enforces pending required
@@ -342,13 +341,14 @@ export default function BillingClient(props: BillingClientProps) {
   // the customer can accept them in place instead of hitting a wall after
   // clicking Buy.
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     void (async () => {
       try {
-        const res = await fetch("/api/billing/requirements", { cache: "no-store" });
+        const res = await fetch("/api/billing/requirements", { cache: "no-store", signal: controller.signal });
+        if (controller.signal.aborted) return;
         if (!res.ok) return;
         const body = await res.json().catch(() => null);
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           const reqs = Array.isArray(body?.requirements) ? body.requirements : [];
           setCommercialReqs(reqs as CommercialReq[]);
           if (reqs.length === 0) setCommercialAccepted(true);
@@ -357,9 +357,7 @@ export default function BillingClient(props: BillingClientProps) {
         // Requirements are a best-effort helper; checkout still enforces.
       }
     })();
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, []);
 
   async function acceptCommercial() {

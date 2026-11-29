@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { apiCreator, type RawCreator } from "@/features/feed/mappers";
 import { loadFeed } from "@/features/feed/loadFeed";
 import { getFlowState } from "@/lib/flow/server";
+import { LoadError } from "@/components/states/LoadError";
 import { PublicProfilePage } from "./ProfileClient";
 
 const fetchProfileByUsername = cache(async (username: string) => {
   if (!/^[a-z0-9_]{1,30}$/i.test(username)) return null;
   const supabase = await createClient();
-  const { data } = await supabase.rpc("get_user_profile_by_username", {
+  const { data, error } = await supabase.rpc("get_user_profile_by_username", {
     p_username: username,
   });
+  if (error) throw error;
   return data ?? null;
 });
 
@@ -21,7 +24,12 @@ export async function generateMetadata({
   params: Promise<{ username: string }>;
 }): Promise<Metadata> {
   const { username } = await params;
-  const profile = await fetchProfileByUsername(username);
+  let profile: Awaited<ReturnType<typeof fetchProfileByUsername>>;
+  try {
+    profile = await fetchProfileByUsername(username);
+  } catch {
+    return { title: "User not found" };
+  }
 
   if (!profile) {
     return { title: "User not found" };
@@ -61,8 +69,21 @@ export default async function UserProfilePage({
   params: Promise<{ username: string }>;
 }) {
   const { username } = await params;
-  const profile = await fetchProfileByUsername(username);
-  const creator = profile ? apiCreator(profile as unknown as RawCreator) : null;
+  let profile: Awaited<ReturnType<typeof fetchProfileByUsername>>;
+  try {
+    profile = await fetchProfileByUsername(username);
+  } catch (err) {
+    console.error(
+      "[u/username] get_user_profile_by_username failed:",
+      err instanceof Error ? err.message : String(err)
+    );
+    return <LoadError title="We couldn't load this profile" description="Something went wrong while fetching it. Check your connection and try again." />;
+  }
+
+  // Unknown handle (or one that can never exist) is a real 404.
+  if (!profile) notFound();
+
+  const creator = apiCreator(profile as unknown as RawCreator);
 
   // The grid is the page's only real content, and /api/feed runs the exact same
   // helper  -  resolving it here paints it in the SSR HTML instead of one round

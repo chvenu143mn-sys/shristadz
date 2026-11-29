@@ -12,6 +12,7 @@ import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { PLAN_ORDER } from "@/lib/plans";
 import { adminGet } from "@/lib/admin-fetch";
+import { AdminLoadError } from "@/components/admin/AdminLoadError";
 
 const filters = ["all", "active", "suspended"] as const;
 
@@ -50,6 +51,7 @@ export default function UsersPage() {
   const [rows, setRows] = useState<UserRow[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const params = {
     ...(filter !== "all" ? { suspended: filter === "suspended" ? "true" : "false" } : {}),
@@ -62,6 +64,8 @@ export default function UsersPage() {
   );
 
   const refetch = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const search = new URLSearchParams(JSON.parse(paramsKey) as Array<[string, string]>).toString();
       const data = await adminGet<{ users?: UserRow[]; total?: number }>(`/api/users?${search}`);
@@ -69,6 +73,7 @@ export default function UsersPage() {
       setTotal(data.total ?? 0);
     } catch (err) {
       console.error(err);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -350,7 +355,9 @@ export default function UsersPage() {
         </p>
       )}
 
-      {loading && rows.length === 0 ? (
+      {loadError ? (
+        <AdminLoadError title="Couldn't load users" onRetry={() => void refetch()} />
+      ) : loading && rows.length === 0 ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading users…</p>
       ) : (
         <>
@@ -362,7 +369,7 @@ export default function UsersPage() {
                 Previous
               </Button>
               <span className="text-micro text-ink-3">Page {page}</span>
-              <Button variant="secondary" size="sm" disabled={rows.length < 50} onClick={() => setPage((p) => p + 1)}>
+              <Button variant="secondary" size="sm" disabled={page * 50 >= total} onClick={() => setPage((p) => p + 1)}>
                 Next
               </Button>
             </div>

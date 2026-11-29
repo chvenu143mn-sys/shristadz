@@ -125,16 +125,23 @@ async function maintenanceEnabled(): Promise<boolean> {
 // `Sec-Fetch-Site` is sent by every modern browser, so it closes the cross-site
 // case even when Origin is missing, without breaking server-to-server callers
 // (Bunny/Razorpay webhooks, Vercel cron) which send neither header.
+function allowlistedOrigin(request: NextRequest): string | null {
+  const origin = request.headers.get("origin");
+  if (!origin) return null;
+  const host = request.headers.get("host");
+  if (host && (origin === `https://${host}` || origin === `http://${host}`)) return origin;
+  const allowlist = process.env.CORS_ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+  return allowlist.some((o) => origin === o || origin === `${o}/`) ? origin : null;
+}
+
 function allowedOrigin(request: NextRequest): boolean {
   const site = request.headers.get("sec-fetch-site");
-  if (site === "cross-site") return false;
-
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-  const host = request.headers.get("host");
-  if (host && (origin === `https://${host}` || origin === `http://${host}`)) return true;
-  const allowlist = process.env.CORS_ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
-  return allowlist.some((o) => origin === o || origin === `${o}/`);
+  // Browsers mark every CORS PREFLIGHT as cross-site; Origin is the only
+  // signal available there, so the allowlist must be consulted instead of
+  // short-circuiting (that made CORS_ALLOWED_ORIGINS inert).
+  if (site === "cross-site" && request.method !== "OPTIONS") return false;
+  if (!request.headers.get("origin")) return true;
+  return allowlistedOrigin(request) !== null;
 }
 
 // Agentic crawlers get server-rendered markdown instead of the JS app shell,
@@ -532,6 +539,15 @@ export async function middleware(request: NextRequest) {
   // mirrors refreshed auth cookies AND stamps the session marker.
   const respond = (response: NextResponse, authCookies: ResponseCookie[] | null) => {
     const stamped = stampSessionMarker(respondBase(response, authCookies), request);
+    // Cross-origin API replies: echo the allowlisted origin on the ACTUAL
+    // response too, not just the preflight, otherwise the browser receives the
+    // body but refuses to expose it to the caller. Denied origins never reach
+    // here with a 2xx (the same-origin gate above answers 403) and get no ACAO.
+    if (request.nextUrl.pathname.startsWith("/api/") && request.headers.get("origin")) {
+      stamped.headers.append("Vary", "Origin");
+      const allowed = allowlistedOrigin(request);
+      if (allowed) stamped.headers.set("Access-Control-Allow-Origin", allowed);
+    }
     if (timing) {
       timing.mark("mw_total", "middleware entry to response");
       const st = timing.header();
@@ -592,6 +608,21 @@ export async function middleware(request: NextRequest) {
   if (request.method === "OPTIONS") {
     if (!allowedOrigin(request)) {
       return respond(new NextResponse(null, { status: 403, headers: { "x-gn-rid": rid } }), authCookies);
+    }
+    // A CORS preflight must terminate here: NextResponse.next() would forward
+    // the OPTIONS to a route that exports no handler and answer 405, which the
+    // browser treats as a failed preflight.
+    if (request.nextUrl.pathname.startsWith("/api/") && request.headers.get("origin")) {
+      const preflight = new NextResponse(null, { status: 204 });
+      preflight.headers.set("x-gn-rid", rid);
+      preflight.headers.set("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS");
+      preflight.headers.set(
+        "Access-Control-Allow-Headers",
+        request.headers.get("access-control-request-headers") ??
+          "Authorization, Content-Type, X-Requested-With"
+      );
+      preflight.headers.set("Access-Control-Max-Age", "600");
+      return respond(preflight, authCookies);
     }
     const ok = NextResponse.next({ request: { headers: requestHeaders } });
     ok.headers.set("x-gn-rid", rid);

@@ -43,8 +43,15 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
     setLoading(true);
     const fd = new FormData();
     fd.set("email", email.trim());
-    const result = await resetPassword({}, fd);
-    setLoading(false);
+    let result: Awaited<ReturnType<typeof resetPassword>>;
+    try {
+      result = await resetPassword({}, fd);
+    } catch {
+      setError("Network error - check your connection and try again.");
+      return;
+    } finally {
+      setLoading(false);
+    }
     if (result?.error) {
       setError(result.error);
       return;

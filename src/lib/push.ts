@@ -60,7 +60,10 @@ async function fetchServerVapidKey(): Promise<string> {
   if (cachedServerKeyPromise) return cachedServerKeyPromise;
   cachedServerKeyPromise = (async () => {
     try {
-      const res = await fetch("/api/push/vapid-public-key", { cache: "no-store" });
+      const res = await fetch("/api/push/vapid-public-key", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(8_000),
+      });
       if (!res.ok) throw new Error(`vapid API ${res.status}`);
       const data = (await res.json()) as { publicKey: string | null };
       cachedServerKey = data.publicKey ?? "";
@@ -133,6 +136,7 @@ export async function unsubscribeFromPush(): Promise<boolean> {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ endpoint }),
+        signal: AbortSignal.timeout(8_000),
       });
     } catch {
       // ignore  -  best effort
@@ -159,6 +163,7 @@ export async function sendSubscriptionToBackend(
       p256dh: keys.p256dh,
       auth: keys.auth,
     }),
+    signal: AbortSignal.timeout(8_000),
   });
 
   if (!res.ok) {

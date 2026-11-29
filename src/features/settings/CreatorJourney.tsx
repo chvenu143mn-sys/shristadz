@@ -231,7 +231,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
   const free = planCard("FREE");
 
   return (
-    <div style={{ width: "100%", maxWidth: 1440, margin: "0 auto", padding: "40px 40px 96px" }}>
+    <div style={{ width: "100%", maxWidth: 960, margin: "0 auto", padding: "40px 40px 96px" }}>
       {/* Stepper */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 56 }}>
         {(["none", "pending", "choose", "active"] as Phase[]).map((p, i) => {

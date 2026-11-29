@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { UniversalBack } from "@/features/legal/UniversalBack";
+import { getGrievanceOfficer } from "@/lib/grievance-officer";
 import "@/features/legal/legal.css";
 import "@/features/static/static.css";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Grievance Policy",
@@ -9,7 +13,13 @@ export const metadata: Metadata = {
     "Getnayi grievance redressal policy under India's IT (Intermediary Guidelines) Rules, 2021 and the Digital Personal Data Protection Act, 2023.",
 };
 
-export default function GrievancePolicyPage() {
+export default async function GrievancePolicyPage() {
+  const officer = await getGrievanceOfficer();
+  // Fail closed: the publication of a name and a postal address is itself the
+  // compliance requirement, so an unfilled officer is a 404, never a page with
+  // bracketed placeholders a reviewer could mistake for published policy.
+  if (!officer) notFound();
+
   return (
     <div className="stc-root">
       <header className="stc-topbar">
@@ -36,7 +46,7 @@ export default function GrievancePolicyPage() {
                 <tbody>
                   <tr>
                     <td>Name</td>
-                    <td>[Name — to be finalised by legal counsel]</td>
+                    <td>{officer.name}</td>
                   </tr>
                   <tr>
                     <td>Designation</td>
@@ -44,13 +54,13 @@ export default function GrievancePolicyPage() {
                   </tr>
                   <tr>
                     <td>Address</td>
-                    <td>[Registered office address, India — to be finalised by legal counsel]</td>
+                    <td>{officer.address}</td>
                   </tr>
                   <tr>
                     <td>Email</td>
                     <td>
-                      <a href="mailto:privacy@getnayi.com" className="lg-link">
-                        privacy@getnayi.com
+                      <a href={`mailto:${officer.email}`} className="lg-link">
+                        {officer.email}
                       </a>
                     </td>
                   </tr>

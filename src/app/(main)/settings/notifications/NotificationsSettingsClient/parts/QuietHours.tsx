@@ -79,11 +79,13 @@ export function QuietHoursSection() {
     sat: t["settings.quiet_day_sat"],
   };
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/push/quiet-hours", { cache: "no-store" });
+      const res = await fetch("/api/push/quiet-hours", { cache: "no-store", signal });
+      if (signal?.aborted) return;
       if (res.ok) {
         const data = await res.json();
+        if (signal?.aborted) return;
         setState({
           enabled: !!data.enabled,
           timezone: typeof data.timezone === "string" ? data.timezone : "UTC",
@@ -94,14 +96,17 @@ export function QuietHoursSection() {
         });
       }
     } catch {
+      if (signal?.aborted) return;
       setError("Couldn't load quiet hours.");
     } finally {
-      setLoaded(true);
+      if (!signal?.aborted) setLoaded(true);
     }
   }, []);
 
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const toggleDay = (day: number) => {

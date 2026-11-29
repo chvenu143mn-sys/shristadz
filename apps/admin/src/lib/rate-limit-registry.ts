@@ -1318,6 +1318,13 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: adminRead(30) },
   },
   {
+    pattern: "/api/notifications/audience",
+    category: "read",
+    auth: "admin",
+    notes: "Recipient count preview for the broadcast composer.",
+    defaults: { GET: adminRead(30) },
+  },
+  {
     pattern: "/api/notifications/devices",
     category: "read",
     auth: "admin",

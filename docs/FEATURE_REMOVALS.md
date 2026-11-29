@@ -37,7 +37,7 @@ Scope: owner-mandated removal of creator-earnings and affiliate-commission syste
 | `src/app/api/r/affiliate/route.ts` | route (GET+POST beacon) | **deleted** |
 | affiliate beacon in `src/lib/open-store.ts` | click tracking POST | removed (store-open preserved) |
 | `affiliate_clicks` insert | code path | gone with the route |
-| `creator_affiliate` | admin feature flag | removed from `apps/admin/src/app/api/feature-flags/route.ts` |
+| `creator_affiliate` | admin feature flag | removed with the retired admin feature-flags surface |
 | `affiliate_click` query in `apps/admin/src/app/api/brand-dashboard/route.ts` | admin read | removed (views-only now) |
 | "affiliate clicks / r/affiliate" copy in brand-dashboard page | admin UI | removed |
 

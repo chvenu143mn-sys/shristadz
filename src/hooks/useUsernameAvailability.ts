@@ -87,8 +87,15 @@ export function useUsernameAvailability(
     fetch(`/api/username/availability?username=${encodeURIComponent(value)}`, {
       signal: controller.signal,
     })
-      .then((r) => r.json())
-      .then((d: { available?: boolean; reason?: string }) => {
+      .then(async (r) => {
+        if (r.ok === false) {
+          // An outage must not read as "taken"  -  keep the field pending-looking
+          // and say so, instead of blocking a valid handle on a DB blip.
+          throw new Error(`availability ${r.status}`);
+        }
+        return (await r.json()) as { available?: boolean; reason?: string };
+      })
+      .then((d) => {
         if (current !== seq.current) return;
         setStatus({
           checking: false,

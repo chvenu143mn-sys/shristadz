@@ -81,26 +81,31 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
     "settings.consent_history_consent": "Consent",
   });
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/legal/consent");
+      const res = await fetch("/api/legal/consent", { signal });
+      if (signal?.aborted) return;
       if (res.status === 401) {
         setNeedsAuth(true);
         setConsents([]);
         return;
       }
       const json = await res.json();
+      if (signal?.aborted) return;
       setConsents(Array.isArray(json.data) ? json.data : []);
     } catch {
+      if (signal?.aborted) return;
       setConsents([]);
     }
   }, []);
 
-  const refreshLegal = useCallback(async () => {
+  const refreshLegal = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/legal/status");
+      const res = await fetch("/api/legal/status", { signal });
+      if (signal?.aborted) return;
       if (res.status === 401) return;
       const json = await res.json().catch(() => null);
+      if (signal?.aborted) return;
       const docs = Array.isArray(json?.status?.documents) ? json.status.documents : [];
       const partition = partitionLegalDocs(docs);
       setPendingDocs(partition.blockingContracts);
@@ -132,24 +137,25 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
   }, []);
 
   useEffect(() => {
-    void refreshLegal();
+    const controller = new AbortController();
+    void refreshLegal(controller.signal);
+    return () => controller.abort();
   }, [refreshLegal]);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     void (async () => {
       try {
-        const res = await fetch("/api/legal/history", { cache: "no-store" });
+        const res = await fetch("/api/legal/history", { cache: "no-store", signal: controller.signal });
+        if (controller.signal.aborted) return;
         if (!res.ok) return;
         const json = await res.json().catch(() => null);
-        if (!cancelled && Array.isArray(json?.history)) setHistory(json.history as LegalHistoryEvent[]);
+        if (!controller.signal.aborted && Array.isArray(json?.history)) setHistory(json.history as LegalHistoryEvent[]);
       } catch {
         // History is best-effort; the rest of the page still renders.
       }
     })();
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, []);
 
   async function acknowledgeNoticeDoc(doc: PendingDoc) {

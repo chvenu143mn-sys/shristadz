@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { Bell, CheckCheck, Heart, MessageCircle, UserPlus, MessageSquareQuote, Scale, ChevronLeft } from "lucide-react";
@@ -10,10 +9,31 @@ import { timeAgo } from "@/utils/format";
 import { useFollow } from "@/hooks/useFollow";
 import { useToast } from "@/lib/ui/Toast";
 import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
-import { mapNotificationRow, type NotificationItem, type NotificationKind, type RawNotification } from "./notification";
+import { ActivityGuestCard } from "./ActivityGuestCard";
 import "@/features/operate/operate.css";
 
-export type { NotificationItem, NotificationKind } from "./notification";
+export type NotificationKind = "like" | "comment" | "follow" | "mention" | "legal" | "system";
+
+export type NotificationItem = {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body?: string;
+  createdAt: string;
+  isRead: boolean;
+  href?: string;
+  actor?: {
+    id: string;
+    username?: string | null;
+    name?: string | null;
+    image?: string | null;
+    isVerified?: boolean;
+  } | null;
+  video?: {
+    id: string;
+    thumbnailUrl?: string | null;
+  } | null;
+};
 
 const PAGE_SIZE = 30;
 
@@ -34,70 +54,73 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreAbort = useRef<AbortController | null>(null);
+  const refreshAbort = useRef<AbortController | null>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    return () => {
+      loadMoreAbort.current?.abort();
+      refreshAbort.current?.abort();
+    };
+  }, []);
 
   const loadMore = useCallback(async () => {
     if (loading || !nextCursor) return;
+    loadMoreAbort.current?.abort();
+    const controller = new AbortController();
+    loadMoreAbort.current = controller;
     setLoading(true);
     setError(false);
     try {
-      const res = await fetch(`/api/notifications?enriched=1&limit=${PAGE_SIZE}&cursor=${encodeURIComponent(nextCursor)}`);
+      const res = await fetch(
+        `/api/notifications?enriched=1&limit=${PAGE_SIZE}&cursor=${encodeURIComponent(nextCursor)}`,
+        { signal: controller.signal }
+      );
+      if (controller.signal.aborted) return;
       if (!res.ok) throw new Error("failed");
       const data = await res.json();
-      // The list endpoint returns RAW rows (type/actor/video); the row mapper
-      // is what produces kind + href, so it must run on every page, not just
-      // the server-rendered first one.
-      const incoming: NotificationItem[] = Array.isArray(data.notifications)
-        ? (data.notifications as RawNotification[]).map(mapNotificationRow)
-        : [];
+      if (controller.signal.aborted) return;
+      const incoming: NotificationItem[] = data.notifications ?? [];
       setItems((prev) => {
         const seen = new Set(prev.map((n) => n.id));
         return [...prev, ...incoming.filter((n) => !seen.has(n.id))];
       });
       setNextCursor(data.nextCursor ?? undefined);
     } catch {
+      if (controller.signal.aborted) return;
       setError(true);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, [loading, nextCursor]);
 
-  // New arrivals land at the top without losing scroll position. The same
-  // pass reconciles read state, so a row opened in the detail page (or another
-  // tab) can never come back as unread when the list is restored from cache.
-  const fetchFirstPage = useCallback(async (): Promise<NotificationItem[] | null> => {
+  // New arrivals land at the top without losing scroll position.
+  const refresh = useCallback(async () => {
+    refreshAbort.current?.abort();
+    const controller = new AbortController();
+    refreshAbort.current = controller;
     try {
-      const res = await fetch(`/api/notifications?enriched=1&limit=${PAGE_SIZE}`);
-      if (!res.ok) return null;
+      const res = await fetch(`/api/notifications?enriched=1&limit=${PAGE_SIZE}`, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      if (!res.ok) return;
       const data = await res.json();
-      const incoming: NotificationItem[] = Array.isArray(data.notifications)
-        ? (data.notifications as RawNotification[]).map(mapNotificationRow)
-        : [];
+      if (controller.signal.aborted) return;
+      const incoming: NotificationItem[] = data.notifications ?? [];
+      if (!Array.isArray(incoming) || incoming.length === 0) return;
+      setItems((prev) => {
+        const seen = new Set(prev.map((n) => n.id));
+        const fresh = incoming.filter((n) => !seen.has(n.id));
+        if (fresh.length === 0) return prev;
+        return [...fresh, ...prev];
+      });
       if (data.nextCursor) setNextCursor(data.nextCursor);
-      return incoming;
     } catch {
-      return null;
+      // Live refresh runs on a 15s throttle: a failed poll keeps the current list untouched rather than surfacing an error on the activity tab.
     }
   }, []);
-
-  const refresh = useCallback(async () => {
-    const incoming = await fetchFirstPage();
-    if (!incoming || incoming.length === 0) return;
-    setItems((prev) => {
-      const byId = new Map(incoming.map((n) => [n.id, n]));
-      let changed = false;
-      const merged = prev.map((n) => {
-        const fresh = byId.get(n.id);
-        if (!fresh || fresh.isRead === n.isRead) return n;
-        changed = true;
-        return { ...n, isRead: fresh.isRead };
-      });
-      const seen = new Set(prev.map((n) => n.id));
-      const additions = incoming.filter((n) => !seen.has(n.id));
-      if (additions.length === 0 && !changed) return prev;
-      return [...additions, ...merged];
-    });
-  }, [fetchFirstPage]);
 
   const throttledRefresh = useThrottledLive(refresh, 15_000);
 
@@ -110,28 +133,6 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
   });
 
   useOnLive(() => throttledRefresh());
-
-  // A back-navigation can restore the list from the client router cache with
-  // the payload fetched BEFORE the row was opened, so the optimistic flip is
-  // gone while the DB says read. Reconcile once on mount to close that gap.
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    const onRead = () => {
-      void refresh();
-    };
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) void refresh();
-    };
-    window.addEventListener("gn:notifications-read", onRead);
-    window.addEventListener("pageshow", onPageShow);
-    return () => {
-      window.removeEventListener("gn:notifications-read", onRead);
-      window.removeEventListener("pageshow", onPageShow);
-    };
-  }, [refresh]);
 
   // Infinite scroll on sentinel
   useEffect(() => {
@@ -153,7 +154,6 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
   const markAllRead = useCallback(async () => {
     const unread = items.filter((n) => n.isRead !== true);
     if (unread.length === 0) return;
-    const previous = items;
     setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
     try {
       const res = await fetch("/api/notifications", {
@@ -161,24 +161,19 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ markAllRead: true }),
       });
-      const body = (await res.json().catch(() => null)) as { updated?: unknown } | null;
       if (!res.ok) throw new Error("mark-read failed");
-      if (typeof body?.updated === "number" && body.updated === 0) {
-        const reconciled = await fetchFirstPage();
-        if (reconciled?.some((n) => n.isRead !== true)) throw new Error("mark-read not persisted");
-      }
       window.dispatchEvent(new Event("gn:notifications-read"));
-      toast("All notifications marked as read");
     } catch {
-      setItems(previous);
-      toast("Couldn't mark all as read. Try again.");
       void refresh();
     }
-  }, [items, fetchFirstPage, refresh, toast]);
+  }, [items, refresh]);
 
   const open = (item: NotificationItem) => {
     if (item.isRead !== true) {
+      // Mark as read locally immediately
       setItems((prev) => prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)));
+      // Update the newItems count by filtering
+      // Note: items update will cause newItems to re-compute
       fetch("/api/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -219,14 +214,7 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
 
       <div className="ac-list">
          {userId === null ? (
-          <div className="ac-empty">
-                        <Bell size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-            <p className="ac-empty-title">See what&rsquo;s happening</p>
-            <p className="ac-empty-sub">Likes, comments, new followers, and price drops on things you saved  -  all in one place.</p>
-            <Link href="/login?redirect=%2Factivity" className="ac-cta">
-              Sign in
-            </Link>
-          </div>
+          <ActivityGuestCard />
         ) : items.length === 0 && !loading ? (
           <div className="ac-empty">
                         <Bell size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />

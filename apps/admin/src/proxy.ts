@@ -230,7 +230,16 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // API routes must never be answered with an HTML redirect: a 307 to /login
+  // is a 200 HTML page to `fetch`, so `res.ok` is true and the client reports a
+  // mutation that never ran as successful. Every unauthenticated API request
+  // gets a JSON 401 instead; page routes keep the /login redirect.
+  const isApiRoute = pathname.startsWith("/api");
+  const denyApi = (code: string, message: string, status = 401) =>
+    withCsp(NextResponse.json({ error: { code, message } }, { status }));
+
   if (!user) {
+    if (isApiRoute) return denyApi("UNAUTHORIZED", "Session expired. Sign in to the admin panel again.");
     return withCsp(NextResponse.redirect(new URL("/login", origin)));
   }
 
@@ -241,6 +250,7 @@ export async function proxy(request: NextRequest) {
     .maybeSingle();
 
   if (!isAdminRole(userData)) {
+    if (isApiRoute) return denyApi("FORBIDDEN", "Admin access required.", 403);
     const mainSite = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://getnayi.com";
     return withCsp(NextResponse.redirect(new URL(mainSite, origin)));
   }
@@ -250,6 +260,7 @@ export async function proxy(request: NextRequest) {
   // this gate a hijacked session could permanently skip the second factor.
   const mfaSetupPaths = ["/security", "/login", "/login/mfa"];
   if (!userData?.totpEnabled && !mfaSetupPaths.some((p) => pathname.startsWith(p))) {
+    if (isApiRoute) return denyApi("MFA_SETUP_REQUIRED", "Enrol a second factor before using the admin API.");
     return withCsp(NextResponse.redirect(new URL("/security", origin)));
   }
 
@@ -259,6 +270,7 @@ export async function proxy(request: NextRequest) {
     const mfaTicket = request.cookies.get(MFA_COOKIE)?.value;
     const mfaOk = mfaTicket ? await verifyMfaTicket(mfaTicket, user.id) : false;
     if (!mfaOk && !MFA_PATHS.some((p) => pathname.startsWith(p))) {
+      if (isApiRoute) return denyApi("MFA_REQUIRED", "Second-factor verification required.");
       return withCsp(NextResponse.redirect(new URL("/login/mfa", origin)));
     }
   }
@@ -271,6 +283,7 @@ export async function proxy(request: NextRequest) {
     const { data: aal, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aalError || aal?.currentLevel !== "aal2") {
       if (!mfaSetupPaths.some((p) => pathname.startsWith(p))) {
+        if (isApiRoute) return denyApi("MFA_REQUIRED", "AAL2 step-up required.");
         return withCsp(NextResponse.redirect(new URL("/security", origin)));
       }
     }
@@ -282,6 +295,15 @@ export async function proxy(request: NextRequest) {
   const now = Date.now();
   const lastActive = Number(request.cookies.get(IDLE_COOKIE)?.value ?? 0);
   if (lastActive && now - lastActive > idleTimeoutMs()) {
+    if (isApiRoute) {
+      const idleApi = denyApi("SESSION_IDLE_TIMEOUT", "Session ended after inactivity.");
+      for (const cookie of request.cookies.getAll()) {
+        if (cookie.name.startsWith("sb-") || (SESSION_COOKIE_NAMES as readonly string[]).includes(cookie.name)) {
+          idleApi.cookies.delete(cookie.name);
+        }
+      }
+      return idleApi;
+    }
     const idleRes = NextResponse.redirect(new URL("/login", origin));
     for (const cookie of request.cookies.getAll()) {
       if (cookie.name.startsWith("sb-") || (SESSION_COOKIE_NAMES as readonly string[]).includes(cookie.name)) {

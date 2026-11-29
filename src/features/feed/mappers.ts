@@ -48,8 +48,6 @@ export type RawProduct = {
   mrp?: string | null;
   discountPercent?: string | null;
   couponCode?: string | null;
-  couponLabel?: string | null;
-  description?: string | null;
   clickCount?: number | string | null;
   imageUrl: string | null;
   realImageUrl?: string | null;
@@ -57,8 +55,6 @@ export type RawProduct = {
   storeName?: string | null;
   goodFor?: string | null;
   skipIf?: string | null;
-  variant?: string | null;
-  quantity?: string | null;
   urlCheckedAt?: string | null;
 };
 
@@ -107,10 +103,6 @@ export function transformApiVideo(apiVideo: RawVideo): FeedVideo {
     mrp: p.mrp || "",
     discountPercent: p.discountPercent || "",
     couponCode: p.couponCode || null,
-    couponLabel: p.couponLabel || null,
-    description: p.description || null,
-    variant: p.variant || null,
-    quantity: p.quantity || null,
     clickCount: Number(p.clickCount ?? 0) || 0,
     imageUrl: p.imageUrl || "",
     realImageUrl: p.realImageUrl || "",

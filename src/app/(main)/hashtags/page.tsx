@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { HashtagExploreNext } from "@/features/hashtags/HashtagExploreNext";
+import { LoadingState } from "@/components/states/LoadingState";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
 
 export default async function HashtagsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoadingState variant="grid" compact />}>
       <HashtagExploreNext />
     </Suspense>
   );

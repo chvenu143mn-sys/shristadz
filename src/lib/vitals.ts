@@ -70,5 +70,6 @@ export function flushVitals(): void {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body,
+    signal: AbortSignal.timeout(5_000),
   }).catch(() => {});
 }

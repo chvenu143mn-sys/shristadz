@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Bookmark, Heart, TriangleAlert } from "lucide-react";
+import { Bookmark, Heart } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import { SavedGridSkeleton } from "@/lib/ui/Skeleton";
+import { EmptyState } from "@/components/states/EmptyState";
+import { ErrorState } from "@/components/states/ErrorState";
 import "@/features/operate/operate.css";
 
 export function SavedClient({
@@ -27,9 +28,9 @@ export function SavedClient({
   const [loadingMore, setLoadingMore] = useState(false);
 
   const loadPage = useCallback(
-    async (cursor: string | null) => {
+    async (cursor: string | null, signal?: AbortSignal) => {
       const url = cursor ? `/api/saved?cursor=${encodeURIComponent(cursor)}` : "/api/saved";
-      const r = await fetch(url, { cache: "no-store" });
+      const r = await fetch(url, { cache: "no-store", signal });
       if (r.status === 401) {
         const current = window.location.pathname + window.location.search;
         router.replace(`/login?redirect=${encodeURIComponent(current)}`);
@@ -44,30 +45,33 @@ export function SavedClient({
     [router]
   );
 
-  useEffect(() => {
-    if (initialVideos !== null) return;
-    let cancelled = false;
-    setError(null);
-    loadPage(null)
-      .then((json) => {
-        if (cancelled || !json) return;
+  const loadFirstPage = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const json = await loadPage(null, signal);
+        if (signal?.aborted || !json) return;
         const items = (json?.videos ?? json?.items ?? []) as RawVideo[];
         setSaved(items.map(apiVideo));
         setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          console.error("[saved] failed to load:", err);
-          setError("Something went wrong. Try again.");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [router, loadPage, initialVideos]);
+      } catch (err) {
+        if (signal?.aborted) return;
+        console.error("[saved] failed to load:", err);
+        setError("We couldn't reach the server. Check your connection and try again.");
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [loadPage]
+  );
+
+  useEffect(() => {
+    if (initialVideos !== null) return;
+    const controller = new AbortController();
+    void loadFirstPage(controller.signal);
+    return () => controller.abort();
+  }, [initialVideos, loadFirstPage]);
 
   const loadMore = async () => {
     if (!nextCursor || loadingMore) return;
@@ -100,24 +104,22 @@ export function SavedClient({
 
       {loading ? (
         <SavedGridSkeleton />
-      ) : error ? (
-        <div className="op-empty">
-          <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <p className="op-empty-title">Something went wrong</p>
-          <p className="op-empty-sub">{error}</p>
-          <button type="button" onClick={() => window.location.reload()} className="op-btn-accent" style={{marginTop:16}}>
-            Retry
-          </button>
-        </div>
+      ) : error && saved.length === 0 ? (
+        <ErrorState
+          compact
+          title="Couldn't load saved videos"
+          description={error}
+          onRetry={() => void loadFirstPage()}
+        />
       ) : saved.length === 0 ? (
-        <div className="op-empty">
-          <Bookmark size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <p className="op-empty-title">No saved videos</p>
-          <p className="op-empty-sub">Tap Save on any video  -  it will appear here.</p>
-          <Link href="/discover" className="op-btn-accent" style={{ marginTop: 16 }}>
-            Find videos to save
-          </Link>
-        </div>
+        <EmptyState
+          compact
+          icon={Bookmark}
+          title="No saved videos"
+          description="Tap Save on any video  -  it will appear here."
+          actionLabel="Find videos to save"
+          onAction={() => router.push("/discover")}
+        />
       ) : (
         <div className="op-saved-grid">
           {saved.map((v) => (
@@ -137,6 +139,11 @@ export function SavedClient({
             </button>
           ))}
         </div>
+      )}
+      {!loading && error && saved.length > 0 && (
+        <p className="op-empty-sub" role="alert" style={{ textAlign: "center", padding: "12px 0" }}>
+          {error}
+        </p>
       )}
       {!loading && !error && nextCursor && (
         <div style={{ display: "flex", justifyContent: "center", padding: "16px 0 32px" }}>

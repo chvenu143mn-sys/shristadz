@@ -113,7 +113,6 @@
 | `uploads` | Upload management |
 | `waitlist` | Waitlist management |
 | `pricing` | Plan configuration |
-| `feature-flags` | Feature flag management |
 | `audit-logs` | Audit trail |
 | `pilots` | Brand pilot programs |
 | `brand-dashboard` | Brand dashboard ⚠️ **REMOVAL TARGET (affiliate revenue)** |
@@ -144,8 +143,7 @@
 | `/api/counts` | GET | Admin |
 | `/api/creators` | GET | Admin |
 | `/api/earnings` | GET, POST ⚠️ **REMOVAL** | Admin |
-| `/api/feature-flags` | GET | Admin |
-| `/api/health/detailed` | GET | Admin |
+| `/api/health/detailed` | GET | Admin (health checks); public liveness/readiness are `/api/health/live` and `/api/health/ready` |
 | `/api/intent` | GET | Admin |
 | `/api/legal` | GET, POST | Admin |
 | `/api/legal/[id]` | GET, PATCH | Admin |

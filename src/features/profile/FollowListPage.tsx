@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { Search, X, ChevronLeft, User, TriangleAlert } from "lucide-react";
@@ -122,29 +122,31 @@ export function FollowListPage({ relationship }: { relationship: FollowRelations
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(false);
+  const loadMoreAbort = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
-    fetch(cfg.endpoint)
+    fetch(cfg.endpoint, { signal: controller.signal })
       .then((r) => {
         if (!r.ok) throw new Error("request failed");
         return r.json();
       })
       .then((json) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setList((json?.users ?? []).map(apiCreatorCard));
         setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
       })
       .catch(() => {
-        if (!cancelled) setError(cfg.error);
+        if (!controller.signal.aborted) setError(cfg.error);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
     return () => {
-      cancelled = true;
+      controller.abort();
+      loadMoreAbort.current?.abort();
     };
   }, [attempt, cfg.endpoint, cfg.error]);
 
@@ -152,19 +154,27 @@ export function FollowListPage({ relationship }: { relationship: FollowRelations
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     setMoreError(false);
+    loadMoreAbort.current?.abort();
+    const controller = new AbortController();
+    loadMoreAbort.current = controller;
     try {
-      const res = await fetch(`${cfg.endpoint}?cursor=${encodeURIComponent(nextCursor)}`);
+      const res = await fetch(`${cfg.endpoint}?cursor=${encodeURIComponent(nextCursor)}`, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
       if (!res.ok) throw new Error("request failed");
       const json = await res.json();
+      if (controller.signal.aborted) return;
       setList((prev) => {
         const seen = new Set(prev.map((c) => c.id));
         return [...prev, ...(json?.users ?? []).map(apiCreatorCard).filter((c: Creator) => !seen.has(c.id))];
       });
       setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
     } catch {
+      if (controller.signal.aborted) return;
       setMoreError(true);
     } finally {
-      setLoadingMore(false);
+      if (!controller.signal.aborted) setLoadingMore(false);
     }
   };
 

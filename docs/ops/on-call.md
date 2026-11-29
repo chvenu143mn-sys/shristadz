@@ -19,16 +19,20 @@
 | `webhook_events.error_message` | Supabase table | Bunny encode problems |
 | Vercel Speed Insights | vercel.com → project → Speed Insights | Real-user Core Web Vitals |
 | `ALERT_WEBHOOK_URL` (admin env) | your webhook target (Slack/Discord/Telegram) | Pushed alerts on rate-limit blocks + failed admin logins |
+| `ALERT_ROUTING_ENABLED=1` + `ALERT_WEBHOOK_URL` / `ALERT_PHONE_WEBHOOK_URL` | configured webhook targets | Vendor-neutral JSON alert routing; phone target receives `critical` only |
+| `ERROR_REPORTING_ENABLED=1` + `ERROR_REPORTING_WEBHOOK_URL` | configured error sink | `POST /api/errors` reports with `x-gn-rid` request correlation |
+| `GET /api/status` | public JSON | External status-page poll target: `operational` / `degraded` |
 
-**Recommendation:** set `ALERT_WEBHOOK_URL` on the admin Vercel project to a private Slack/Discord channel — that converts the security table into real-time paging.
+**Recommendation:** set `ALERT_WEBHOOK_URL` on the admin Vercel project to a private Slack/Discord channel — that converts the security table into real-time paging. For true 2 AM coverage, also set `ALERT_ROUTING_ENABLED=1` and a phone-capable webhook URL; the app sends generic JSON and does not choose a vendor.
 
 ## Escalation order (when something is wrong)
 
-1. `admin → Health` (which subsystem?)
-2. Vendor status pages (supabase.com/status, vercel-status.com, bunny.net status)
-3. Vercel function logs (vercel.com → project → Logs → filter by path)
-4. `git log` + recent deploys (correlate)
-5. Follow `incident-response.md` first-hour checklist
+1. `GET /api/health/live` (process up?) then `GET /api/health/ready` (dependencies up?) — use the ready route as the external uptime target.
+2. `admin → Health` (which subsystem?)
+3. Vendor status pages (supabase.com/status, vercel-status.com, bunny.net status)
+4. Vercel function logs (vercel.com → project → Logs → filter by path)
+5. `git log` + recent deploys (correlate)
+6. Follow `incident-response.md` first-hour checklist
 
 ## Weekly (15 minutes, e.g. Sunday evening)
 
@@ -50,9 +54,14 @@
 
 When the team grows, this handbook becomes a rotation schedule. Until then: the runbooks in this folder ARE the on-call training. Read `backup-dr.md` and `incident-response.md` before touching production.
 
-## Known operational debts (tracked)
+## Operational setup status
 
-- [ ] Sentry (or equivalent) error monitoring — not yet wired; Vercel logs are the only error source
-- [ ] Public status page — currently "tell users via WhatsApp/social", needs a real page
-- [ ] Supabase PITR — confirm plan tier; free tier = daily only
-- [ ] Restore drill log in backup-dr.md has zero entries — do the first one
+- [x] Vendor-neutral error bridge: `POST /api/errors` + `x-gn-rid` (enable with `ERROR_REPORTING_ENABLED=1`)
+- [x] Public status feed: `GET /api/status` for an external status page to poll
+- [x] Health split: `GET /api/health/live` and `GET /api/health/ready`
+- [x] Env-only kill-switch registry: `FEATURE_FLAGS` parses into `isFeatureEnabled()` (`src/lib/feature-flags.ts`). There is no admin UI. **Nothing reads it yet** — the flags are declared but not wired into the feed or upload code, so setting one changes no behaviour. Do not use it as a live kill switch; to disable a feature today, ship code or use `MAINTENANCE_MODE`.
+- [ ] Choose and configure an external error vendor target
+- [ ] Choose and configure an external status-page vendor that polls `/api/status`
+- [ ] Confirm Supabase PITR plan tier; free tier = daily only
+- [ ] Run the first real restore drill and record evidence (backup-dr.md has no successful drill)
+- [x] Ops docs truth guard: `npm run verify:ops` (stale health/feature-flag references fail)

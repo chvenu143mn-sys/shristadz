@@ -8,6 +8,8 @@ type ErrorStateProps = {
   title?: string;
   description?: string;
   onRetry?: () => void;
+  /** Shorter than a full viewport - for an inline failure inside an existing shell. */
+  compact?: boolean;
   className?: string;
 };
 
@@ -15,6 +17,7 @@ export function ErrorState({
   title = "Something went wrong",
   description = "We couldn't load this content",
   onRetry,
+  compact = false,
   className,
   code,
   retryAfterSeconds,
@@ -24,7 +27,8 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "flex min-h-[60dvh] w-full flex-col items-center justify-center gap-3 px-6 py-16 text-center",
+        "flex w-full flex-col items-center justify-center gap-3 px-6 text-center",
+        compact ? "min-h-[40dvh] py-10" : "min-h-[60dvh] py-16",
         className
       )}
     >

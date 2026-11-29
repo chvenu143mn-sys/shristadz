@@ -14,6 +14,8 @@ import {
 
 type LoadingStateProps = {
   variant?: "feed" | "grid" | "list" | "profile" | "default";
+  /** Shorter than a full viewport - for loading.tsx inside an existing shell. */
+  compact?: boolean;
   className?: string;
 };
 
@@ -48,7 +50,8 @@ function ProfileSkeleton() {
   );
 }
 
-export function LoadingState({ variant = "default", className }: LoadingStateProps) {
+export function LoadingState({ variant = "default", compact = false, className }: LoadingStateProps) {
+  const height = compact ? "min-h-[60dvh]" : "min-h-[100dvh]";
   if (variant === "feed") {
     return (
       <div role="status" aria-label="Loading feed" className={className}>
@@ -59,7 +62,7 @@ export function LoadingState({ variant = "default", className }: LoadingStatePro
 
   if (variant === "grid") {
     return (
-      <div role="status" aria-label="Loading grid" className={cn("min-h-[100dvh] bg-bg", className)}>
+      <div role="status" aria-label="Loading grid" className={cn(height, "bg-bg", className)}>
         <VideoGridSkeleton count={9} />
       </div>
     );
@@ -67,7 +70,7 @@ export function LoadingState({ variant = "default", className }: LoadingStatePro
 
   if (variant === "list") {
     return (
-      <div role="status" aria-label="Loading list" className={cn("min-h-[100dvh] bg-bg", className)}>
+      <div role="status" aria-label="Loading list" className={cn(height, "bg-bg", className)}>
         <ListRowSkeleton count={8} />
       </div>
     );
@@ -75,7 +78,7 @@ export function LoadingState({ variant = "default", className }: LoadingStatePro
 
   if (variant === "profile") {
     return (
-      <div role="status" aria-label="Loading profile" className={cn("min-h-[100dvh] bg-bg", className)}>
+      <div role="status" aria-label="Loading profile" className={cn(height, "bg-bg", className)}>
         <ProfileSkeleton />
       </div>
     );
@@ -86,7 +89,8 @@ export function LoadingState({ variant = "default", className }: LoadingStatePro
       role="status"
       aria-label="Loading"
       className={cn(
-        "flex min-h-[100dvh] w-full items-center justify-center bg-bg",
+        "flex w-full items-center justify-center bg-bg",
+        height,
         className
       )}
     >

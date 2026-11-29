@@ -89,6 +89,7 @@ async function postBatch(events: InteractionEvent[], useBeacon: boolean): Promis
       headers: { "Content-Type": "application/json" },
       body,
       keepalive: true,
+      signal: AbortSignal.timeout(5_000),
     });
     return res.ok;
   } catch {

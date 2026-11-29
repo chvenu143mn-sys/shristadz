@@ -70,7 +70,7 @@ export default async function BrandApplicationPage({
           : null;
 
   return (
-    <div style={{ width: "100%", maxWidth: 1440, margin: "0 auto", padding: "20px 20px 48px" }}>
+    <div style={{ width: "100%", maxWidth: 960, margin: "0 auto", padding: "20px 20px 48px" }}>
       <h1 style={{ fontSize: 36, lineHeight: 1.15, fontWeight: 750, letterSpacing: "-0.025em", color: C.ink, margin: "0 0 12px" }}>
         {VIEW_TITLE[view]}
       </h1>

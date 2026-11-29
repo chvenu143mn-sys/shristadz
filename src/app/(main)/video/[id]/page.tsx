@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isValidGuid } from "@/lib/validate";
 import { isStreamConfigured, signedStreamUrl, signedThumbnailUrl } from "@/lib/bunny";
@@ -6,6 +7,7 @@ import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
 import { videoShareUrl } from "@/lib/share";
 import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import { VideoPlayerPageClient } from "./VideoPlayerPageClient";
+import { LoadError } from "@/components/states/LoadError";
 import { cache } from "react";
 import { colors as C } from "@/design-system";
 
@@ -105,12 +107,31 @@ export default async function VideoPlayerPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [initialVideo, socialProof] = await Promise.all([
-    loadVideo(id).catch(() => null),
-    loadSocialProof(id).catch(() => null),
-  ]);
+
+  let initialVideo: Awaited<ReturnType<typeof loadVideo>>;
+  try {
+    initialVideo = await loadVideo(id);
+  } catch (err) {
+    console.error(
+      "[video/[id]] get_video_detail failed:",
+      err instanceof Error ? err.message : String(err)
+    );
+    return (
+      <div style={{ maxWidth: 960, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+        <LoadError
+          title="We couldn't load this video"
+          description="Something went wrong while fetching it. Check your connection and try again."
+        />
+      </div>
+    );
+  }
+
+  // Distinguish a confirmed missing row (real 404) from a failed request above.
+  if (!initialVideo) notFound();
+
+  const socialProof = await loadSocialProof(id).catch(() => null);
   return (
-    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+    <div style={{ maxWidth: 960, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
       <VideoPlayerPageClient key={id} id={id} initialVideo={initialVideo} socialProof={socialProof} />
     </div>
   );

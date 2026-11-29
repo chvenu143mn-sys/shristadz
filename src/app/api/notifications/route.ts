@@ -21,9 +21,13 @@ export async function GET(request: NextRequest) {
     let cursorTs: string | null = null;
     let cursorId: string | null = null;
     if (cursor) {
+      // "<timestamp>|<id>"; a malformed cursor must not reach PostgREST (4xx
+      // surfaced as a generic 500), so it degrades to the first page.
       const [ts, id] = cursor.split("|");
-      cursorTs = ts || null;
-      cursorId = id || null;
+      if (ts && id && !Number.isNaN(Date.parse(ts)) && isValidGuid(id)) {
+        cursorTs = ts;
+        cursorId = id;
+      }
     }
 
     // Enriched feed (activity page): actor avatars + video thumbnails for

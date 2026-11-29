@@ -11,6 +11,12 @@ export default async function AdminPanelLayout({ children }: { children: React.R
   
   return (
     <div className="min-h-screen bg-bg text-ink">
+      <a
+        href="#admin-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-label focus:font-semibold focus:text-accent-ink"
+      >
+        Skip to content
+      </a>
       <AdminSidebar />
       <div className="lg:pl-60">
         <header className="sticky top-0 z-header flex h-14 items-center justify-between gap-4 border-b border-line bg-bg/95 px-4 backdrop-blur-sm sm:px-6">
@@ -35,7 +41,9 @@ export default async function AdminPanelLayout({ children }: { children: React.R
             </form>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">{children}</main>
+        <main id="admin-main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+          {children}
+        </main>
       </div>
     </div>
   );

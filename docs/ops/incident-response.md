@@ -13,11 +13,11 @@
 
 ## First-hour checklist (S1/S2)
 
-1. **Confirm scope**: is it all users or a segment? Check `/api/health/detailed` (admin panel → Health) and Vercel/analytics.
+1. **Confirm scope**: is it all users or a segment? Check `GET /api/health/live` (process up), `GET /api/health/ready` (DB readiness), the admin panel → Health, and Vercel/analytics.
 2. **Check vendor status pages first** — Supabase, Vercel, Bunny, Upstash. Most "our outage" is "their outage".
 3. **Recent changes?** `git log --oneline -10` + Vercel deployments. If a deploy correlates: **rollback first, debug after** (Vercel → Deployments → Promote last good).
 4. **Maintenance mode** if users are seeing broken state: set `MAINTENANCE_MODE=true` on the main app env and redeploy (proxy forces a 503).
-5. **Post to status page** (even a one-liner): what's broken, that you know, next update time.
+5. **Publish the status**: set `MAINTENANCE_MODE=true` where appropriate so `GET /api/status` reports `degraded`, and post a one-liner to whatever external status page polls it: what's broken, that you know, next update time.
 6. **Capture evidence**: screenshots of errors, request IDs, timestamps, `security_events` rows. You will forget.
 
 ## Scenario playbooks

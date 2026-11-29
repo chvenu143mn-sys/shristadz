@@ -3,26 +3,39 @@ import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
+import { escapeIlike, clampInt, clampLimit } from "@/lib/validate";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
   const admin = createAdminClient();
   const { searchParams } = new URL(request.url);
-  const q = searchParams.get("q")?.toLowerCase();
+  const q = searchParams.get("q")?.trim();
   const status = searchParams.get("status");
-  const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
-  const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") ?? "50", 10) || 50));
+  const page = clampInt(searchParams.get("page"), 1);
+  const limit = clampLimit(searchParams.get("limit"), 100, 50);
+  const from = (page - 1) * limit;
 
   let query = admin
     .from("brand_pilots")
-    .select("id, brand_user_id, brand_name, status, notes, createdAt, updatedAt")
+    .select("id, brand_user_id, brand_name, status, notes, createdAt, updatedAt", { count: "exact" })
     .order("createdAt", { ascending: false })
-    .limit(1000);
+    .range(from, from + limit - 1);
 
   if (status && status !== "all") query = query.eq("status", status.toUpperCase());
 
-  const { data: pilots, error } = await query;
+  if (q) {
+    const term = escapeIlike(q);
+    const ors = [`brand_name.ilike.%${term}%`];
+    // A pasted pilot id is an exact uuid match; partial-id search now covers
+    // one page at a time only, which is the price of a bounded read.
+    if (UUID_RE.test(q)) ors.push(`id.eq.${q}`);
+    query = query.or(ors.join(","));
+  }
+
+  const { data: pilots, error, count } = await query;
   if (error) {
     console.error("pilots list error", error);
     return adminError(request, "Failed to fetch pilots", 500);
@@ -40,24 +53,18 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const rows = (pilots ?? [])
-    .map((p: any) => ({
-      id: p.id,
-      brandName: p.brand_name,
-      brandUserId: p.brand_user_id,
-      status: p.status,
-      notes: p.notes,
-      productCount: counts[p.id] ?? 0,
-      createdAt: p.createdAt ? new Date(p.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
-      createdAtRaw: p.createdAt,
-    }))
-    .filter((r: any) => !q || r.brandName.toLowerCase().includes(q) || r.id.toLowerCase().includes(q));
+  const rows = (pilots ?? []).map((p: any) => ({
+    id: p.id,
+    brandName: p.brand_name,
+    brandUserId: p.brand_user_id,
+    status: p.status,
+    notes: p.notes,
+    productCount: counts[p.id] ?? 0,
+    createdAt: p.createdAt ? new Date(p.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
+    createdAtRaw: p.createdAt,
+  }));
 
-  const total = rows.length;
-  const start = (page - 1) * limit;
-  const paged = rows.slice(start, start + limit);
-
-  return NextResponse.json({ pilots: paged, total, page, limit });
+  return NextResponse.json({ pilots: rows, total: count ?? rows.length, page, limit });
 }
 
 export async function POST(request: NextRequest) {

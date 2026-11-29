@@ -3,6 +3,7 @@ import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
+import { clampInt, clampLimit } from "@/lib/validate";
 
 const MEDIA_TYPES = ["image", "video", "document"];
 
@@ -11,9 +12,17 @@ export async function GET(request: NextRequest) {
     const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
-    const { data, error } = await (admin.from("cms_media" as any) as any).select("*").order("created_at", { ascending: false }).limit(500);
+    const { searchParams } = new URL(request.url);
+    const page = clampInt(searchParams.get("page"), 1);
+    const limit = clampLimit(searchParams.get("limit"), 200, 100);
+    const from = (page - 1) * limit;
+
+    const { data, error, count } = await (admin.from("cms_media" as any) as any)
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(from, from + limit - 1);
     if (error) throw error;
-    return NextResponse.json({ media: data ?? [] });
+    return NextResponse.json({ media: data ?? [], total: count ?? 0, page, limit });
   } catch {
     return adminError(request, "Failed to load media", 500);
   }

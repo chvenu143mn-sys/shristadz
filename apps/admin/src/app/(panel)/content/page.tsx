@@ -129,6 +129,8 @@ const SETTING_LABELS: Record<string, string> = {
   "seo.default_description": "Default page description (SEO)",
 };
 const SETTING_PREFIXES = ["site.", "seo.", "contact."];
+const CONTENT_PAGE_SIZE = 50;
+const MEDIA_PAGE_SIZE = 50;
 const ROBOTS_OPTIONS = ["index,follow", "noindex,nofollow", "index,nofollow", "noindex,follow"];
 
 // ── Human-readable names (the CMS is used by non-engineers) ────────────────
@@ -342,11 +344,44 @@ function friendlyForKey(key: string): string {
   return [first, ...rest].join(" — ");
 }
 
+function Pager({
+  page,
+  total,
+  pageSize,
+  onPage,
+}: {
+  page: number;
+  total: number;
+  pageSize: number;
+  onPage: (p: number) => void;
+}) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if (pages <= 1) return null;
+  return (
+    <div className="mt-3 flex items-center justify-end gap-2">
+      <span className="text-micro text-ink-3">
+        {total} total · page {page} of {pages}
+      </span>
+      <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        Previous
+      </Button>
+      <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+        Next
+      </Button>
+    </div>
+  );
+}
+
 export default function CmsAdminPage() {
   const [tab, setTab] = useState<Tab>("Content");
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [settings, setSettings] = useState<Entry[]>([]);
   const [pages, setPages] = useState<CmsPage[]>([]);
   const [media, setMedia] = useState<MediaRow[]>([]);
+  const [contentPage, setContentPage] = useState(1);
+  const [contentTotal, setContentTotal] = useState(0);
+  const [mediaPage, setMediaPage] = useState(1);
+  const [mediaTotal, setMediaTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [pageFilter, setPageFilter] = useState("");
@@ -366,21 +401,35 @@ export default function CmsAdminPage() {
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
   const [publishSummary, setPublishSummary] = useState("");
 
-  const loadEntries = useCallback(async (q = "", pageId = "") => {
+  const loadEntries = useCallback(async (q = "", pageId = "", p = 1) => {
     try {
-      const params = new URLSearchParams({ limit: "2000" });
+      const params = new URLSearchParams({ limit: String(CONTENT_PAGE_SIZE), page: String(p), sort: sortBy });
       if (q) params.set("q", q);
       if (pageId) params.set("pageId", pageId);
       const res = await fetch(`/api/content?${params}`);
       if (!res.ok) throw new Error("failed");
       const json = await res.json();
       setEntries(json.entries ?? []);
+      setContentTotal(json.total ?? 0);
+      setContentPage(p);
       setError(null);
     } catch {
       setError("Failed to load CMS content");
     } finally {
       setLoading(false);
     }
+  }, [sortBy]);
+
+  // Site settings are a slice of cms_content; fetch just that slice so the
+  // Content tab can stay paged without hiding settings on page 2+.
+  const loadSettings = useCallback(async () => {
+    try {
+      const params = new URLSearchParams({ prefix: SETTING_PREFIXES.join(","), limit: "200" });
+      const res = await fetch(`/api/content?${params}`);
+      if (!res.ok) return;
+      const json = await res.json();
+      setSettings(json.entries ?? []);
+    } catch { /* keep previous */ }
   }, []);
 
   const loadPages = useCallback(async () => {
@@ -392,27 +441,31 @@ export default function CmsAdminPage() {
     } catch { /* keep defaults */ }
   }, []);
 
-  const loadMedia = useCallback(async () => {
+  const loadMedia = useCallback(async (p = 1) => {
     try {
-      const res = await fetch("/api/cms/media");
+      const params = new URLSearchParams({ limit: String(MEDIA_PAGE_SIZE), page: String(p) });
+      const res = await fetch(`/api/cms/media?${params}`);
       if (!res.ok) return;
       const json = await res.json();
       setMedia(json.media ?? []);
+      setMediaTotal(json.total ?? 0);
+      setMediaPage(p);
     } catch { /* ignore */ }
   }, []);
 
   useEffect(() => {
-    // Initial data fetch on mount (async setState only — see loadEntries).
+    // Initial fetch on mount (async setState only — see loadEntries). Entries
+    // are loaded by the filter/sort effect below.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadEntries();
+    void loadSettings();
     void loadPages();
     void loadMedia();
-  }, [loadEntries, loadPages, loadMedia]);
+  }, [loadSettings, loadPages, loadMedia]);
 
   useEffect(() => {
     // Refetch when the filter/sort changes (async setState only).
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadEntries(query, pageFilter);
+    void loadEntries(query, pageFilter, 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageFilter, sortBy]);
 
@@ -440,7 +493,7 @@ export default function CmsAdminPage() {
       if (!res.ok) throw new Error(json.error ?? "Save failed");
       setEditing(null);
       setCreating(false);
-      await loadEntries(query, pageFilter);
+      await loadEntries(query, pageFilter, contentPage);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Save failed");
     } finally {
@@ -458,7 +511,7 @@ export default function CmsAdminPage() {
         body: JSON.stringify({ summary }),
       });
       if (!res.ok) throw new Error("publish failed");
-      await loadEntries(query, pageFilter);
+      await loadEntries(query, pageFilter, contentPage);
       return true;
     } catch {
       setError("Failed to publish");
@@ -474,7 +527,7 @@ export default function CmsAdminPage() {
     try {
       const res = await fetch(`/api/content/${entry.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("delete failed");
-      await loadEntries(query, pageFilter);
+      await loadEntries(query, pageFilter, contentPage);
       return true;
     } catch {
       setError("Failed to delete entry");
@@ -507,7 +560,7 @@ export default function CmsAdminPage() {
       });
       if (!res.ok) throw new Error("rollback failed");
       setVersionsFor(null);
-      await loadEntries(query, pageFilter);
+      await loadEntries(query, pageFilter, contentPage);
       return true;
     } catch {
       setError("Failed to roll back");
@@ -543,8 +596,8 @@ export default function CmsAdminPage() {
   // ── Site settings (backed by cms_content so they go live) ─────────────
   const settingEntries = useMemo(
     () =>
-      entries.filter((e) => SETTING_PREFIXES.some((p) => e.key.startsWith(p))),
-    [entries]
+      settings.filter((e) => SETTING_PREFIXES.some((p) => e.key.startsWith(p))),
+    [settings]
   );
 
   async function saveSettingDrafts() {
@@ -564,7 +617,7 @@ export default function CmsAdminPage() {
           throw new Error(json.error ?? "Save failed");
         }
       }
-      await loadEntries(query, pageFilter);
+      await loadEntries(query, pageFilter, contentPage);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to save settings");
     } finally {
@@ -632,7 +685,7 @@ export default function CmsAdminPage() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Failed");
       setMediaForm({ url: "", alt: "", mediaType: "image", filename: "" });
-      await loadMedia();
+      await loadMedia(1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to add media");
     } finally {
@@ -646,7 +699,7 @@ export default function CmsAdminPage() {
     try {
       const res = await fetch(`/api/cms/media/${row.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("delete failed");
-      await loadMedia();
+      await loadMedia(mediaPage);
       return true;
     } catch {
       setError("Failed to delete media");
@@ -698,11 +751,11 @@ export default function CmsAdminPage() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") { setLoading(true); void loadEntries(query, pageFilter); } }}
+                onKeyDown={(e) => { if (e.key === "Enter") { setLoading(true); void loadEntries(query, pageFilter, 1); } }}
                 placeholder="Search name or description…"
                 className="w-full bg-transparent text-label text-ink outline-none placeholder:text-ink-3"
               />
-              <Button size="sm" variant="secondary" onClick={() => { setLoading(true); void loadEntries(query, pageFilter); }}>Search</Button>
+              <Button size="sm" variant="secondary" onClick={() => { setLoading(true); void loadEntries(query, pageFilter, 1); }}>Search</Button>
             </div>
             <select value={pageFilter} onChange={(e) => setPageFilter(e.target.value)} className={`${inputClass} w-auto`}>
               <option value="">All pages</option>
@@ -787,6 +840,14 @@ export default function CmsAdminPage() {
                   )}
                 </tbody>
               </table>
+              <div className="px-4 pb-3">
+                <Pager
+                  page={contentPage}
+                  total={contentTotal}
+                  pageSize={CONTENT_PAGE_SIZE}
+                  onPage={(p) => { setLoading(true); void loadEntries(query, pageFilter, p); }}
+                />
+              </div>
             </div>
           )}
         </>
@@ -940,6 +1001,14 @@ export default function CmsAdminPage() {
                 )}
               </tbody>
             </table>
+            <div className="px-4 pb-3">
+              <Pager
+                page={mediaPage}
+                total={mediaTotal}
+                pageSize={MEDIA_PAGE_SIZE}
+                onPage={(p) => void loadMedia(p)}
+              />
+            </div>
           </div>
         </div>
       )}

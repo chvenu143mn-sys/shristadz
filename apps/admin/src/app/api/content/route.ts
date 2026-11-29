@@ -3,28 +3,44 @@ import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
+import { clampInt, clampLimit, escapeIlike } from "@/lib/validate";
 
 const KEY_RE = /^[a-z0-9][a-z0-9._-]{2,120}$/;
 const CONTENT_TYPES = ["text", "textarea", "image", "link", "richtext"];
+const PREFIX_RE = /^[a-z0-9][a-z0-9._-]*\.$/;
 
 export async function GET(request: NextRequest) {
   try {
     const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
-    const search = request.nextUrl.searchParams.get("q") ?? "";
-    const pageId = request.nextUrl.searchParams.get("pageId") ?? "";
-    const limit = Math.min(Number(request.nextUrl.searchParams.get("limit") ?? 500) || 500, 2000);
+    const params = request.nextUrl.searchParams;
+    const search = params.get("q") ?? "";
+    const pageId = params.get("pageId") ?? "";
+    const page = clampInt(params.get("page"), 1);
+    const limit = clampLimit(params.get("limit"), 200, 50);
+    const from = (page - 1) * limit;
+    // Key prefixes let a caller fetch the site-settings subset without also
+    // pulling every marketing string (the Site settings tab used to filter the
+    // whole CMS table in the browser).
+    const prefixes = (params.get("prefix") ?? "")
+      .split(",")
+      .map((p) => p.trim().toLowerCase())
+      .filter((p) => PREFIX_RE.test(p));
+    const byUpdated = params.get("sort") === "updated";
 
     let query = (admin.from("cms_content" as any) as any)
-      .select("id, key, page_id, content_type, draft_value, published_value, description, friendly_name, updated_at")
-      .order("key")
-      .limit(limit);
-    if (search.trim()) query = query.ilike("key", `%${search.trim()}%`);
+      .select("id, key, page_id, content_type, draft_value, published_value, description, friendly_name, updated_at", {
+        count: "exact",
+      })
+      .order(byUpdated ? "updated_at" : "key", { ascending: !byUpdated })
+      .range(from, from + limit - 1);
+    if (search.trim()) query = query.ilike("key", `%${escapeIlike(search.trim())}%`);
     if (pageId) query = query.eq("page_id", pageId);
-    const { data, error } = await query;
+    if (prefixes.length > 0) query = query.or(prefixes.map((p) => `key.like.${p}%`).join(","));
+    const { data, error, count } = await query;
     if (error) throw error;
-    return NextResponse.json({ entries: data ?? [] });
+    return NextResponse.json({ entries: data ?? [], total: count ?? 0, page, limit });
   } catch {
     return adminError(request, "Failed to load CMS content", 500);
   }

@@ -36,13 +36,31 @@ export async function GET(request: Request) {
       .limit(500);
     if (error) throw error;
 
-    const { data: versions, error: versionsError } = await admin
-      .from("legal_document_versions")
-      .select("id, document_id, version, status, change_severity, effective_at, published_at, created_at")
-      .order("major_version", { ascending: false })
-      .order("minor_version", { ascending: false })
-      .limit(1000);
-    if (versionsError) throw versionsError;
+    // Versions are scoped to the documents actually being returned: the old
+    // query pulled the newest 1000 versions in the whole table, which grows
+    // with every unrelated edit and can silently truncate this page's history.
+    const documentIds = (documents ?? []).map((d) => d.id);
+    let versions: Array<{
+      id: string;
+      document_id: string;
+      version: string | null;
+      status: string;
+      change_severity: string | null;
+      effective_at: string | null;
+      published_at: string | null;
+      created_at: string;
+    }> = [];
+    if (documentIds.length > 0) {
+      const { data: versionRows, error: versionsError } = await admin
+        .from("legal_document_versions")
+        .select("id, document_id, version, status, change_severity, effective_at, published_at, created_at")
+        .in("document_id", documentIds)
+        .order("major_version", { ascending: false })
+        .order("minor_version", { ascending: false })
+        .limit(2000);
+      if (versionsError) throw versionsError;
+      versions = versionRows ?? [];
+    }
 
     const byDoc = new Map<string, typeof versions>();
     for (const v of versions ?? []) {

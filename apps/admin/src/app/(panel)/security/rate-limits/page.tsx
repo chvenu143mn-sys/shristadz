@@ -73,6 +73,7 @@ export default function RateLimitsPage() {
   const [error, setError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<PolicyRow | null>(null);
+  const [resetTarget, setResetTarget] = useState<PolicyRow | null>(null);
   const [search, setSearch] = useState("");
   const [appFilter, setAppFilter] = useState<string>("all");
   const [methodFilter, setMethodFilter] = useState<string>("all");
@@ -194,15 +195,15 @@ export default function RateLimitsPage() {
     return res;
   };
 
-  const handleReset = async (row: PolicyRow) => {
+  const askReset = (row: PolicyRow) => {
     if (!row.hasOverride) return;
-    if (
-      !confirm(
-        `Reset ${row.app}/${row.routeKey} ${row.method} to its hardcoded default? The database override will be deleted.`
-      )
-    ) {
-      return;
-    }
+    setResetTarget(row);
+  };
+
+  const confirmReset = async () => {
+    const row = resetTarget;
+    if (!row) return;
+    setResetTarget(null);
     await runAction("rate-limit-reset", {
       url:
         "/api/admin-rate-limits?app=" +
@@ -326,7 +327,7 @@ export default function RateLimitsPage() {
               size="sm"
               variant="ghost"
               title="Reset to hardcoded default"
-              onClick={() => handleReset(r)}
+              onClick={() => askReset(r)}
             >
               <RotateCcw size={14} />
             </Button>
@@ -448,6 +449,39 @@ export default function RateLimitsPage() {
               setSheetOpen(false);
             }}
           />
+        )}
+      </Sheet>
+
+      <Sheet
+        open={resetTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setResetTarget(null);
+        }}
+      >
+        {resetTarget && (
+          <div className="p-6">
+            <h2 className="text-label font-bold text-ink">
+              Reset {resetTarget.app}/{resetTarget.routeKey} {resetTarget.method}?
+            </h2>
+            <p className="mt-2 text-micro text-ink-2">
+              The database override will be deleted and the hardcoded default (
+              {formatLimit(resetTarget.defaultLimit, resetTarget.defaultWindowSeconds)}) takes effect
+              within ~30s.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <Button variant="secondary" fullWidth onClick={() => setResetTarget(null)}>
+                Keep override
+              </Button>
+              <Button
+                variant="primary"
+                fullWidth
+                className="bg-like text-white hover:brightness-110"
+                onClick={() => void confirmReset()}
+              >
+                Reset to default
+              </Button>
+            </div>
+          </div>
         )}
       </Sheet>
     </div>

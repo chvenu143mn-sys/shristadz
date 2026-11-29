@@ -333,7 +333,7 @@ describe("RateLimitsPage console", () => {
     ).toBe(false);
   });
 
-  it("check 6: reset confirms, then DELETEs the override", async () => {
+  it("check 6: reset asks for confirmation in a dialog, then DELETEs the override", async () => {
     await renderWith([row({ hasOverride: true, enabled: true, overrideMethod: "GET", limitCount: 7 })]);
 
     // The row reports an override, which is what makes the reset control appear.
@@ -342,6 +342,14 @@ describe("RateLimitsPage console", () => {
     fetchMock.mockClear();
     fireEvent.click(screen.getByTitle("Reset to hardcoded default"));
 
+    // Nothing is deleted until the confirmation dialog's button is clicked.
+    expect(screen.getByRole("button", { name: "Reset to default" })).toBeTruthy();
+    expect(
+      fetchMock.mock.calls.some((c) => (c[1] as RequestInit | undefined)?.method === "DELETE")
+    ).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset to default" }));
+
     await waitFor(() => {
       const del = fetchMock.mock.calls.find(
         (c) => (c[1] as RequestInit | undefined)?.method === "DELETE"
@@ -349,17 +357,19 @@ describe("RateLimitsPage console", () => {
       expect(del, "no DELETE was issued on reset").toBeTruthy();
       expect(String(del![0])).toContain("routeKey=health");
     });
-    expect(window.confirm).toHaveBeenCalled();
+    expect(window.confirm).not.toHaveBeenCalled();
   });
 
-  it("check 6b: reset is a no-op when the confirmation is declined", async () => {
-    vi.stubGlobal("confirm", vi.fn(() => false));
+  it("check 6b: reset is a no-op when the dialog is dismissed", async () => {
     await renderWith([row({ hasOverride: true, enabled: true, overrideMethod: "GET" })]);
 
     fetchMock.mockClear();
     fireEvent.click(screen.getByTitle("Reset to hardcoded default"));
+    fireEvent.click(screen.getByRole("button", { name: "Keep override" }));
 
-    await waitFor(() => expect(window.confirm).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Reset to default" })).toBeNull()
+    );
     expect(
       fetchMock.mock.calls.some((c) => (c[1] as RequestInit | undefined)?.method === "DELETE")
     ).toBe(false);

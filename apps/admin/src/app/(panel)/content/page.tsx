@@ -49,6 +49,58 @@ type MediaRow = {
   created_at: string;
 };
 
+type PendingConfirm =
+  | { kind: "publish"; entry: Entry }
+  | { kind: "delete-entry"; entry: Entry }
+  | { kind: "rollback"; version: Version }
+  | { kind: "delete-page"; page: CmsPage }
+  | { kind: "delete-media"; media: MediaRow };
+
+function describeConfirm(action: PendingConfirm): {
+  title: string;
+  body: string;
+  confirm: string;
+  destructive: boolean;
+} {
+  switch (action.kind) {
+    case "publish":
+      return {
+        title: `Publish “${action.entry.key}”?`,
+        body: "This replaces the text currently live on the site. You can restore an earlier version from the entry's history.",
+        confirm: "Publish now",
+        destructive: false,
+      };
+    case "delete-entry":
+      return {
+        title: `Delete “${action.entry.key}”?`,
+        body: "This cannot be undone.",
+        confirm: "Delete",
+        destructive: true,
+      };
+    case "rollback":
+      return {
+        title: "Restore this version?",
+        body: `The published text will be replaced with the version from ${new Date(action.version.created_at).toLocaleString()}.`,
+        confirm: "Restore",
+        destructive: false,
+      };
+    case "delete-page":
+      return {
+        title: `Delete page “${action.page.slug}”?`,
+        body: "Content attached to it stays — it just loses the page link.",
+        confirm: "Delete page",
+        destructive: true,
+      };
+    case "delete-media":
+      return {
+        title: "Delete this media item?",
+        body: "It is removed from the media library. The URL stops being listed here.",
+        confirm: "Delete",
+        destructive: true,
+      };
+  }
+}
+
 const TABS = ["Content", "Site settings", "SEO pages", "Media"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -310,6 +362,8 @@ export default function CmsAdminPage() {
   const [pageForm, setPageForm] = useState<CmsPage | "new" | null>(null);
   const [mediaForm, setMediaForm] = useState({ url: "", alt: "", mediaType: "image" as string, filename: "" });
   const [infoFor, setInfoFor] = useState<{ kind: "entry"; entry: Entry } | { kind: "setting"; entry: Entry } | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+  const [publishSummary, setPublishSummary] = useState("");
 
   const loadEntries = useCallback(async (q = "", pageId = "") => {
     try {
@@ -393,11 +447,10 @@ export default function CmsAdminPage() {
     }
   }
 
-  async function publish(entry: Entry, withConfirm = true) {
-    if (withConfirm && !window.confirm(`Publish “${entry.key}” to the live site? This replaces the current published text.`)) return;
+  async function publish(entry: Entry, summary = "") {
     setBusy(true);
+    setError(null);
     try {
-      const summary = withConfirm ? window.prompt("What changed? (optional):") ?? "" : "";
       const res = await fetch(`/api/content/${entry.id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -405,22 +458,26 @@ export default function CmsAdminPage() {
       });
       if (!res.ok) throw new Error("publish failed");
       await loadEntries(query, pageFilter);
+      return true;
     } catch {
       setError("Failed to publish");
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
   async function remove(entry: Entry) {
-    if (!window.confirm(`Delete “${entry.key}”? This cannot be undone.`)) return;
     setBusy(true);
+    setError(null);
     try {
       const res = await fetch(`/api/content/${entry.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("delete failed");
       await loadEntries(query, pageFilter);
+      return true;
     } catch {
       setError("Failed to delete entry");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -438,9 +495,9 @@ export default function CmsAdminPage() {
   }
 
   async function rollback(v: Version) {
-    if (!versionsFor) return;
-    if (!window.confirm("Restore this published version?")) return;
+    if (!versionsFor) return false;
     setBusy(true);
+    setError(null);
     try {
       const res = await fetch(`/api/content/${versionsFor.id}/versions`, {
         method: "POST",
@@ -450,11 +507,36 @@ export default function CmsAdminPage() {
       if (!res.ok) throw new Error("rollback failed");
       setVersionsFor(null);
       await loadEntries(query, pageFilter);
+      return true;
     } catch {
       setError("Failed to roll back");
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  function askConfirm(action: PendingConfirm) {
+    if (busy) return;
+    setError(null);
+    if (action.kind === "publish") setPublishSummary("");
+    setPendingConfirm(action);
+  }
+
+  async function runPendingConfirm() {
+    const action = pendingConfirm;
+    if (!action || busy) return;
+    const ok =
+      action.kind === "publish"
+        ? await publish(action.entry, publishSummary.trim())
+        : action.kind === "delete-entry"
+          ? await remove(action.entry)
+          : action.kind === "rollback"
+            ? await rollback(action.version)
+            : action.kind === "delete-page"
+              ? await removePage(action.page)
+              : await removeMedia(action.media);
+    if (ok) setPendingConfirm(null);
   }
 
   // ── Site settings (backed by cms_content so they go live) ─────────────
@@ -520,14 +602,16 @@ export default function CmsAdminPage() {
   }
 
   async function removePage(page: CmsPage) {
-    if (!window.confirm(`Delete page “${page.slug}”? Content attached to it stays (it just loses the page link).`)) return;
     setBusy(true);
+    setError(null);
     try {
       const res = await fetch(`/api/cms/pages/${page.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("delete failed");
       await loadPages();
+      return true;
     } catch {
       setError("Failed to delete page");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -556,18 +640,22 @@ export default function CmsAdminPage() {
   }
 
   async function removeMedia(row: MediaRow) {
-    if (!window.confirm("Delete this media item?")) return;
     setBusy(true);
+    setError(null);
     try {
       const res = await fetch(`/api/cms/media/${row.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("delete failed");
       await loadMedia();
+      return true;
     } catch {
       setError("Failed to delete media");
+      return false;
     } finally {
       setBusy(false);
     }
   }
+
+  const confirmCopy = pendingConfirm ? describeConfirm(pendingConfirm) : null;
 
   return (
     <>
@@ -676,7 +764,7 @@ export default function CmsAdminPage() {
                             </button>
                             <Button size="sm" variant="secondary" onClick={() => setEditing(e)} disabled={busy}>Edit</Button>
                             {hasDraft && (
-                              <Button size="sm" onClick={() => void publish(e)} disabled={busy}>
+                              <Button size="sm" onClick={() => askConfirm({ kind: "publish", entry: e })} disabled={busy}>
                                 <Send size={13} /> Publish to site
                               </Button>
                             )}
@@ -684,7 +772,7 @@ export default function CmsAdminPage() {
                               className="rounded-full p-2 text-ink-3 hover:bg-white/8 hover:text-ink disabled:opacity-40">
                               <History size={15} />
                             </button>
-                            <button type="button" aria-label={`Delete ${e.key}`} onClick={() => void remove(e)} disabled={busy}
+                            <button type="button" aria-label={`Delete ${e.key}`} onClick={() => askConfirm({ kind: "delete-entry", entry: e })} disabled={busy}
                               className="rounded-full p-2 text-ink-3 hover:bg-white/8 hover:text-error disabled:opacity-40">
                               <Trash2 size={15} />
                             </button>
@@ -722,7 +810,7 @@ export default function CmsAdminPage() {
                     <span className="text-label font-medium text-ink">{label}</span>
                   </span>
                   {s.draft_value && s.draft_value !== s.published_value && (
-                    <Button size="sm" onClick={() => void publish(s, false)} disabled={busy}>
+                    <Button size="sm" onClick={() => askConfirm({ kind: "publish", entry: s })} disabled={busy}>
                       <Send size={13} /> Publish to site
                     </Button>
                   )}
@@ -773,7 +861,7 @@ export default function CmsAdminPage() {
                   <td className="px-4 py-2">
                     <div className="flex items-center gap-1.5">
                       <Button size="sm" variant="secondary" onClick={() => setPageForm(p)} disabled={busy}>Edit</Button>
-                      <button type="button" aria-label={`Delete ${p.slug}`} onClick={() => void removePage(p)} disabled={busy}
+                      <button type="button" aria-label={`Delete ${p.slug}`} onClick={() => askConfirm({ kind: "delete-page", page: p })} disabled={busy}
                         className="rounded-full p-2 text-ink-3 hover:bg-white/8 hover:text-error disabled:opacity-40">
                         <Trash2 size={15} />
                       </button>
@@ -839,7 +927,7 @@ export default function CmsAdminPage() {
                       {m.created_at ? new Date(m.created_at).toLocaleString() : ""}
                     </td>
                     <td className="px-4 py-2">
-                      <button type="button" aria-label="Delete media" onClick={() => void removeMedia(m)} disabled={busy}
+                      <button type="button" aria-label="Delete media" onClick={() => askConfirm({ kind: "delete-media", media: m })} disabled={busy}
                         className="rounded-full p-2 text-ink-3 hover:bg-white/8 hover:text-error disabled:opacity-40">
                         <Trash2 size={15} />
                       </button>
@@ -931,7 +1019,7 @@ export default function CmsAdminPage() {
                     {new Date(v.created_at).toLocaleString()}
                     {v.change_summary ? ` · ${v.change_summary}` : ""}
                   </span>
-                  <Button size="sm" variant="secondary" onClick={() => void rollback(v)} disabled={busy}>
+                  <Button size="sm" variant="secondary" onClick={() => askConfirm({ kind: "rollback", version: v })} disabled={busy}>
                     <Check size={13} /> Restore this version
                   </Button>
                 </div>
@@ -945,6 +1033,48 @@ export default function CmsAdminPage() {
       {/* Page create/edit sheet */}
       <Sheet open={pageForm !== null} onOpenChange={() => setPageForm(null)}>
         {pageForm && <PageForm key={typeof pageForm === "string" ? "new" : pageForm.id} initial={pageForm} onSave={savePage} busy={busy} />}
+      </Sheet>
+
+      {/* Confirm sheet — replaces window.confirm/window.prompt so the action owns its own dialog */}
+      <Sheet
+        open={pendingConfirm !== null}
+        onOpenChange={(open) => {
+          if (!open && !busy) setPendingConfirm(null);
+        }}
+      >
+        {pendingConfirm && confirmCopy && (
+          <div className="flex flex-col gap-3 px-5 pb-8">
+            <h2 className="text-body font-semibold text-ink">{confirmCopy.title}</h2>
+            <p className="text-micro text-ink-2">{confirmCopy.body}</p>
+            {pendingConfirm.kind === "publish" && (
+              <label className="flex flex-col gap-1 text-micro text-ink-2">
+                What changed? (optional)
+                <input
+                  value={publishSummary}
+                  onChange={(e) => setPublishSummary(e.target.value)}
+                  maxLength={200}
+                  placeholder="Shown in the entry's version history"
+                  className={inputClass}
+                />
+              </label>
+            )}
+            {error && <p role="alert" className="text-micro text-error">{error}</p>}
+            <div className="mt-2 flex gap-2">
+              <Button variant="secondary" fullWidth disabled={busy} onClick={() => setPendingConfirm(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                fullWidth
+                className={confirmCopy.destructive ? "bg-like text-white hover:brightness-110" : undefined}
+                disabled={busy}
+                onClick={() => void runPendingConfirm()}
+              >
+                {busy ? "Working…" : confirmCopy.confirm}
+              </Button>
+            </div>
+          </div>
+        )}
       </Sheet>
     </>
   );

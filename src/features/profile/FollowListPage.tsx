@@ -8,6 +8,7 @@ import type { Creator } from "@/types";
 import { Avatar } from "@/lib/ui/Avatar";
 import { VirtualList } from "@/lib/ui/VirtualList";
 import { VerifiedBadge } from "@/lib/ui/Badge";
+import { useOptionalToast } from "@/lib/ui/Toast";
 import { apiCreatorCard } from "@/features/feed/mappers";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import "@/features/profile/profile.css";
@@ -51,6 +52,7 @@ const RELATIONSHIPS: Record<FollowRelationship, RelationshipConfig> = {
 
 function FollowRow({ creator, initiallyFollowing }: { creator: Creator; initiallyFollowing: boolean }) {
   const router = useRouter();
+  const toastCtx = useOptionalToast();
   const [following, setFollowing] = useState(initiallyFollowing);
   const [busy, setBusy] = useState(false);
 
@@ -66,6 +68,10 @@ function FollowRow({ creator, initiallyFollowing }: { creator: Creator; initiall
       if (typeof j?.following === "boolean") setFollowing(j.following);
     } catch {
       setFollowing(!next);
+      toastCtx?.toast(
+        next ? `Couldn't follow ${creator.displayName}. Try again.` : `Couldn't unfollow ${creator.displayName}. Try again.`,
+        "error"
+      );
     } finally {
       setBusy(false);
     }

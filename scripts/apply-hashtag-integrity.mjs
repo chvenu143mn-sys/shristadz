@@ -51,7 +51,17 @@ async function verifyTriggers() {
       order by t.tgname`
   );
   console.log(`recount triggers: ${rows.length}/5`);
-  return rows.length === 5;
+  const def = await pool.query(
+    `select pg_get_triggerdef(t.oid) as def
+       from pg_trigger t
+       join pg_class c on c.oid = t.tgrelid
+       join pg_namespace n on n.oid = c.relnamespace
+      where not t.tgisinternal and n.nspname = 'public'
+        and t.tgname = 'hashtag_video_recount'`
+  );
+  const coversAudience = /audience/i.test(def.rows[0]?.def ?? "");
+  console.log(`video recount fires on audience changes: ${coversAudience}`);
+  return rows.length === 5 && coversAudience;
 }
 
 async function verifySignatures() {
@@ -151,6 +161,14 @@ begin
 
   select "videoCount" into v_n from public."Hashtag" where lower(tag) = lower(v_tag);
   assert v_n = 2, format('restored count should be 2, got %s', v_n);
+
+  -- per-video audience narrows public visibility too (NOT just account-level)
+  update public."Video" set "audience" = 'followers' where id = v_v1;
+  select "videoCount" into v_n from public."Hashtag" where lower(tag) = lower(v_tag);
+  assert v_n = 1, format('per-video followers should drop the count to 1, got %s', v_n);
+  update public."Video" set "audience" = 'everyone' where id = v_v1;
+  select "videoCount" into v_n from public."Hashtag" where lower(tag) = lower(v_tag);
+  assert v_n = 2, format('restoring per-video audience should return the count to 2, got %s', v_n);
 
   -- the guard owns the column: a rogue writer cannot store a bogus value
   update public."Hashtag" set "videoCount" = 999 where lower(tag) = lower(v_tag);

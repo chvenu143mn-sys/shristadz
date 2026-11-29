@@ -149,7 +149,8 @@ declare
 begin
   if tg_op = 'UPDATE'
      and new.status is not distinct from old.status
-     and new."deletedAt" is not distinct from old."deletedAt" then
+     and new."deletedAt" is not distinct from old."deletedAt"
+     and new."audience" is not distinct from old."audience" then
     return null;
   end if;
 
@@ -168,7 +169,7 @@ $$;
 
 drop trigger if exists hashtag_video_recount on public."Video";
 create trigger hashtag_video_recount
-  after update of status, "deletedAt" on public."Video"
+  after update of status, "deletedAt", audience on public."Video"
   for each row execute function public.hashtag_video_recount();
 
 -- Flipping a creator to private (or back) changes video_visibility_ok for all

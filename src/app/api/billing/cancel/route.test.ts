@@ -86,6 +86,40 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function postRaw(raw: string) {
+  return POST(
+    new Request("http://localhost/api/billing/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: raw,
+    })
+  );
+}
+
+// `request.json()` can resolve to null/[]/"text"; the route used to read
+// `body.cancelAtPeriodEnd` straight off it, so a malformed body was a 500.
+describe("POST /api/billing/cancel  -  body contract (M-2)", () => {
+  it("rejects a JSON body that is not an object with a 400", async () => {
+    for (const raw of ["null", "[]", '"x"', "7"]) {
+      const res = await postRaw(raw);
+      expect(res.status).toBe(400);
+    }
+    expect(mocks.cancelCalls).toHaveLength(0);
+  });
+
+  it("rejects a non-boolean cancelAtPeriodEnd instead of coercing it", async () => {
+    const res = await post({ cancelAtPeriodEnd: "no" });
+    expect(res.status).toBe(400);
+    expect(mocks.cancelCalls).toHaveLength(0);
+  });
+
+  it("still accepts an absent cancelAtPeriodEnd as the period-end default", async () => {
+    const res = await postRaw("{}");
+    expect(res.status).toBe(200);
+    expect(mocks.cancelCalls).toHaveLength(1);
+  });
+});
+
 // The key was `cancel_<user>_<epochSeconds>`: a double-click one second apart
 // produced two DIFFERENT keys, so Razorpay treated the second call as new work.
 // The key must be stable for a given subscription + cancel mode.

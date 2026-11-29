@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
+import { clampText, asRecord, isHttpUrl } from "@/lib/validate";
 
 export async function POST(request: Request) {
   const rl = await rateLimit({ key: `push_unsub:${ipKey(request)}`, limit: 20, windowMs: 60_000 });
@@ -15,15 +16,15 @@ export async function POST(request: Request) {
     return jsonError("Unauthorized", 401);
   }
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
+  const parsed = asRecord(await request.json().catch(() => null));
+  if (!parsed) {
     return jsonError("Invalid JSON", 400);
   }
 
-  const { endpoint } = body;
-  if (!endpoint || typeof endpoint !== "string") {
+  // A push endpoint is a URL the browser minted; bound it before it reaches the
+  // RPC so a hand-made body cannot carry a multi-megabyte string into the DB.
+  const endpoint = clampText(parsed.endpoint, 2048);
+  if (!endpoint || !isHttpUrl(endpoint)) {
     return jsonError("Missing endpoint", 400);
   }
 

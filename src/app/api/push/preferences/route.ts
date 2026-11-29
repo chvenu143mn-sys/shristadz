@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
 import { noStoreHeaders, jsonError } from "@/lib/http";
 import { ALLOWED_KEYS } from "@/lib/notifications/preference-keys";
+import { asRecord } from "@/lib/validate";
 
 export async function GET() {
   const supabase = await createClient();
@@ -32,19 +33,16 @@ export async function POST(request: Request) {
     return jsonError("Unauthorized", 401);
   }
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
+  const body = asRecord(await request.json().catch(() => null));
+  if (!body) {
     return jsonError("Invalid JSON", 400);
   }
 
   const updates: Record<string, boolean> = {};
   for (const key of Object.keys(body)) {
-    if (ALLOWED_KEYS.includes(key as (typeof ALLOWED_KEYS)[number])) {
-      if (typeof body[key] === "boolean") {
-        updates[key] = body[key];
-      }
+    const value = body[key];
+    if (ALLOWED_KEYS.includes(key as (typeof ALLOWED_KEYS)[number]) && typeof value === "boolean") {
+      updates[key] = value;
     }
   }
 

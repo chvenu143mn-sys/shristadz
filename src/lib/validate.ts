@@ -14,6 +14,18 @@ export function clampOffset(value: string | null | undefined, fallback = 0, max 
   return Math.min(Math.max(n, 0), max);
 }
 
+/**
+ * Bound an untrusted string that is stored or matched as-is. Control
+ * characters come out (a DB row, a header value or a CSV cell is not a place
+ * for them) and the clip happens here so an oversized body cannot be used to
+ * probe a limit further down. Non-strings become `""` - callers test for the
+ * empty result rather than the type.
+ */
+export function clampText(value: unknown, max: number): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+}
+
 /** Sanitize a free-text search `q` for safe interpolation into a PostgREST `.or()` filter string. */
 export function sanitizeFilter(value: string): string {
   return value
@@ -32,6 +44,17 @@ export function isHttpUrl(value: string): boolean {
   }
 }
 
+/**
+ * JSON body guard. `request.json()` returns `unknown` and can resolve to a
+ * string, a number, an array or `null`; reading a field off any of those is a
+ * TypeError at runtime (a plain `null` body turned POST /api/billing/cancel
+ * into a 500). A body is a plain object or it is absent.
+ */
+export function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
 export const GUID_PATTERN = /^[a-zA-Z0-9-]{8,64}$/;
 
 export function isValidGuid(value: string): boolean {
@@ -47,6 +70,18 @@ export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0
 
 export function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
+}
+
+/**
+ * Charset + length bound for route params that reach a `text` primary key
+ * (`Deal`, `Product`, `Category` ids are opaque strings, not uuids). This is a
+ * "keep a multi-kilobyte param out of a DB comparison" guard, not an existence
+ * check - the query still decides whether the row is real.
+ */
+export const ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+
+export function isIdString(value: unknown, max = 128): value is string {
+  return typeof value === "string" && value.length <= max && ID_PATTERN.test(value);
 }
 
 export const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);

@@ -265,6 +265,7 @@ export async function uploadCategoryImage(id: string, bytes: ArrayBuffer): Promi
     method: "PUT",
     headers: { AccessKey: apiKey, "Content-Type": MIME[ext] },
     body: Buffer.from(bytes),
+    signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`Bunny storage upload failed: ${res.status}`);
   return `https://${cdnHost}/${path}`;

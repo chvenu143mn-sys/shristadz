@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, BILLING_CANCEL } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
 import { getSubscription } from "@/lib/entitlements";
+import { asRecord } from "@/lib/validate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
 
     // Parse body  -  cancelAtPeriodEnd defaults to true (industry standard)
     // Rate limit per user runs in parallel with the parse.
-    const [body, userRateCheck] = await Promise.all([
+    const [rawBody, userRateCheck] = await Promise.all([
       parsePromise,
       rateLimit({
         key: `billing-cancel:user:${user.id}`,
@@ -50,7 +51,18 @@ export async function POST(request: Request) {
         "Too many cancellation attempts"
       );
     }
-    const cancelAtPeriodEnd = body.cancelAtPeriodEnd !== false;
+    // An absent body is the documented default (cancel at period end). A body
+    // that parsed to something other than an object - `null`, an array, a bare
+    // scalar - used to reach `body.cancelAtPeriodEnd` and throw, turning a bad
+    // request into a 500. It is caller input, so it is a 400.
+    const body = asRecord(rawBody);
+    if (!body) {
+      return jsonError("Invalid body", 400, "INVALID_BODY");
+    }
+    const cancelAtPeriodEnd = "cancelAtPeriodEnd" in body ? body.cancelAtPeriodEnd : true;
+    if (typeof cancelAtPeriodEnd !== "boolean") {
+      return jsonError("cancelAtPeriodEnd must be a boolean", 400, "INVALID_BODY");
+    }
 
     // Fetch current subscription status
     const subscription = await getSubscription(user.id);

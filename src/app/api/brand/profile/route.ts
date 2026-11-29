@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { SupabaseClient } from "@supabase/supabase-js";
+import { isHttpUrl } from "@/lib/validate";
 
 const MAX_DESCRIPTION_LENGTH = 500;
 const MAX_BRAND_NAME_LENGTH = 80;
@@ -62,10 +63,17 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData();
-    const brandName = (formData.get("brandName") as string | null ?? "").trim();
-    const categorySlug = (formData.get("category") as string | null ?? "").trim();
-    const website = (formData.get("website") as string | null ?? "").trim() || null;
-    const description = (formData.get("description") as string | null ?? "").trim() || null;
+    // FormData.get returns `File` for a file part; calling .trim() on it threw a
+    // 500. A brand profile has no file fields, so anything that is not a string
+    // is treated as absent.
+    const field = (name: string): string => {
+      const value = formData.get(name);
+      return typeof value === "string" ? value.trim() : "";
+    };
+    const brandName = field("brandName");
+    const categorySlug = field("category");
+    const website = field("website") || null;
+    const description = field("description") || null;
 
     if (brandName.length < MIN_BRAND_NAME_LENGTH || brandName.length > MAX_BRAND_NAME_LENGTH) {
       return jsonError(`Brand name must be ${MIN_BRAND_NAME_LENGTH}-${MAX_BRAND_NAME_LENGTH} characters`, 400);
@@ -80,8 +88,8 @@ export async function POST(request: NextRequest) {
       return jsonError("Category not found", 400);
     }
 
-    if (website && !website.startsWith("https://")) {
-      return jsonError("Website must start with https://", 400);
+    if (website && (!isHttpUrl(website) || !website.startsWith("https://"))) {
+      return jsonError("Website must be a valid https:// URL", 400);
     }
 
     if (description && description.length > MAX_DESCRIPTION_LENGTH) {

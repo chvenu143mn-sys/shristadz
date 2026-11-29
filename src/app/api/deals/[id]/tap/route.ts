@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/session";
 import { DEAL_TAP, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { isIdString } from "@/lib/validate";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const [rl, supabase, { id }] = await Promise.all([
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   ]);
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? DEAL_TAP.windowMs);
 
-  if (!id || id.length > 64) {
+  if (!isIdString(id, 64)) {
     return jsonError("Invalid deal id", 400);
   }
 

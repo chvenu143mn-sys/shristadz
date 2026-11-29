@@ -61,6 +61,14 @@ body {
   outline-offset: 2px;
 }
 
+/* Safety net: controls that intentionally zero the outline in their own class
+   rules still get a ring when reached by keyboard. Unlayered + (0,2,0) so it
+   outranks Tailwind's layered utilities and plain class resets. */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -151,7 +159,9 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

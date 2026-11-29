@@ -30,6 +30,14 @@ body {
   outline-offset: 2px;
 }
 
+/* Safety net: controls that intentionally zero the outline (Tailwind
+   `focus:outline-none`, local class resets) still get a ring from the keyboard.
+   Unlayered beats Tailwind's @layer utilities; (0,2,0) beats plain classes. */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid rgba(255,255,255,0.9);
+  outline-offset: 2px;
+}
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -59,6 +67,8 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

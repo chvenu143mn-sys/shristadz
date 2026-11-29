@@ -40,6 +40,12 @@ describe("guest allowlist", () => {
     expect(isPublicPath("/pricing")).toBe(true);
     expect(resolveDestination(guest, "/pricing")).toBeNull();
   });
+
+  it("lets guests open a hashtag page (it is a sitemap + canonical/OG surface)", () => {
+    expect(isPublicPath("/h/music")).toBe(true);
+    expect(resolveDestination(guest, "/h/music")).toBeNull();
+    expect(isPublicPath("/h/some%20tag")).toBe(true);
+  });
 });
 
 describe("?intent=creator survives the login hop", () => {

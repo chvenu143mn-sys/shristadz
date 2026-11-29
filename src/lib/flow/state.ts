@@ -98,11 +98,15 @@ export const INITIAL_FLOW_STATE: FlowState = {
  * `/security` is here because the page self-declares `canonical: "/security"`
  *  -  metadata that only makes sense for a page a crawler can actually reach.
  *
- * NOTE: `/h/[tag]` is deliberately NOT public; tests/e2e/onboarding-hashtags-
- * oauth.spec.ts asserts that policy. `/help`, `/categories` and `/hashtags` were
- * originally left gated because they were unlinked and absent from the sitemap,
- * but they are static browse content with no session-only data, so gating them
- * only 307-redirected guests for no benefit  -  they are public now (see
+ * NOTE: `/h/[tag]` IS public: it emits canonical/OG metadata and its URLs are
+ * in the sitemap, so gating it 307-redirected logged-out Googlebot to `/login`
+ * for every tag page. The tag pages read only anonymous-visible data
+ * (videos_by_hashtag / get_hashtag_detail), same as `/hashtags`, which was
+ * already public. tests/e2e/onboarding-hashtags-oauth.spec.ts asserts this.
+ * `/help`, `/categories` and `/hashtags` were originally left gated because
+ * they were unlinked and absent from the sitemap, but they are static browse
+ * content with no session-only data, so gating them only 307-redirected guests
+ * for no benefit  -  they are public now (see
  * docs/seo/indexing-fix-2026-10-03.md).
  */
 const PUBLIC_EXACT = new Set([
@@ -141,6 +145,7 @@ const PUBLIC_PREFIXES = [
   "/product/",
   "/brand/",
   "/best/",
+  "/h/",
   "/legal/",
   "/auth/",
   "/api/",

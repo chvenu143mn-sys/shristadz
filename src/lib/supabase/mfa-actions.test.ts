@@ -95,6 +95,32 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from: (table: string) => {
+      if (table !== "User") throw new Error(`unexpected table ${table}`);
+      return {
+        update: (payload: { totpRecoveryCodes: Stored }) => {
+          mocks.updatePayload = payload;
+          return {
+            eq: (col: string, val: unknown) => {
+              mocks.eqCalls.push([col, val]);
+              return {
+                eq: (col2: string, val2: unknown) => {
+                  mocks.eqCalls.push([col2, val2]);
+                  return {
+                    select: async () => ({ data: mocks.updateData, error: mocks.updateError }),
+                  };
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  }),
+}));
+
 function makeForm(pairs: [string, string][]): FormData {
   const fd = new FormData();
   for (const [k, v] of pairs) fd.append(k, v);

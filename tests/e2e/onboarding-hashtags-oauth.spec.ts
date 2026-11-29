@@ -244,13 +244,13 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     expect(data).toHaveProperty("username");
   });
 
-  test("Hashtag page renders at /h/[tag]", async ({ page }) => {
-    // Guests are routed to login: /h/[tag] is absent from PUBLIC_EXACT /
-    // PUBLIC_PREFIXES in src/lib/flow/state.ts (unlike /brand/[id], /u/[name]
-    // and /category/[id], which stay browsable). Assert that shipped policy,
-    // then prove the page itself renders for a signed-in visitor.
-    await page.goto("/h/test", { waitUntil: "domcontentloaded" });
-    await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
+  test("Hashtag page is public and renders at /h/[tag]", async ({ page }) => {
+    // /h/ is in PUBLIC_PREFIXES (src/lib/flow/state.ts): the page emits
+    // canonical/OG metadata and its URLs are in the sitemap, so a guest must
+    // get the page itself, not a 307 to /login.
+    const guest = await page.goto("/h/test", { waitUntil: "domcontentloaded" });
+    expect(guest?.status()).toBe(200);
+    await expect(page).not.toHaveURL(/\/login/, { timeout: 15_000 });
 
     const email = `e2e-hashtag-${Date.now()}@getnayi.test`;
     const password = `E2e-Pass-${Math.random().toString(36).slice(2, 14)}1`;

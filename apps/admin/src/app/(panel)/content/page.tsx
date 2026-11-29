@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
@@ -716,7 +717,7 @@ export default function CmsAdminPage() {
           </div>
 
           {loading ? (
-            <p className="py-12 text-center text-micro text-ink-3">Loading…</p>
+            <SkeletonRows label="Loading content…" />
           ) : (
             <div className="overflow-hidden rounded-rmd border border-line bg-surface">
               <table className="w-full text-left text-label">

@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -113,7 +114,7 @@ export default function PilotsPage() {
         </div>
       </div>
       {loading && rows.length === 0 ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading pilots…</p>
+        <SkeletonRows label="Loading pilots…" />
       ) : (
         <>
           <DataTable columns={columns} rows={rows} rowKey={(p) => p.id} onRowClick={(p) => router.push(`/pilots/${p.id}`)} virtual />

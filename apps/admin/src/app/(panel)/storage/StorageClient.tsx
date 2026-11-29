@@ -1,4 +1,5 @@
 "use client";
+import { SkeletonPanel } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { StatCard } from "@/components/admin/StatCard";
 import { Button } from "@/lib/ui/Button";
@@ -34,7 +35,7 @@ export function StorageClient() {
       </div>
     );
   }
-  if (!data) return <p className="py-10 text-center text-micro text-ink-3">Loading storage…</p>;
+  if (!data) return <SkeletonPanel label="Loading storage…" compact />;
   const tables = data.tables ?? [];
   const total = tables.reduce((s: number, t: any) => s + (t.bytes ?? 0), 0);
   return (

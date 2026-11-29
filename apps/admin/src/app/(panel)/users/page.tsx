@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -361,7 +362,7 @@ export default function UsersPage() {
       {loadError ? (
         <AdminLoadError title="Couldn't load users" onRetry={() => void refetch()} />
       ) : loading && rows.length === 0 ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading users…</p>
+        <SkeletonRows label="Loading users…" />
       ) : (
         <>
           <DataTable columns={columns} rows={rows} rowKey={(u) => u.id} onRowClick={setSelected} virtual />

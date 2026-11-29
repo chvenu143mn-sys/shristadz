@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -319,7 +320,7 @@ export default function VideosPage() {
       {loadError ? (
         <AdminLoadError title="Couldn't load videos" onRetry={() => void load()} />
       ) : loading && rows.length === 0 ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading videos…</p>
+        <SkeletonRows label="Loading videos…" />
       ) : (
         <>
           {selectedRows.size > 0 && (

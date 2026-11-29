@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -652,7 +653,7 @@ export default function ModerationPage() {
           onRetry={load}
         />
       ) : loading ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading queue…</p>
+        <SkeletonRows label="Loading queue…" />
       ) : tab === "Videos" ? (
         <div className="flex flex-col gap-3">
           {flagged.map((v, i) => {

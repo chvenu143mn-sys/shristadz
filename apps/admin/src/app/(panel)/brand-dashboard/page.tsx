@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonPanel } from "@/components/admin/Skeleton";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
@@ -29,7 +30,7 @@ export default function BrandDashboardPage() {
       <PageHeader title="Brand dashboard" description="Per-product impressions, store clicks and coupon copies  -  same numbers as creator analytics." />
       {err && <p className="rounded-rsm border border-danger/30 bg-danger/10 px-3 py-2 text-label text-danger">Failed: {err}</p>}
       {!rows ? (
-        <p className="py-10 text-center text-micro text-ink-3">Loading…</p>
+        <SkeletonPanel label="Loading brand dashboard…" compact />
       ) : rows.length === 0 ? (
         <p className="rounded-rmd border border-line bg-surface p-6 text-center text-caption text-ink-3">No product stats yet  -  once videos get views and shoppers tap Shop, rows appear here.</p>
       ) : (

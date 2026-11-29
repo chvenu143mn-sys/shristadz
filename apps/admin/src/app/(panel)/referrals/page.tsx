@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -271,7 +272,7 @@ export default function ReferralsPage() {
       </div>
 
       {loading && events.length === 0 ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading referrals…</p>
+        <SkeletonRows label="Loading referrals…" />
       ) : (
         <>
           <DataTable columns={eventColumns} rows={events} rowKey={(r) => r.id} virtual empty="No referral events" />

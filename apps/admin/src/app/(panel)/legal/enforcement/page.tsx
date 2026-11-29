@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
@@ -130,7 +131,7 @@ export default function LegalEnforcementPage() {
       </div>
 
       {loading ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading…</p>
+        <SkeletonRows label="Loading enforcement log…" />
       ) : rows.length === 0 ? (
         <p className="py-12 text-center text-micro text-ink-3">No service enforcement configured yet.</p>
       ) : (

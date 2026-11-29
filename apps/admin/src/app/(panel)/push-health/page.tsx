@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonCards } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -169,7 +170,7 @@ export default function PushHealthPage() {
       </div>
 
       {loading && rows.length === 0 ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading push health…</p>
+        <SkeletonCards label="Loading push health…" />
       ) : (
         <>
           <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} virtual empty="No push subscriptions yet" />

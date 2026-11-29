@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
@@ -156,7 +157,7 @@ export default function AdminPricingPage() {
     return (
       <>
         <PageHeader title="Pricing" description="Public plan & billing surface" />
-        <p className="py-8 text-center text-micro text-ink-3">Loading…</p>
+        <SkeletonRows label="Loading plans…" compact />
       </>
     );
   }

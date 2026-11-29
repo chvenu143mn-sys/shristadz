@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -143,7 +144,7 @@ export default function LegalPage() {
       </PageHeader>
 
       {loading ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading documents…</p>
+        <SkeletonRows label="Loading documents…" />
       ) : documents.length === 0 ? (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">

@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -269,7 +270,7 @@ export default function NotificationsPage() {
           </div>
         )}
         {loading ? (
-          <p className="py-8 text-center text-micro text-ink-3">Loading…</p>
+          <SkeletonRows label="Loading notifications…" compact />
         ) : loadError ? (
           <p className="py-8 text-center text-micro text-error">Couldn&apos;t load broadcasts  -  try refreshing the page</p>
         ) : notifications.length === 0 ? (

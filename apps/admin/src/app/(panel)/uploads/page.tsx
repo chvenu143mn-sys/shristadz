@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -357,7 +358,7 @@ export default function UploadsPage() {
         />
       ) : tab === "Uploads" ? (
         loading && uploads.length === 0 ? (
-          <p className="py-12 text-center text-micro text-ink-3">Loading uploads…</p>
+          <SkeletonRows label="Loading uploads…" />
         ) : (
           <>
             <DataTable columns={uploadColumns} rows={uploads} rowKey={(u) => u.guid} virtual />
@@ -376,7 +377,7 @@ export default function UploadsPage() {
           </>
         )
       ) : loading && events.length === 0 ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading webhooks…</p>
+        <SkeletonRows label="Loading webhooks…" />
       ) : (
         <>
           <DataTable columns={webhookColumns} rows={events} rowKey={(w) => w.id} virtual />

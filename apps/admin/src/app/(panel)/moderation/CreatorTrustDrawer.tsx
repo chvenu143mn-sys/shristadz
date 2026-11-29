@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
@@ -213,7 +214,7 @@ function CreatorTrustDrawerContent({
     <Sheet open={creatorId !== null} onOpenChange={(open) => { if (!open) onClose(); }} title="Creator trust">
       <div style={{ padding: 20 }}>
         {loading ? (
-          <p className="py-10 text-center text-micro text-ink-3">Loading creator trust…</p>
+          <SkeletonRows label="Loading creator trust…" compact />
         ) : loadError ? (
           <p role="alert" className="rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
             {loadError}

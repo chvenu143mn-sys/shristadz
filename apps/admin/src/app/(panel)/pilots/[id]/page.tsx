@@ -2,6 +2,7 @@
 
 /* eslint-disable react-hooks/set-state-in-effect -- server→client sync on mount */
 
+import { SkeletonPanel } from "@/components/admin/Skeleton";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -118,7 +119,7 @@ export default function PilotDetailPage() {
     }
   }
 
-  if (loading) return <p className="py-12 text-center text-micro text-ink-3">Loading pilot…</p>;
+  if (loading) return <SkeletonPanel label="Loading pilot…" />;
   if (error && !pilot) return <p className="py-12 text-center text-micro text-error">{error}</p>;
   if (!pilot) return <p className="py-12 text-center text-micro text-ink-3">Pilot not found</p>;
 

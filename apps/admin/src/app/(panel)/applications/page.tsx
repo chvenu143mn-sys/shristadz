@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -278,7 +279,7 @@ export default function ApplicationsPage() {
       {loadError ? (
         <AdminLoadError title="Couldn't load applications" description={loadError} onRetry={() => void load()} />
       ) : loading && rows.length === 0 && !loadError ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading applications...</p>
+        <SkeletonRows label="Loading applications..." />
       ) : visibleRows.length === 0 && !loadError ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <FileCheck2 size={28} strokeWidth={1.75} className="text-ink-3" aria-hidden />

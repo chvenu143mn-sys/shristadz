@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ShieldCheck, ShieldOff, Copy, Check } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -189,7 +190,7 @@ export default function SecurityPage() {
       {error ? (
         <p className="py-12 text-center text-micro text-error">{error}</p>
       ) : loading ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading security events…</p>
+        <SkeletonRows label="Loading security events…" />
       ) : (
         <>
           <DataTable

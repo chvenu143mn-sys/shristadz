@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonCards } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
@@ -51,7 +52,7 @@ export default function NotificationOverviewPage() {
       <PageHeader title="Notification overview" description="Live operational metrics for the unified notification engine" />
 
       {loading && !data ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading…</p>
+        <SkeletonCards label="Loading notification overview…" />
       ) : error ? (
         <p className="py-12 text-center text-micro text-error">Couldn&apos;t load overview — refresh</p>
       ) : data ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -128,7 +129,7 @@ export default function AuditLogsPage() {
       {error ? (
         <p className="py-12 text-center text-micro text-error">{error}</p>
       ) : loading && logs.length === 0 ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading audit logs…</p>
+        <SkeletonRows label="Loading audit logs…" />
       ) : (
         <>
           <DataTable columns={columns} rows={logs} rowKey={(l) => l.id} virtual empty={filter === "all" ? "No audit entries yet" : `No ${filter} actions`} />

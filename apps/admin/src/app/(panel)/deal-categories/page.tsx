@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
@@ -251,7 +252,7 @@ export default function DealCategoriesPage() {
       </PageHeader>
 
       {loading ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading categories…</p>
+        <SkeletonRows label="Loading categories…" />
       ) : categories.length === 0 ? (
         <p className="py-12 text-center text-micro text-ink-3">No deal categories yet</p>
       ) : (

@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -222,7 +223,7 @@ export default function CampaignsPage() {
           <StatCard label="Scheduled/sending" value={String(rows.filter((r) => ["scheduled", "sending"].includes(r.status)).length)} />
         </div>
         {loading ? (
-          <p className="py-8 text-center text-micro text-ink-3">Loading…</p>
+          <SkeletonRows label="Loading campaigns…" compact />
         ) : rows.length === 0 ? (
           <p className="py-8 text-center text-micro text-ink-3">No campaigns yet</p>
         ) : (

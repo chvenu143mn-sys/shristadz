@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonPanel } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -207,7 +208,7 @@ export default function LegalDocumentDetailPage() {
       )}
 
       {loading ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading…</p>
+        <SkeletonPanel label="Loading document…" />
       ) : !document ? (
         <p className="py-12 text-center text-micro text-ink-3">Document not found</p>
       ) : (

@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -204,7 +205,7 @@ export default function SearchMissesPage() {
       </div>
 
       {loading && rows.length === 0 ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading search misses…</p>
+        <SkeletonRows label="Loading search misses…" />
       ) : (
         <>
           {actionError && (

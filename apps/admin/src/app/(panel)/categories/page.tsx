@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -215,7 +216,7 @@ export default function CategoriesPage() {
       )}
 
       {loading ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading categories…</p>
+        <SkeletonRows label="Loading categories…" />
       ) : categories.length === 0 ? (
         <p className="py-12 text-center text-micro text-ink-3">No categories yet</p>
       ) : (

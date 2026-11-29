@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -207,7 +208,7 @@ export default function DevicesPage() {
       </div>
 
       {loading && rows.length === 0 ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading devices…</p>
+        <SkeletonRows label="Loading devices…" />
       ) : (
         <>
           <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} virtual empty="No native devices registered yet" />

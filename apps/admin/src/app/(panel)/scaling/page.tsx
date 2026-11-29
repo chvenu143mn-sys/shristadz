@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonCards } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
@@ -91,7 +92,7 @@ export default function ScalingPage() {
       </PageHeader>
 
       {loading && !data ? (
-        <p className="py-10 text-center text-micro text-ink-3">Loading scaling signals…</p>
+        <SkeletonCards label="Loading scaling signals…" compact />
       ) : data ? (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

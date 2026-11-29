@@ -201,6 +201,7 @@ export function AdminSidebar() {
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
+    const trigger = triggerRef.current;
     panelRef.current?.querySelector<HTMLElement>("[data-admin-drawer-close]")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
@@ -208,7 +209,7 @@ export function AdminSidebar() {
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      (previous ?? triggerRef.current)?.focus?.();
+      (previous ?? trigger)?.focus?.();
     };
   }, [open]);
 

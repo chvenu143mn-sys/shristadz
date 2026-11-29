@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/components/admin/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
@@ -146,7 +147,7 @@ export default function IncidentsPage() {
       </div>
 
       {loading && rows.length === 0 ? (
-        <p className="py-12 text-center text-micro text-ink-3">Loading incidents…</p>
+        <SkeletonRows label="Loading incidents…" />
       ) : rows.length === 0 && !error ? (
         <p className="rounded-rmd border border-line bg-surface py-12 text-center text-label text-ink-3">No incidents.</p>
       ) : (

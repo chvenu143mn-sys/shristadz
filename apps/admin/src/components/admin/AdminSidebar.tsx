@@ -128,13 +128,19 @@ const navGroups = [
   },
 ];
 
-function NavContent({ onNavigate }: { onNavigate?: () => void }) {
+function NavContent({
+  onNavigate,
+  responsiveRail = false,
+}: {
+  onNavigate?: () => void;
+  responsiveRail?: boolean;
+}) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const toggleGroup = (label: string) =>
     setCollapsed((prev) => (prev.includes(label) ? prev.filter((l) => l !== label) : [...prev, label]));
   return (
-    <nav className="flex flex-col gap-6 px-4 py-6">
+    <nav className={cn("flex flex-col gap-6 py-6", responsiveRail ? "px-2 lg:px-4" : "px-4")}>
       {navGroups.map((group) => {
         const isCollapsed = collapsed.includes(group.label);
         return (
@@ -143,9 +149,13 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
               type="button"
               onClick={() => toggleGroup(group.label)}
               aria-expanded={!isCollapsed}
-              className="flex w-full items-center justify-between px-2 pb-2 text-micro font-semibold text-ink-3 hover:text-ink"
+              className={cn(
+                "flex w-full items-center justify-between px-2 pb-2 text-micro font-semibold text-ink-3 hover:text-ink",
+                responsiveRail && "justify-center lg:justify-between",
+                responsiveRail && !isCollapsed && "hidden lg:flex"
+              )}
             >
-              {group.label}
+              <span className={responsiveRail ? "sr-only lg:not-sr-only" : undefined}>{group.label}</span>
               <ChevronDown
                 size={14}
                 className={cn("transition-transform duration-state", isCollapsed && "-rotate-90")}
@@ -161,13 +171,15 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
                       <Link
                         href={item.href}
                         onClick={onNavigate}
+                        title={responsiveRail ? item.label : undefined}
                         className={cn(
                           "flex items-center gap-3 rounded-rsm px-2 py-2 text-label transition-colors duration-state ease-calm",
+                          responsiveRail && "justify-center lg:justify-start",
                           active ? "bg-white/8 text-ink" : "text-ink-2 hover:bg-white/4 hover:text-ink"
                         )}
                       >
                         <Icon size={17} strokeWidth={2} className={active ? "text-accent" : undefined} />
-                        {item.label}
+                        <span className={responsiveRail ? "sr-only lg:not-sr-only" : undefined}>{item.label}</span>
                       </Link>
                     </li>
                   );
@@ -202,13 +214,13 @@ export function AdminSidebar() {
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-nav hidden w-60 flex-col border-r border-line bg-bg lg:flex">
-        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-5">
+      <aside className="fixed inset-y-0 left-0 z-nav hidden w-16 flex-col border-r border-line bg-bg md:flex lg:w-60">
+        <div className="flex h-14 shrink-0 items-center justify-center gap-2.5 border-b border-line px-5 lg:justify-start">
           <span className="flex h-7 w-7 items-center justify-center rounded-rsm bg-accent text-[15px] font-bold text-accent-ink">G</span>
-          <span className="text-body font-semibold text-ink">Getnayi Admin</span>
+          <span className="hidden text-body font-semibold text-ink lg:inline">Getnayi Admin</span>
         </div>
         <div className="flex-1 overflow-y-auto">
-          <NavContent />
+          <NavContent responsiveRail />
         </div>
       </aside>
 
@@ -218,13 +230,13 @@ export function AdminSidebar() {
         aria-label="Open menu"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="fixed left-4 top-3.5 z-nav flex h-9 w-9 items-center justify-center rounded-rsm border border-line bg-surface text-ink lg:hidden"
+        className="fixed left-4 top-3.5 z-nav flex h-9 w-9 items-center justify-center rounded-rsm border border-line bg-surface text-ink md:hidden"
       >
         <Menu size={18} />
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-sheet lg:hidden">
+        <div className="fixed inset-0 z-sheet md:hidden">
           <div className="absolute inset-0 bg-black/60 animate-fade-in" onClick={() => setOpen(false)} aria-hidden />
           <div
             ref={panelRef}

@@ -69,6 +69,7 @@ export default function CatalogPage() {
       key: "title",
       header: "Product",
       width: 300,
+      sortValue: (r) => r.title,
       render: (r) => (
         <div className="min-w-0">
           <p className="max-w-[260px] truncate font-medium text-ink" title={r.title}>
@@ -92,30 +93,35 @@ export default function CatalogPage() {
       key: "store",
       header: "Store",
       width: 130,
+      sortValue: (r) => r.storeName,
       render: (r) => <Badge variant="muted">{r.storeName}</Badge>,
     },
     {
       key: "category",
       header: "Category",
       width: 130,
+      sortValue: (r) => r.category,
       render: (r) => <span className="text-ink-2">{r.category}</span>,
     },
     {
       key: "price",
       header: "Price",
       width: 130,
+      sortValue: (r) => r.priceMin ?? null,
       render: (r) => <span className="font-medium text-ink">{r.priceLabel}</span>,
     },
     {
       key: "videoCount",
       header: "Videos",
       width: 90,
+      sortValue: (r) => r.videoCount,
       render: (r) => <span className="font-medium text-ink">{r.videoCount}</span>,
     },
     {
       key: "dupes",
       header: "Dupes",
       width: 90,
+      sortValue: (r) => r.dupeCount,
       render: (r) =>
         r.dupeCount > 0 ? (
           <span className="rounded-full bg-warning/10 px-2 py-0.5 text-micro font-medium text-warning">{r.dupeCount}</span>
@@ -127,12 +133,14 @@ export default function CatalogPage() {
       key: "clicks",
       header: "Store clicks",
       width: 110,
+      sortValue: (r) => r.clickCount,
       render: (r) => <span className="text-ink-2">{r.clickCount}</span>,
     },
     {
       key: "created",
       header: "Created",
       width: 140,
+      sortValue: (r) => r.createdAt,
       render: (r) => <span className="text-ink-3">{r.createdAtLabel}</span>,
     },
   ];

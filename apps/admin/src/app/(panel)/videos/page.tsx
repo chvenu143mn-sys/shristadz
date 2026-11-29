@@ -191,6 +191,7 @@ export default function VideosPage() {
       key: "video",
       header: "Video",
       width: 300,
+      sortValue: (v) => v.caption,
       render: (v) => (
         <div className="flex items-center gap-3">
           {v.thumbnailUrl ? (
@@ -220,6 +221,7 @@ export default function VideosPage() {
       key: "risk",
       header: "Risk",
       width: 90,
+      sortValue: (v) => v.riskScore ?? null,
       render: (v) => {
         const risk = riskPresentation(v.riskScore, v.moderationDecision);
         const tone = riskToneClass(risk.level);
@@ -237,15 +239,22 @@ export default function VideosPage() {
         );
       },
     },
-    { key: "views", header: "Views", width: 100, render: (v) => <span className="font-medium">{v.views.toLocaleString()}</span> },
-    { key: "likes", header: "Likes", width: 100, render: (v) => <span className="text-ink-2">{v.likes.toLocaleString()}</span> },
+    { key: "views", header: "Views", width: 100, sortValue: (v) => v.views, render: (v) => <span className="font-medium">{v.views.toLocaleString()}</span> },
+    { key: "likes", header: "Likes", width: 100, sortValue: (v) => v.likes, render: (v) => <span className="text-ink-2">{v.likes.toLocaleString()}</span> },
     {
       key: "status",
       header: "Status",
       width: 110,
+      sortValue: (v) => v.status,
       render: (v) => <StatusBadge status={v.status.toLowerCase()} />,
     },
-    { key: "uploaded", header: "Uploaded", width: 150, render: (v) => <span className="text-ink-3">{v.uploaded}</span> },
+    {
+      key: "uploaded",
+      header: "Uploaded",
+      width: 150,
+      sortValue: (v) => v.createdAt ?? null,
+      render: (v) => <span className="text-ink-3">{v.uploaded}</span>,
+    },
     {
       key: "actions",
       header: "",

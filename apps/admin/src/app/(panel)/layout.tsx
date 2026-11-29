@@ -18,9 +18,9 @@ export default async function AdminPanelLayout({ children }: { children: React.R
         Skip to content
       </a>
       <AdminSidebar />
-      <div className="lg:pl-60">
+      <div className="md:pl-16 lg:pl-60">
         <header className="sticky top-0 z-header flex h-14 items-center justify-between gap-4 border-b border-line bg-bg/95 px-4 backdrop-blur-sm sm:px-6">
-          <div className="flex items-center gap-3 pl-12 lg:pl-0">
+          <div className="flex items-center gap-3 pl-12 md:pl-0">
             <span className="text-label font-semibold text-ink-2">Admin console</span>
           </div>
           <div className="flex items-center gap-3">

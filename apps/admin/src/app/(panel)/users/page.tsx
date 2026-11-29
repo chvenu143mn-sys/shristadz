@@ -231,6 +231,7 @@ export default function UsersPage() {
       key: "user",
       header: "User",
       width: 220,
+      sortValue: (u) => u.name,
       render: (u) => (
         <div className="flex items-center gap-3">
           <Avatar alt={u.name} size={32} />
@@ -241,17 +242,19 @@ export default function UsersPage() {
         </div>
       ),
     },
-    { key: "email", header: "Email", width: 220, render: (u) => <span className="text-ink-2">{u.email}</span> },
+    { key: "email", header: "Email", width: 220, sortValue: (u) => u.email, render: (u) => <span className="text-ink-2">{u.email}</span> },
     {
       key: "role",
       header: "Role",
       width: 90,
+      sortValue: (u) => (u.isAdmin ? "admin" : u.role),
       render: (u) => <Badge variant="muted">{u.isAdmin ? "admin" : u.role}</Badge>,
     },
     {
       key: "plan",
       header: "Plan",
       width: 120,
+      sortValue: (u) => u.plan,
       render: (u) => (
         <span className="flex items-center gap-2">
           <Badge variant="muted">{u.plan}</Badge>
@@ -261,7 +264,7 @@ export default function UsersPage() {
         </span>
       ),
     },
-    { key: "status", header: "Status", width: 100, render: (u) => <StatusBadge status={u.status} /> },
+    { key: "status", header: "Status", width: 100, sortValue: (u) => u.status, render: (u) => <StatusBadge status={u.status} /> },
     { key: "joined", header: "Joined", width: 120, render: (u) => <span className="text-ink-3">{u.joined}</span> },
     {
       key: "actions",

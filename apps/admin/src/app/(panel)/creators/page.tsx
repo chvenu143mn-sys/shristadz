@@ -86,6 +86,7 @@ export default function CreatorsPage() {
       key: "creator",
       header: "Creator",
       width: 220,
+      sortValue: (c) => c.name,
       render: (c) => (
         <div className="flex items-center gap-3">
           <Avatar alt={c.name} size={32} />
@@ -106,14 +107,15 @@ export default function CreatorsPage() {
         </div>
       ),
     },
-    { key: "followers", header: "Followers", width: 110, render: (c) => <span className="font-medium">{c.followers.toLocaleString()}</span> },
-    { key: "videos", header: "Videos", width: 90, render: (c) => <span className="text-ink-2">{c.videos}</span> },
-    { key: "status", header: "Status", width: 100, render: (c) => <StatusBadge status={c.status} /> },
+    { key: "followers", header: "Followers", width: 110, sortValue: (c) => c.followers, render: (c) => <span className="font-medium">{c.followers.toLocaleString()}</span> },
+    { key: "videos", header: "Videos", width: 90, sortValue: (c) => c.videos, render: (c) => <span className="text-ink-2">{c.videos}</span> },
+    { key: "status", header: "Status", width: 100, sortValue: (c) => c.status, render: (c) => <StatusBadge status={c.status} /> },
     { key: "joined", header: "Joined", width: 130, render: (c) => <span className="text-ink-3">{c.joined}</span> },
     {
       key: "verified",
       header: "Verified",
       width: 120,
+      sortValue: (c) => (c.verified ? 1 : 0),
       render: (c) => (
         <Button variant={c.verified ? "ghost" : "secondary"} size="sm" disabled={verifyBusy === c.id} onClick={(e) => { e.stopPropagation(); verify(c.id, !c.verified); }}>
           {verifyBusy === c.id ? "Working…" : c.verified ? "Unverify" : "Verify"}

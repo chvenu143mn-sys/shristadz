@@ -78,24 +78,28 @@ export default function WaitlistPage() {
       key: "email",
       header: "Email",
       width: 260,
+      sortValue: (r) => r.email,
       render: (r) => <span className="font-medium text-ink">{r.email}</span>,
     },
     {
       key: "source",
       header: "Source",
       width: 140,
+      sortValue: (r) => r.source,
       render: (r) => (r.source ? <Badge variant="muted">{r.source}</Badge> : <span className="text-ink-3"> - </span>),
     },
     {
       key: "variant",
       header: "Variant",
       width: 110,
+      sortValue: (r) => r.variant,
       render: (r) => (r.variant ? <Badge variant="muted">{r.variant}</Badge> : <span className="text-ink-3"> - </span>),
     },
     {
       key: "follow_up",
       header: "Follow-up",
       width: 120,
+      sortValue: (r) => (r.follow_up_answer == null ? null : r.follow_up_answer ? 1 : 0),
       render: (r) =>
         r.follow_up_answer === null || r.follow_up_answer === undefined ? (
           <span className="text-ink-3"> - </span>
@@ -109,6 +113,7 @@ export default function WaitlistPage() {
       key: "created",
       header: "Joined",
       width: 170,
+      sortValue: (r) => r.createdAt,
       render: (r) => <span className="text-ink-3">{r.createdAtLabel}</span>,
     },
   ];

@@ -71,6 +71,7 @@ export default function AuditLogsPage() {
       key: "time",
       header: "Timestamp",
       width: 170,
+      sortValue: (l) => l.time,
       render: (l) => (
         <span className="whitespace-nowrap text-ink-3">
           {new Date(l.time).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
@@ -81,15 +82,23 @@ export default function AuditLogsPage() {
       key: "admin",
       header: "Admin",
       width: 140,
+      sortValue: (l) => l.admin ?? null,
       render: (l) => <span className="font-medium">{l.admin ?? " - "}</span>,
     },
     {
       key: "action",
       header: "Action",
       width: 180,
+      sortValue: (l) => l.action,
       render: (l) => <code className="rounded bg-white/8 px-1.5 py-0.5 font-mono text-micro text-ink">{l.action}</code>,
     },
-    { key: "target", header: "Target", width: 200, render: (l) => <span className="text-ink-2">{l.target}</span> },
+    {
+      key: "target",
+      header: "Target",
+      width: 200,
+      sortValue: (l) => l.target,
+      render: (l) => <span className="text-ink-2">{l.target}</span>,
+    },
     {
       key: "details",
       header: "Details",

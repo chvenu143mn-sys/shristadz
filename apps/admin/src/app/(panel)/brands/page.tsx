@@ -83,6 +83,7 @@ export default function BrandsPage() {
       key: "brand",
       header: "Brand",
       width: 200,
+      sortValue: (b) => b.name,
       render: (b) => (
         <div className="flex items-center gap-3">
           <Avatar alt={b.name} size={32} />
@@ -97,6 +98,7 @@ export default function BrandsPage() {
       key: "website",
       header: "Website",
       width: 200,
+      sortValue: (b) => b.website,
       render: (b) => (
         <span className="inline-flex items-center gap-1 text-ink-2">
           {b.website}
@@ -104,8 +106,8 @@ export default function BrandsPage() {
         </span>
       ),
     },
-    { key: "products", header: "Products", width: 100, render: (b) => <span className="font-medium">{b.products.toLocaleString("en-IN")}</span> },
-    { key: "status", header: "Status", width: 100, render: (b) => <StatusBadge status={b.status} /> },
+    { key: "products", header: "Products", width: 100, sortValue: (b) => b.products, render: (b) => <span className="font-medium">{b.products.toLocaleString("en-IN")}</span> },
+    { key: "status", header: "Status", width: 100, sortValue: (b) => b.status, render: (b) => <StatusBadge status={b.status} /> },
     { key: "joined", header: "Joined", width: 130, render: (b) => <span className="text-ink-3">{b.joined}</span> },
     {
       key: "actions",

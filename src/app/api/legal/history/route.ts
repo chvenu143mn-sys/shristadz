@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
-import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { rateLimitForCaller, rateLimitedResponse } from "@/lib/rate-limit";
 import { clampInt, clampOffset } from "@/lib/validate";
 import { getMyLegalHistory } from "@/lib/legal";
 
@@ -11,11 +11,10 @@ const MAX_OFFSET = 10_000;
 
 export async function GET(request: NextRequest) {
   try {
-    const ip = ipKey(request);
-    const rl = await rateLimit({ key: `legal-history:${ip}`, limit: 30, windowMs: 60_000 });
+    const user = await requireAuth();
+    const rl = await rateLimitForCaller(request, "legal-history", { limit: 30, windowMs: 60_000 }, user.id);
     if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
-    const user = await requireAuth();
     const supabase = await createClient();
 
     const url = new URL(request.url);

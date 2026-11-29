@@ -16,6 +16,7 @@ vi.mock("@/lib/session", () => ({
 vi.mock("@/lib/rate-limit", () => ({
   ipKey: () => "ip",
   rateLimit: async () => ({ ok: true }),
+  rateLimitForCaller: async () => ({ ok: true }),
   rateLimitedResponse: () => new Response("limited", { status: 429 }),
 }));
 

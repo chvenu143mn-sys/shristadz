@@ -9,7 +9,7 @@ import {
   STRIKES_BEFORE_HOLD,
   TRUST_COPY,
 } from "@/lib/creator-trust";
-import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { rateLimitForCaller, rateLimitedResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     return jsonError("Sign in to continue", 401, "UNAUTHORIZED");
   }
 
-  const rl = await rateLimit({ key: `creator-status:${ipKey(request)}`, limit: 60, windowMs: 60_000 });
+  const rl = await rateLimitForCaller(request, "creator-status", { limit: 60, windowMs: 60_000 }, user.id);
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
   const sub = await getSubscription(user.id);

@@ -43,6 +43,33 @@ export function ipKeyFromHeaders(headers: Headers): string {
 }
 
 /**
+ * Consume a route's two buckets at once: the shared-IP backstop and, when the
+ * caller is known, their own.
+ *
+ * A handler that keys only on the IP makes everyone behind one NAT (school,
+ * office, carrier CGNAT) share a single budget, so legitimate users 429 each
+ * other. A handler that keys only on the account lets one IP farm unlimited
+ * accounts for free. Both dimensions are kept: the IP bucket still caps a
+ * single origin, the caller bucket keeps one noisy account from spending the
+ * whole neighbourhood's budget.
+ *
+ * The caller bucket matches the middleware's `user` scope (`mainBucketKey`),
+ * so the handler and the route policy always count the same thing. Returns the
+ * first failing verdict so the caller can answer with its Retry-After.
+ */
+export async function rateLimitForCaller(
+  request: Request,
+  keyPrefix: string,
+  spec: RateLimitSpec,
+  userId?: string | null
+): Promise<{ ok: boolean; retryAfterMs?: number }> {
+  const keys = [`${keyPrefix}:ip:${ipKey(request)}`];
+  if (userId) keys.push(`${keyPrefix}:user:${userId}`);
+  const verdicts = await Promise.all(keys.map((key) => rateLimit({ key, ...spec })));
+  return verdicts.find((verdict) => !verdict.ok) ?? { ok: true };
+}
+
+/**
  * In-memory sliding-window rate limiter using a Map<string, number[]> of timestamps.
  * Fine for Vercel serverless single-instance deployments; not shared across instances
  * or cold starts. For global guarantees use a shared store (e.g. upstash).

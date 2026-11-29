@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
-import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { rateLimitForCaller, rateLimitedResponse } from "@/lib/rate-limit";
 import { grantConsent, isConsentPurpose, withdrawConsent, denyConsent } from "@/lib/legal";
 import { invalidateStatusCache } from "@/lib/legal-status-cache";
 import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
@@ -32,12 +32,11 @@ export async function POST(request: NextRequest) {
   let action = "withdraw";
   let outcome = "error";
   try {
-    const ip = ipKey(request);
     const bodyPromise = request.json().catch(() => null);
-    const rl = await rateLimit({ key: `legal-consent:${ip}`, limit: 20, windowMs: 60_000 });
+    const user = await requireAuth();
+    const rl = await rateLimitForCaller(request, "legal-consent", { limit: 20, windowMs: 60_000 }, user.id);
     if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
-    const user = await requireAuth();
     userHash = createHash("sha256").update(user.id).digest("hex").slice(0, 16);
     const supabase = await createClient();
     const body = await bodyPromise;

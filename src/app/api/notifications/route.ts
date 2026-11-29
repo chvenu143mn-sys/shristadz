@@ -2,16 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { clampLimit, isValidGuid } from "@/lib/validate";
-import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { rateLimitForCaller, rateLimitedResponse } from "@/lib/rate-limit";
 import { applyHeaders, noStoreHeaders, jsonError } from "@/lib/http";
 
 export async function GET(request: NextRequest) {
   try {
-    const ip = ipKey(request);
-    const rl = await rateLimit({ key: `notifications-get:${ip}`, limit: 30, windowMs: 60_000 });
+    const user = await requireAuth();
+    const rl = await rateLimitForCaller(
+      request,
+      "notifications-get",
+      { limit: 30, windowMs: 60_000 },
+      user.id
+    );
     if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
-    const user = await requireAuth();
     const supabase = await createClient();
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
@@ -77,11 +81,15 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const ip = ipKey(request);
-    const rl = await rateLimit({ key: `notifications-patch:${ip}`, limit: 20, windowMs: 60_000 });
+    const user = await requireAuth();
+    const rl = await rateLimitForCaller(
+      request,
+      "notifications-patch",
+      { limit: 20, windowMs: 60_000 },
+      user.id
+    );
     if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
-    const user = await requireAuth();
     const supabase = await createClient();
     const body = await request.json().catch(() => null);
 

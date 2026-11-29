@@ -10,6 +10,7 @@ vi.mock("@/lib/session", () => ({ requireAuth: vi.fn(async () => ({ id: "u1" }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(async () => ({ ok: h.rateOk, retryAfterMs: 60_000 })),
+  rateLimitForCaller: vi.fn(async () => ({ ok: h.rateOk, retryAfterMs: 60_000 })),
   rateLimitedResponse: (ms: number) => new Response("rate", { status: 429 }),
   ipKey: () => "ip",
 }));

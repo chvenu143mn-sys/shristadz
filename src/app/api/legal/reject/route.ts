@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
-import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { rateLimitForCaller, rateLimitedResponse } from "@/lib/rate-limit";
 import { isUuid } from "@/lib/validate";
 import { rejectLegalPolicy } from "@/lib/legal";
 import { invalidateStatusCache } from "@/lib/legal-status-cache";
@@ -58,11 +58,10 @@ function legalGuardResponse(error: unknown): { status: number; code: string; err
 
 export async function POST(request: NextRequest) {
   try {
-    const ip = ipKey(request);
-    const rl = await rateLimit({ key: `legal-reject:${ip}`, limit: 20, windowMs: 60_000 });
+    const user = await requireAuth();
+    const rl = await rateLimitForCaller(request, "legal-reject", { limit: 20, windowMs: 60_000 }, user.id);
     if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
-    const user = await requireAuth();
     const supabase = await createClient();
 
     const body = await request.json().catch(() => null);

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
-import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { rateLimitForCaller, rateLimitedResponse } from "@/lib/rate-limit";
 
 const PRIVACY = { limit: 30, windowMs: 60_000 } as const;
 
@@ -31,14 +31,15 @@ function normalizePrivacy(body: Record<string, unknown>): Partial<PrivacyPayload
 }
 
 export async function GET(request: NextRequest) {
-  const rl = await rateLimit({ key: `privacy-get:${ipKey(request)}`, ...PRIVACY });
-  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? PRIVACY.windowMs);
-
+  let user;
   try {
-    await requireAuth();
+    user = await requireAuth();
   } catch {
     return jsonError("Unauthorized", 401);
   }
+
+  const rl = await rateLimitForCaller(request, "privacy-get", PRIVACY, user.id);
+  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? PRIVACY.windowMs);
 
   try {
     const supabase = await createClient();
@@ -52,14 +53,15 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const rl = await rateLimit({ key: `privacy-patch:${ipKey(request)}`, ...PRIVACY });
-  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? PRIVACY.windowMs);
-
+  let user;
   try {
-    await requireAuth();
+    user = await requireAuth();
   } catch {
     return jsonError("Unauthorized", 401);
   }
+
+  const rl = await rateLimitForCaller(request, "privacy-patch", PRIVACY, user.id);
+  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? PRIVACY.windowMs);
 
   try {
     const body = await request.json().catch(() => ({}));

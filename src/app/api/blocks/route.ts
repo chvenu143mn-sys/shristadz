@@ -1,18 +1,18 @@
 import { NextResponse } from "next/server";
 import { jsonError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
-import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
+import { rateLimitForCaller, rateLimitedResponse } from "@/lib/rate-limit";
 import type { Json } from "@/types/database.types";
 
 export async function GET(request: Request) {
-  const rl = await rateLimit({ key: `blocks:${ipKey(request)}`, limit: 60, windowMs: 60_000 });
-  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
-
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return jsonError("Unauthorized", 401);
+
+  const rl = await rateLimitForCaller(request, "blocks-get", { limit: 60, windowMs: 60_000 }, user.id);
+  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
   const { data, error } = await supabase.rpc("get_my_blocked_users");
   if (error) {
@@ -35,14 +35,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const rl = await rateLimit({ key: `blocks:${ipKey(request)}`, limit: 20, windowMs: 60_000 });
-  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
-
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return jsonError("Unauthorized", 401);
+
+  const rl = await rateLimitForCaller(request, "blocks-post", { limit: 20, windowMs: 60_000 }, user.id);
+  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
   const body = await request.json().catch(() => ({}));
   const userId = typeof body.userId === "string" ? body.userId.trim() : "";

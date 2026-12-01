@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   review:
-    uses: antongulin/robin/.github/workflows/review.yml@3c3c2adf29f06277761f827c64ee9d08d90c00c6 # v2.12.3
+    uses: antongulin/robin/.github/workflows/review.yml@a31f9735129fc4945d216aa6dd6b68a98209820a # v2.13.5
     secrets:
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
       LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}

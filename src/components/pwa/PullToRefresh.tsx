@@ -10,6 +10,10 @@ const MAX_PULL = 96;
 const BLOCKED_ROUTES = [
   // Gesture-conflict surfaces: these own vertical touch (snap feed, video
   // swipe, upload gestures) or are non-content chrome (auth, admin, offline).
+  // The domain root IS the feed (src/app/page.tsx), so it needs its own entry:
+  // /^\/feed/ never matches "/", which left pull-to-refresh live on the home
+  // feed and swallowing every backward swipe.
+  /^\/$/,
   /^\/feed/,
   /^\/video\//,
   /^\/upload/,
@@ -41,7 +45,7 @@ export function PullToRefresh() {
 
     const atTop = () => (document.scrollingElement?.scrollTop ?? 0) <= 0;
     const inLockedSurface = (target: EventTarget | null) =>
-      !!(target as Element | null)?.closest?.(".fn-snap, .fn-stage, .vp-stage, .fn-sheet, [data-no-ptr], .ui-sheet-panel, .up-sheetOverlay");
+      !!(target as Element | null)?.closest?.(".fn-snap, .fn-stage, .fn-root, .vp-stage, .fn-sheet, [data-no-ptr], .ui-sheet-panel, .up-sheetOverlay");
 
     // Coalesce touchmove handling to one state update per frame.
     const queuePull = (v: number) => {

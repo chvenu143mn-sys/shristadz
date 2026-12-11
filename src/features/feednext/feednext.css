@@ -775,6 +775,9 @@
 }
 
 .fn-product-card {
+  --ui-coupon-ink: var(--fn-plate-ink-2);
+  --ui-coupon-rule: var(--fn-plate-rule);
+  --ui-coupon-ok: color-mix(in srgb, var(--color-success) 65%, var(--fn-plate-ink));
   position: relative;
   flex: 1;
   min-width: 0;
@@ -977,7 +980,7 @@
   z-index: var(--z-nav);
   display: flex;
   align-items: stretch;
-  background: rgba(17, 19, 24, 0.96);
+  background: var(--fn-surface);
   border-top: 1px solid var(--fn-line-soft);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -1021,11 +1024,11 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--fn-frost-border);
   border-radius: 50%;
   background: var(--fn-surface-2);
   color: var(--fn-ink);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--fn-shadow);
   text-decoration: none;
   transition: transform 120ms ease, border-color 150ms ease, background 150ms ease;
   transform: translateY(-1px);
@@ -1036,7 +1039,7 @@
 }
 
 .fn-nav-create-btn:hover {
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: var(--fn-frost-border);
   background: var(--fn-elevated);
 }
 
@@ -1086,7 +1089,7 @@
   max-height: min(82dvh, 720px);
   border-radius: var(--fn-r-lg) var(--fn-r-lg) 0 0;
   background: var(--fn-surface);
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-sheet-up);
   overflow: hidden;
   padding-bottom: env(safe-area-inset-bottom);
   animation: fn-sheet-up 260ms cubic-bezier(0.32, 0.72, 0, 1);
@@ -1110,7 +1113,7 @@
     margin-left: max(0px, calc((100% - 780px) / 2));
     margin-bottom: 0;
     border-radius: var(--fn-r-lg) var(--fn-r-lg) 0 0;
-    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--shadow-sheet-up);
   }
 }
 
@@ -1189,7 +1192,7 @@
   width: 36px;
   height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(245, 243, 239, 0.22);
 }
 
 .fn-comment--pending {
@@ -1343,7 +1346,7 @@
   letter-spacing: 0.04em;
   color: var(--fn-ink);
   padding: 5px 10px;
-  border: 1px dashed rgba(255,255,255,.28);
+  border: 1px dashed rgba(245, 243, 239, 0.28);
   border-radius: 999px;
   background: transparent;
   cursor: pointer;
@@ -1411,7 +1414,7 @@
   border: 0;
   border-radius: var(--fn-rmd);
   background: var(--fn-accent-cta);
-  color: var(--color-ink);
+  color: var(--fn-accent-ink);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -1484,7 +1487,7 @@
 }
 
 .fn-composer-input:focus {
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: var(--fn-frost-border);
 }
 
 /* Captions toggle — floats on the video, so the locked glass recipe applies. */
@@ -1501,14 +1504,14 @@
   border-radius: 999px;
   border: 1px solid var(--color-glass-border);
   background: var(--color-glass-fill);
-  color: var(--color-ink);
+  color: var(--fn-ink);
   cursor: pointer;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
 
 .fn-cc--on {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(245, 243, 239, 0.24);
 }
 
 .fn-composer-send {
@@ -1518,7 +1521,7 @@
   border: 0;
   border-radius: 999px;
   background: var(--fn-accent-cta);
-  color: var(--color-ink);
+  color: var(--fn-accent-ink);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -1621,7 +1624,7 @@
 .fn-state-btn--primary {
   border: 0;
   background: var(--fn-accent-cta);
-  color: var(--fn-ink);
+  color: var(--fn-accent-ink);
 }
 .fn-state-btn--primary:hover {
   background: var(--fn-accent-hover);
@@ -1643,8 +1646,8 @@
 .fn-spinner {
   width: 32px;
   height: 32px;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  border-top-color: var(--color-ink);
+  border: 2px solid rgba(245, 243, 239, 0.2);
+  border-top-color: var(--fn-ink);
   border-radius: 50%;
   animation: fn-spin 800ms linear infinite;
 }
@@ -1924,7 +1927,7 @@
   font-weight: 700;
   color: var(--fn-ink-2);
   padding: 3px 8px;
-  border: 1px dashed rgba(255, 255, 255, 0.24);
+  border: 1px dashed rgba(245, 243, 239, 0.24);
   border-radius: 999px;
 }
 .fn-dt-product-cta {
@@ -1953,7 +1956,7 @@
   position: relative;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(245, 243, 239, 0.16);
   border-radius: 999px;
   background: transparent;
   color: var(--fn-ink-2);

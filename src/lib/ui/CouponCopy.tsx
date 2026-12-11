@@ -79,9 +79,15 @@ export function CouponCopy({
         fontSize: size === "sm" ? 10 : 12,
         fontWeight: 700,
         letterSpacing: "0.04em",
-        color: copied ? "var(--color-success)" : "var(--fn-ink-2, var(--color-ink2))",
+        color: copied
+          ? "var(--ui-coupon-ok, var(--color-success))"
+          : "var(--ui-coupon-ink, var(--fn-ink-2, var(--color-ink2)))",
         padding: size === "sm" ? "2px 6px" : "4px 9px",
-        border: `1px dashed ${copied ? "color-mix(in srgb, var(--color-success) 55%, transparent)" : "var(--color-line-strong)"}`,
+        border: `1px dashed ${
+          copied
+            ? "color-mix(in srgb, var(--ui-coupon-ok, var(--color-success)) 55%, transparent)"
+            : "var(--ui-coupon-rule, var(--color-line-strong))"
+        }`,
         borderRadius: 999,
         background: "transparent",
         cursor: "pointer",

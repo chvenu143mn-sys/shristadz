@@ -132,7 +132,7 @@ export function StuckUserDetector() {
       role="alertdialog"
       aria-labelledby="gn-stuck-title"
       aria-describedby="gn-stuck-body"
-      className="fixed right-4 bottom-24 z-toast w-[min(360px,calc(100vw-32px))] rounded-2xl border border-line-strong bg-surface-2 p-4 shadow-sheet md:bottom-4"
+      className="fixed right-4 bottom-24 z-toast w-[min(360px,calc(100vw-32px))] rounded-rlg border border-line-strong bg-surface-2 p-4 shadow-sheet md:bottom-4"
     >
       <div className="flex items-start justify-between gap-3">
         <p id="gn-stuck-title" className="text-label font-semibold text-ink">
@@ -154,14 +154,14 @@ export function StuckUserDetector() {
       <div className="mt-4 flex flex-wrap gap-2">
         <a
           href={feedbackHref}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-label font-medium text-ink hover:bg-surface"
+          className="inline-flex items-center gap-1.5 rounded-rmd border border-line px-3 py-2 text-label font-medium text-ink hover:bg-surface"
         >
           Send feedback
         </a>
         <button
           type="button"
           onClick={reload}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-accent-cta px-3 py-2 text-label font-semibold text-ink hover:bg-accent-press"
+          className="inline-flex items-center gap-1.5 rounded-rmd bg-accent-cta px-3 py-2 text-label font-semibold text-accent-ink hover:bg-accent-press"
         >
           <RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
           Reload page

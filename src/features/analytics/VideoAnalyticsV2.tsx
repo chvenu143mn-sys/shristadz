@@ -59,7 +59,7 @@ export function VideoAnalyticsV2({ analytics }: { analytics: VideoAnalytics }) {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-4 rounded-rmd border border-line bg-surface p-4">
-        <div className="h-14 w-14 rounded-[10px] border border-line" style={{ background: `linear-gradient(135deg, ${C.surface3}, ${C.surface})` }} />
+        <div className="h-14 w-14 rounded-rmd border border-line" style={{ background: `linear-gradient(135deg, ${C.surface3}, ${C.surface})` }} />
         <div className="min-w-0">
           <div className="truncate text-body font-bold text-ink">{v.title || "Untitled video"}</div>
           <div className="mt-1 text-caption text-ink-4">
@@ -194,7 +194,7 @@ export function VideoAnalyticsV2({ analytics }: { analytics: VideoAnalytics }) {
             <div className="flex flex-col">
               {analytics.products.map((p) => (
                 <div key={p.id} className="flex items-center gap-3 border-b border-line/50 px-5 py-3.5 last:border-0">
-                  <div className="h-9 w-9 rounded-lg border border-line" style={{ background: `linear-gradient(135deg, ${C.surface3}, ${C.surface})` }} />
+                  <div className="h-9 w-9 rounded-rmd border border-line" style={{ background: `linear-gradient(135deg, ${C.surface3}, ${C.surface})` }} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-label font-semibold text-ink">{p.title ?? "Untitled product"}</div>
                     <div className="mt-0.5 text-caption text-ink-4">

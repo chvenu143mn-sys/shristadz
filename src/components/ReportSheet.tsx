@@ -176,7 +176,7 @@ export function ReportSheet({ open, onOpenChange, target, videoId, productId, co
               type="button"
               onClick={back}
               aria-label="Back"
-              className="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-white/5"
+              className="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-ink/5"
             >
               <ChevronLeft size={20} strokeWidth={2} className="text-ink-2" />
             </button>
@@ -213,7 +213,7 @@ export function ReportSheet({ open, onOpenChange, target, videoId, productId, co
                     onClick={() => pickReason(r.id)}
                     className={cn(
                       "flex w-full items-center justify-between rounded-rmd px-3 py-3 text-left transition-colors",
-                      selected === r.id ? "bg-surface-2 ring-1 ring-inset ring-line" : "hover:bg-white/5"
+                      selected === r.id ? "bg-surface-2 ring-1 ring-inset ring-line" : "hover:bg-ink/5"
                     )}
                   >
                     <span className="text-body font-medium text-ink">{r.label}</span>

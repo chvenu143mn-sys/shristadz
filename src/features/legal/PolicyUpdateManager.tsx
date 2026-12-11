@@ -207,7 +207,7 @@ export function PolicyUpdateManager() {
     >
       <div
         aria-hidden
-        className="absolute inset-0 bg-black/70 animate-fade-in"
+        className="absolute inset-0 bg-bg/70 animate-fade-in"
         onClick={handleDismiss}
       />
       <div className="relative mx-3 mb-3 w-full max-w-[480px] rounded-rmd border border-line bg-surface p-5 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-sheet animate-slide-up sm:mb-0">

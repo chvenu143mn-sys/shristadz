@@ -678,7 +678,7 @@ export function SearchNext() {
 
             <div style={{ marginTop: recent.length > 0 ? 24 : 0 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                <TrendingUp size={16} color="rgba(255,255,255,.56)" />
+                <TrendingUp size={16} color="rgba(245,243,239,.56)" />
                 <h2 className="sr-h2" style={{ margin: 0 }}>Trending</h2>
               </div>
               <div className="sr-trending-list">

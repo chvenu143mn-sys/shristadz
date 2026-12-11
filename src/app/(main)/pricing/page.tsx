@@ -108,7 +108,7 @@ export default async function PricingPage() {
         {plans.map((plan) => (
           <article
             key={plan.id}
-            className="bg-surface rounded-xl p-6 border border-line hover:border-accent/30 transition-colors"
+            className="bg-surface rounded-rlg p-6 border border-line hover:border-accent/30 transition-colors"
           >
             <div className="flex items-start justify-between mb-3">
               <h2 className="text-2xl font-semibold text-ink">{plan.name}</h2>
@@ -173,7 +173,7 @@ export default async function PricingPage() {
                 // account  -  so say that and send the visitor to signup.
                 <Link
                   href="/signup"
-                  className="inline-flex items-center justify-center w-full py-2 rounded-lg font-medium
+                  className="inline-flex items-center justify-center w-full py-2 rounded-rmd font-medium
                     text-accent-ink bg-accent hover:bg-accent-press transition-colors"
                 >
                   Included with every account
@@ -181,7 +181,7 @@ export default async function PricingPage() {
               ) : plan.canBuyMonthly || plan.canBuyAnnual ? (
                 <Link
                   href="/settings"
-                  className="inline-flex items-center justify-center gap-2 w-full py-2 rounded-lg font-medium
+                  className="inline-flex items-center justify-center gap-2 w-full py-2 rounded-rmd font-medium
                     text-accent-ink bg-accent hover:bg-accent-press transition-colors"
                 >
                   Get {plan.name}

@@ -819,7 +819,7 @@ function Seg<T extends string>({
           type="button"
           onClick={() => onChange(o.id)}
           aria-pressed={value === o.id}
-          className={`rounded-[8px] font-semibold transition-colors ${
+          className={`rounded-rmd font-semibold transition-colors ${
             sm ? "px-2.5 py-1 text-micro" : "px-3 py-1.5 text-label"
           } ${value === o.id ? "" : "text-ink-3 hover:text-ink"}`}
           style={value === o.id ? { background: C.ink, color: C.bg } : undefined}
@@ -1050,7 +1050,7 @@ function AnalyticsV2View({ quota, subscription }: Props) {
           <button
             type="button"
             onClick={() => void load()}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-rmd px-4 py-2.5 text-label font-semibold text-white"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-rmd px-4 py-2.5 text-label font-semibold text-accent-ink"
             style={{ background: C.accentCta }}
           >
             <RefreshCw size={15} /> Try again
@@ -1425,7 +1425,7 @@ function AnalyticsV2View({ quota, subscription }: Props) {
               </p>
             )}
             <div className="mt-4 flex flex-wrap gap-3">
-              <a className="inline-flex items-center rounded-rmd px-4 py-2.5 text-label font-semibold text-white" style={{ background: C.accentCta }} href="/settings/billing">
+              <a className="inline-flex items-center rounded-rmd px-4 py-2.5 text-label font-semibold text-accent-ink" style={{ background: C.accentCta }} href="/settings/billing">
                 Manage plan
               </a>
               <a className="inline-flex items-center rounded-rmd border border-line-strong px-4 py-2.5 text-label font-semibold text-ink-2 hover:text-ink" href="/upload">

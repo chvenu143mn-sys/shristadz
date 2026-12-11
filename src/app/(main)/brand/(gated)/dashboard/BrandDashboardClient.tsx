@@ -165,7 +165,7 @@ export function BrandDashboardClient() {
               key={r.id}
               type="button"
               onClick={() => setRange(r.id)}
-              className={`rounded-[8px] px-3 py-1.5 text-label font-semibold transition-colors ${
+              className={`rounded-rmd px-3 py-1.5 text-label font-semibold transition-colors ${
                 range === r.id ? "" : "text-ink-3 hover:text-ink"
               }`}
               style={range === r.id ? { background: C.ink, color: C.bg } : undefined}
@@ -201,7 +201,7 @@ export function BrandDashboardClient() {
       {status === "error" && (
         <div className="rounded-rmd border border-line bg-surface px-4 py-6">
           <p className="text-label text-ink-2">Couldn&apos;t load analytics</p>
-          <button type="button" onClick={() => void load()} className="mt-3 rounded-rmd bg-accent-cta px-4 py-2 text-label font-semibold text-white">
+          <button type="button" onClick={() => void load()} className="mt-3 rounded-rmd bg-accent-cta px-4 py-2 text-label font-semibold text-accent-ink">
             Try again
           </button>
         </div>

@@ -35,7 +35,7 @@ export function ReportButton({ target, className, onOpenChange }: ReportButtonPr
       type="button"
       onClick={handleOpen}
       className={cn(
-        "flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-sm font-medium text-ink-2 hover:bg-white/5 transition-colors",
+        "flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-rmd text-sm font-medium text-ink-2 hover:bg-ink/5 transition-colors",
         extra,
         className
       )}

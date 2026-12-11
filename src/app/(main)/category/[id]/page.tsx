@@ -76,5 +76,14 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
   // Request-cached: the (main) layout's enforceFlow() already resolved this.
   const flow = await getFlowState();
 
-  return <CategoryClient category={category} videos={videos} canUpload={flow.canUpload} />;
+  const categories = (cats ?? []).map((c) => ({ id: c.id, slug: c.slug, name: c.name }));
+
+  return (
+    <CategoryClient
+      category={category}
+      videos={videos}
+      canUpload={flow.canUpload}
+      categories={categories}
+    />
+  );
 }

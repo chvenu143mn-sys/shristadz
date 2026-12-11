@@ -1,8 +1,8 @@
 export const spacing = [0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64];
 
 export const radius = {
-  rsm: "8px",
-  rmd: "12px",
+  rsm: "6px",
+  rmd: "10px",
   rlg: "16px",
   full: "9999px",
 };

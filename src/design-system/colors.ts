@@ -1,44 +1,43 @@
 export const colors = {
-  bg: "#000000",
-  surface: "#111318",           // Premium charcoal (was rgba(255,255,255,0.06))
-  surface2: "#18191F",          // Lighter charcoal (was rgba(255,255,255,0.10))
-  surface3: "#1E1F26",          // Even lighter (was rgba(255,255,255,0.12))
-  surfaceElevated: "#1F2128",   // Highest plane (sheets, menus above surface3)
-  ink: "#FFFFFF",
-  // Solid composites of the legacy white-alpha ramps over the standard charcoal
-  // surface (#111318). Same visual weight, no alpha stacking (anti-slop #7).
-  ink2: "#B8B8B8",
-  ink3: "#A0A0A0",
-  ink4: "#5D5D5D", // DECORATIVE-ONLY (~2.7:1 on black) — pending-state icons, chevrons, off-state marks. Never body copy (needs 4.5:1, use ink3).
-  line: "#292929",
-  lineSoft: "#1F1F1F",
-  lineStrong: "#3C3C3C",
-  // Locked accent ramp (DESIGN_SYSTEM.md §2.3) — vermillion. The bright
-  // accent is icons/large-text only (3.89:1); filled CTAs must use
-  // accent.cta #C93E17 (5.02:1 AA) and pressed states accent.press
-  // #B23511 (6.16:1). Legacy #FF6A00 failed AA (2.87:1) — do not revert.
-  accent: "#E8491D",            // Icons, selected states, large display text (3.89:1)
-  // AA-safe accent FOREGROUND for small text and icons on dark surfaces
-  // (8.16:1 on #000000). Fills stay on the locked accent ramp; this token is
-  // only for text/foreground where 4.5:1 is required.
+  // Prototype "night print" palette (DESIGN.md). Warm obsidian ground, never
+  // pure black: the canvas is #0B0B0D and every surface steps up from it.
+  bg: "#0B0B0D",
+  surface: "#17171B",
+  surface2: "#27272D",
+  surface3: "#31313A",
+  surfaceElevated: "#3A3A44",
+  // Warm white ramp. ink4 carries body-sized copy at 6.33:1 on the canvas, so
+  // it is no longer decorative-only.
+  ink: "#F5F3EF",
+  ink2: "#CBC9C3",
+  ink3: "#A3A19C",
+  ink4: "#94928D",
+  // Solid composites, no alpha stacking. Warm greys, not neutral.
+  line: "#272728",
+  lineSoft: "#19191B",
+  lineStrong: "#515151",
+  // One accent: coral. 6.35:1 on the canvas, so it is safe for small text and
+  // icons as well as fills. Filled CTAs use accentInk (dark), never white:
+  // white on #FF5A3D is 3.1:1 and fails AA.
+  accent: "#FF5A3D",
   accentOnDark: "#FF7A52",
-  accentCta: "#C93E17",         // Filled primary-button background (5.02:1 AA)
-  accentPress: "#B23511",      // Pressed state (6.16:1)
-  accentHover: "#E8491D",      // Hover state aligned to vermillion ramp
-  accentInk: "#FFFFFF",
-  accentSoft: "#331A13",        // Solid composite of accent @16% over #111318
-  error: "#E5484D",             // Destructive actions
-  success: "#30A46C",           // Success feedback
-  save: "#F5C518",              // Bookmark/save actions (amber, distinct from like pink)
-  like: "#FE2C55",              // Pink for likes/heart actions
-  verified: "#D7D9DE",          // NEUTRAL grey-blue (was blue #1DA1F2)
-  glassFill: "rgba(255,255,255,0.12)",
-  glassBorder: "rgba(255,255,255,0.15)",
-  // Keyboard focus indicator. WCAG 2.2 SC 1.4.11 needs >=3:1; this is 16.75:1
-  // on #000000 and on #111318. Elements that call `outline:none` must restate
-  // it as var(--color-focus-ring)  -  a border-colour bump is not an indicator.
-  focusRing: "rgba(255,255,255,0.9)",
-  scrim: "rgba(0,0,0,0.55)",        // Dark gradient blocker behind sheets/overlays
+  accentCta: "#FF5A3D",
+  accentPress: "#E2482C",
+  accentHover: "#FF5A3D",
+  accentInk: "#0B0B0D",
+  accentSoft: "#3B1912",
+  error: "#E5484D",
+  success: "#30A46C",
+  save: "#F5C518",
+  like: "#FF3D6B",
+  verified: "#CBC9C3",
+  glassFill: "rgba(245,243,239,0.12)",
+  glassBorder: "rgba(245,243,239,0.15)",
+  // Keyboard focus indicator. WCAG 2.2 SC 1.4.11 needs >=3:1; 17.7:1 on the
+  // canvas. Elements that call `outline:none` must restate it as
+  // var(--color-focus-ring) — a border-colour bump is not an indicator.
+  focusRing: "rgba(245,243,239,0.9)",
+  scrim: "rgba(11,11,13,0.55)",
 } as const;
 
 export type ColorToken = keyof typeof colors;

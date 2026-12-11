@@ -4,34 +4,34 @@
  * Guarded: verify-tokens fails CI if this file is stale or hand-edited. */
 :root {
   /* colors */
-  --color-bg: #000000;
-  --color-surface: #111318;
-  --color-surface2: #18191F;
-  --color-surface3: #1E1F26;
-  --color-surface-elevated: #1F2128;
-  --color-ink: #FFFFFF;
-  --color-ink2: #B8B8B8;
-  --color-ink3: #A0A0A0;
-  --color-ink4: #5D5D5D;
-  --color-line: #292929;
-  --color-line-soft: #1F1F1F;
-  --color-line-strong: #3C3C3C;
-  --color-accent: #E8491D;
+  --color-bg: #0B0B0D;
+  --color-surface: #17171B;
+  --color-surface2: #27272D;
+  --color-surface3: #31313A;
+  --color-surface-elevated: #3A3A44;
+  --color-ink: #F5F3EF;
+  --color-ink2: #CBC9C3;
+  --color-ink3: #A3A19C;
+  --color-ink4: #94928D;
+  --color-line: #272728;
+  --color-line-soft: #19191B;
+  --color-line-strong: #515151;
+  --color-accent: #FF5A3D;
   --color-accent-on-dark: #FF7A52;
-  --color-accent-cta: #C93E17;
-  --color-accent-press: #B23511;
-  --color-accent-hover: #E8491D;
-  --color-accent-ink: #FFFFFF;
-  --color-accent-soft: #331A13;
+  --color-accent-cta: #FF5A3D;
+  --color-accent-press: #E2482C;
+  --color-accent-hover: #FF5A3D;
+  --color-accent-ink: #0B0B0D;
+  --color-accent-soft: #3B1912;
   --color-error: #E5484D;
   --color-success: #30A46C;
   --color-save: #F5C518;
-  --color-like: #FE2C55;
-  --color-verified: #D7D9DE;
-  --color-glass-fill: rgba(255,255,255,0.12);
-  --color-glass-border: rgba(255,255,255,0.15);
-  --color-focus-ring: rgba(255,255,255,0.9);
-  --color-scrim: rgba(0,0,0,0.55);
+  --color-like: #FF3D6B;
+  --color-verified: #CBC9C3;
+  --color-glass-fill: rgba(245,243,239,0.12);
+  --color-glass-border: rgba(245,243,239,0.15);
+  --color-focus-ring: rgba(245,243,239,0.9);
+  --color-scrim: rgba(11,11,13,0.55);
   /* spacing (4px grid) */
   --space-0: 0px;
   --space-4: 4px;
@@ -45,8 +45,8 @@
   --space-48: 48px;
   --space-64: 64px;
   /* radius */
-  --radius-rsm: 8px;
-  --radius-rmd: 12px;
+  --radius-rsm: 6px;
+  --radius-rmd: 10px;
   --radius-rlg: 16px;
   --radius-full: 9999px;
   /* shadows */

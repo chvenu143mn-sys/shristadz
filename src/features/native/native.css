@@ -258,7 +258,7 @@
   width: 100%;
 }
 .lg-btn:disabled { opacity: 0.4; cursor: default; }
-.lg-btn--primary { background: var(--color-accent-cta); color: var(--color-ink); }
+.lg-btn--primary { background: var(--color-accent-cta); color: var(--color-accent-ink); }
 .lg-btn--primary:hover { background: var(--color-accent-press); }
 .lg-btn--secondary {
   background: var(--lg-surface);

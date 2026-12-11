@@ -4,7 +4,7 @@
  * Getnayi Official Splash Screen — Variant 1: Master Brand Mark (Mobile & Desktop)
  * Features:
  * - Authentic vector curved 'g' ribbon from public/brand/splash-master.svg
- * - Signature #E8491D vermillion dot with specular bloom glow filter
+ * - Signature #FF5A3D coral dot with specular bloom glow filter
  * - Bold 'Getnayi' wordmark with tracked uppercase 'DISCOVER · LEARN · SHOP'
  * - Ambient radial glow & safe-area responsive filament progress bar
  * - Touch-safe (pointer-events: none) and session-guarded (getnayi:splash-shown)

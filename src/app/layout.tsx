@@ -7,6 +7,7 @@ import { siteUrl } from "@/lib/site";
 import { getContent } from "@/lib/content";
 import { VitalsReporter } from "@/components/VitalsReporter";
 import { SplashScreen } from "@/components/pwa/SplashScreen";
+import { colors } from "@/design-system/colors";
 import { ColdStartWarm } from "@/components/ColdStartWarm";
 import { PersistentChrome } from "@/components/navigation/PersistentChrome";
 import { RouteTransition } from "@/components/navigation/RouteTransition";
@@ -91,7 +92,7 @@ const geistSans = Geist({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: colors.bg,
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,

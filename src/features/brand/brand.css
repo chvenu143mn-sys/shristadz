@@ -199,7 +199,7 @@
 .br-deal-btn:disabled { opacity: .45; cursor: default; transform: none; }
 .br-deal-btn--secondary { background: transparent; color: var(--color-ink); border-color: var(--color-line); }
 .br-deal-btn--secondary:hover { background: var(--color-surface2); }
-.br-deal-btn--primary { background: var(--color-accent-cta); color: var(--color-ink); border-color: transparent; }
+.br-deal-btn--primary { background: var(--color-accent-cta); color: var(--color-accent-ink); border-color: transparent; }
 .br-deal-btn--primary:hover { background: var(--color-accent); }
 .br-deal-btn--primary:active { background: var(--color-accent-press); }
 

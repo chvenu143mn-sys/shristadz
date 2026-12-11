@@ -369,7 +369,7 @@
 
 .au-btn--primary {
   background: var(--au-accent-cta);
-  color: var(--color-ink);
+  color: var(--color-accent-ink);
 }
 
 .au-btn--primary:hover {
@@ -1571,7 +1571,7 @@
   border: 0;
   border-radius: var(--au-radius-pill);
   background: var(--au-accent-cta);
-  color: var(--color-ink);
+  color: var(--color-accent-ink);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -1710,7 +1710,7 @@
   height: 14px;
   border-radius: var(--au-radius-pill);
   background: var(--au-accent-cta);
-  color: var(--color-ink);
+  color: var(--color-accent-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1891,7 +1891,7 @@
   height: 28px;
   border-radius: var(--au-radius-pill);
   background: var(--au-accent);
-  color: var(--color-ink);
+  color: var(--color-accent-ink);
   font-size: 12px;
   font-weight: 700;
   display: flex;
@@ -2025,7 +2025,7 @@
 .au-onbMode--sel .au-onbModeCheck {
   background: var(--au-accent);
   border-color: var(--au-accent);
-  color: var(--color-ink);
+  color: var(--color-accent-ink);
 }
 
 /* ==========================================================================

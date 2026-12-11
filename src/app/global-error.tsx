@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { colors } from "@/design-system/colors";
+import { radius } from "@/design-system/spacing";
 
-const INK = "#F5F5F7";
-const INK_2 = "#A8ABB2";
+const INK = colors.ink;
+const INK_2 = colors.ink3;
 const SURFACE = colors.surface;
-const LINE = "#26282F";
+const LINE = colors.line;
 const ACCENT = colors.accentCta;
+const RMD = Number.parseFloat(radius.rmd);
 
 /**
  * Last-resort boundary: this replaces the root layout, so it renders its own
@@ -52,7 +54,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
               }}
               style={{
                 border: 0,
-                borderRadius: 12,
+                borderRadius: RMD,
                 padding: "10px 18px",
                 background: ACCENT,
                 color: colors.accentInk,
@@ -66,7 +68,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             <Link
               href="/"
               style={{
-                borderRadius: 12,
+                borderRadius: RMD,
                 border: `1px solid ${LINE}`,
                 padding: "10px 18px",
                 background: SURFACE,

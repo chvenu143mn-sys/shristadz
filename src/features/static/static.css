@@ -166,7 +166,7 @@
 }
 .stc-btn:hover{opacity:.92}
 .stc-btn:active{transform:scale(0.97)}
-.stc-btn--accent{background:var(--stc-accent-cta);color:var(--color-ink)}
+.stc-btn--accent{background:var(--stc-accent-cta);color:var(--color-accent-ink)}
 .stc-btn--accent:hover{background:var(--stc-accent)}
 .stc-btn--accent:active{background:var(--stc-accent-press)}
 

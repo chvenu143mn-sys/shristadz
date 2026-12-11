@@ -98,8 +98,8 @@ export default async function PricingPage() {
   return (
     <div className="w-full max-w-5xl mx-auto px-4 pb-8">
       <header className="pt-6 pb-4 text-center">
-        <h1 className="text-3xl font-bold text-white mb-2">Choose your plan</h1>
-        <p className="text-gray-400">
+        <h1 className="text-3xl font-bold text-ink mb-2">Choose your plan</h1>
+        <p className="text-ink-3">
           Publish daily videos, get analytics, and access priority review.
           No hidden fees  -  cancel anytime from Settings.</p>
       </header>
@@ -108,27 +108,27 @@ export default async function PricingPage() {
         {plans.map((plan) => (
           <article
             key={plan.id}
-            className="bg-[#18191F] rounded-xl p-6 border border-[#2a2a2a] hover:border-[#C93E17]/30 transition-colors"
+            className="bg-surface rounded-xl p-6 border border-line hover:border-accent/30 transition-colors"
           >
             <div className="flex items-start justify-between mb-3">
-              <h2 className="text-2xl font-semibold text-white">{plan.name}</h2>
+              <h2 className="text-2xl font-semibold text-ink">{plan.name}</h2>
               {plan.badge && (
-                <span className="bg-[#C93E17] text-white text-xs font-medium px-2 py-1 rounded-full">
+                <span className="bg-accent text-accent-ink text-xs font-medium px-2 py-1 rounded-full">
                   {plan.badge}
                 </span>
               )}
             </div>
 
             {plan.summary && (
-              <p className="text-gray-400 text-sm mb-4">{plan.summary}</p>
+              <p className="text-ink-3 text-sm mb-4">{plan.summary}</p>
             )}
 
             <div className="mb-5">
-              <div className="text-3xl font-bold text-white mb-1">
+              <div className="text-3xl font-bold text-ink mb-1">
                 {plan.priceDisplay}
               </div>
               {plan.wasPriceDisplay && (
-                <div className="flex items-center gap-2 text-sm text-gray-500">
+                <div className="flex items-center gap-2 text-sm text-ink-4">
                   <span className="line-through">{plan.wasPriceDisplay}</span>
                   {plan.savePercent && (
                     <span className="text-success font-medium">Save {plan.savePercent}%</span>
@@ -136,14 +136,14 @@ export default async function PricingPage() {
                 </div>
               )}
               {plan.hasAnnual && plan.annualSavePercent && (
-                <div className="text-xs text-gray-500 mt-1">
+                <div className="text-xs text-ink-4 mt-1">
                   {plan.annualSavePercent}% off when you pay yearly  - {' '}
                   {plan.annualPriceDisplay}
                 </div>
               )}
             </div>
 
-            <ul className="text-sm text-gray-300 mb-6 space-y-2">
+            <ul className="text-sm text-ink-2 mb-6 space-y-2">
               {plan.features.map((f, i) => (
                 <li key={i} className="flex items-center">
                   <Check size={14} className="text-success mr-2 flex-shrink-0" />
@@ -152,14 +152,14 @@ export default async function PricingPage() {
               ))}
             </ul>
 
-            <div className="pt-4 border-t border-[#2a2a2a]">
+            <div className="pt-4 border-t border-line">
               {plan.id === "ELITE" ? (
-                <div className="text-center text-gray-400 text-sm py-2">
+                <div className="text-center text-ink-3 text-sm py-2">
                   Elite is available by invitation only after review.
                   <div className="mt-3">
                     <Link
                       href="/settings/billing?intent=creator"
-                      className="inline-flex items-center gap-2 text-[#C93E17] hover:text-[#C93E17]/90 font-medium"
+                      className="inline-flex items-center gap-2 text-accent hover:text-accent/90 font-medium"
                     >
                       Request an invitation
                     </Link>
@@ -174,7 +174,7 @@ export default async function PricingPage() {
                 <Link
                   href="/signup"
                   className="inline-flex items-center justify-center w-full py-2 rounded-lg font-medium
-                    text-white bg-[#C93E17] hover:bg-[#C93E17]/90 transition-colors"
+                    text-accent-ink bg-accent hover:bg-accent-press transition-colors"
                 >
                   Included with every account
                 </Link>
@@ -182,13 +182,13 @@ export default async function PricingPage() {
                 <Link
                   href="/settings"
                   className="inline-flex items-center justify-center gap-2 w-full py-2 rounded-lg font-medium
-                    text-white bg-[#C93E17] hover:bg-[#C93E17]/90 transition-colors"
+                    text-accent-ink bg-accent hover:bg-accent-press transition-colors"
                 >
                   Get {plan.name}
                   <ShoppingCart size={16} />
                 </Link>
               ) : (
-                <div className="text-center text-gray-500 text-sm py-2">
+                <div className="text-center text-ink-4 text-sm py-2">
                   Temporarily unavailable
                 </div>
               )}
@@ -197,7 +197,7 @@ export default async function PricingPage() {
         ))}
       </div>
 
-      <footer className="text-center text-xs text-gray-500 mb-6">
+      <footer className="text-center text-xs text-ink-4 mb-6">
         <p>
           All prices in Indian Rupees. Payments processed securely through Razorpay.
           <br />

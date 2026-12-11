@@ -87,7 +87,7 @@
 .sh-nav-cta{
   display:flex;align-items:center;justify-content:center;
   width:46px;height:46px;flex:none;position:relative;
-  border-radius:12px;background:var(--color-accent-cta);color:var(--color-ink);
+  border-radius:12px;background:var(--color-accent-cta);color:var(--color-accent-ink);
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   transition:transform 120ms ease,background 150ms ease;
 }
@@ -173,7 +173,7 @@
     display:flex;align-items:center;justify-content:center;gap:0;
     height:46px;width:100%;margin-top:8px;
     border-radius:var(--sh-radius);
-    background:var(--color-accent-cta);color:var(--color-ink);
+    background:var(--color-accent-cta);color:var(--color-accent-ink);
     font-size:14px;font-weight:700;letter-spacing:-0.01em;text-decoration:none;
     transition:transform 120ms ease,background 150ms ease;
   }
@@ -232,9 +232,9 @@
   margin-top:-44px;
   display:flex;align-items:center;justify-content:center;
   border-radius:50%;
-  background:var(--sh-surface,#111318);
+  background:var(--sh-surface,#17171B);
   border:1px solid var(--sh-line,rgba(255,255,255,.08));
-  color:var(--sh-ink,#FFFFFF);
+  color:var(--sh-ink,#F5F3EF);
   box-shadow:0 4px 16px rgba(0,0,0,.5);
   opacity:0;
   transition:opacity 120ms ease;

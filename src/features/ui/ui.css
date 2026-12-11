@@ -37,7 +37,7 @@
 .ui-btn--sm{height:36px;min-height:36px;padding:0 16px;font-size:13px}
 .ui-btn--md{height:44px;min-height:44px;padding:0 20px;font-size:13px}
 .ui-btn--lg{height:48px;min-height:48px;padding:0 24px;font-size:15px}
-.ui-btn--primary{background:var(--color-accent-cta);color:var(--color-ink);border-color:var(--color-accent-cta)}
+.ui-btn--primary{background:var(--color-accent-cta);color:var(--color-accent-ink);border-color:var(--color-accent-cta)}
 @media(hover:hover){.ui-btn--primary:hover{background:var(--color-accent);border-color:var(--color-accent)}}
 .ui-btn--primary:active{background:var(--color-accent-press)}
 .ui-btn--secondary{background:var(--color-surface);color:var(--color-ink);border-color:rgba(255,255,255,.08)}
@@ -102,7 +102,7 @@
 .ui-follow{height:44px;min-height:44px;padding:0 16px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;transition:background 150ms ease,color 150ms ease,border-color 150ms ease}
 .ui-follow--on{background:var(--color-surface);color:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.08)}
 @media(hover:hover){.ui-follow--on:hover{background:var(--color-surface2)}}
-.ui-follow--off{background:var(--ui-accent-cta);color:var(--color-ink);border:1px solid var(--ui-accent-cta)}
+.ui-follow--off{background:var(--ui-accent-cta);color:var(--color-accent-ink);border:1px solid var(--ui-accent-cta)}
 @media(hover:hover){.ui-follow--off:hover{background:var(--ui-accent)}}
 .ui-follow--off:active{background:var(--ui-accent-press)}
 .ui-chip{height:44px;min-height:44px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:13px;border:1px solid rgba(255,255,255,.08);transition:background 150ms ease,color 150ms ease,border-color 150ms ease;cursor:pointer}
@@ -151,7 +151,7 @@
 .ui-install-logo{width:48px;height:48px;min-width:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--color-bg);border:1px solid rgba(255,255,255,.08);flex-shrink:0}
 .ui-install-cta{height:44px;min-height:44px;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:12px;border:1px solid transparent;font-size:13px;font-weight:600;cursor:pointer}
 .ui-install-cta--ghost{background:var(--color-surface);color:var(--color-ink);border-color:rgba(255,255,255,.08)}
-.ui-install-cta--accent{background:var(--color-accent-cta);color:var(--color-ink);border-color:var(--color-accent-cta)}
+.ui-install-cta--accent{background:var(--color-accent-cta);color:var(--color-accent-ink);border-color:var(--color-accent-cta)}
 .ui-sheet-overlay{position:fixed;inset:0;z-index: var(--z-sheet);background:rgba(0,0,0,.6)}
 @media(min-width:768px){
   .ui-sheet-overlay{left:232px}
@@ -174,7 +174,7 @@ dialog.ui-sheet-panel[open]{animation:ui-sheet-slide-up 260ms cubic-bezier(0.32,
 .ui-disclosure{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:500;backdrop-filter:blur(12px)}
 .ui-disclosure--overlay{border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.4);color:var(--color-ink)}
 .ui-disclosure--surface{border:1px solid rgba(255,255,255,.08);background:var(--color-surface2);color:rgba(255,255,255,.72)}
-.ui-product-cta{height:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border-radius:12px;border:1px solid var(--ui-accent-cta);background:var(--ui-accent-cta);color:var(--color-ink);font-size:13px;font-weight:700;cursor:pointer;transition:background 150ms ease,transform 120ms ease}
+.ui-product-cta{height:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border-radius:12px;border:1px solid var(--ui-accent-cta);background:var(--ui-accent-cta);color:var(--color-accent-ink);font-size:13px;font-weight:700;cursor:pointer;transition:background 150ms ease,transform 120ms ease}
 @media(hover:hover){.ui-product-cta:hover{background:var(--ui-accent)}}
 .ui-product-cta:active{background:var(--ui-accent-press);transform:scale(0.98)}
 .ui-toast-wrap{position:fixed;left:0;right:0;bottom:0;z-index: var(--z-toast);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px 88px;padding-bottom:calc(88px + env(safe-area-inset-bottom))}

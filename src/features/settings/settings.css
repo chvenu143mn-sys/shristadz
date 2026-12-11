@@ -29,7 +29,7 @@
 .st-root *{box-sizing:border-box}
 .st-root button{font-family:inherit}
 .st-root a{color:inherit;text-decoration:none}
-.st-root :focus-visible{outline:2px solid rgba(255,255,255,0.9);outline-offset:2px}
+.st-root :focus-visible{outline:2px solid rgba(245,243,239,0.9);outline-offset:2px}
 
 /* topbar 56px + back 44px */
 .st-topbar{
@@ -37,7 +37,7 @@
   display:flex;align-items:center;gap:4px;
   height:56px;
   padding:0 8px 0 8px;
-  background:rgba(0,0,0,.88);
+  background:rgba(11,11,13,.88);
   backdrop-filter:blur(12px);
   -webkit-backdrop-filter:blur(12px);
   border-bottom:1px solid var(--st-line);
@@ -588,7 +588,7 @@
 }
 .st-priceSave--annual{
   margin-top:6px;max-width:100%;
-  background:rgba(232,73,29,.12);color:var(--st-accent-cta);
+  background:rgba(255,90,61,.12);color:var(--st-accent-cta);
   font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
 }
 .st-priceIntro{margin:9px 0 0;font-size:12.5px;line-height:1.5;color:var(--st-ink-2)}
@@ -850,7 +850,7 @@
   display:flex;gap:14px;
   border:1px solid var(--st-accent);
   border-radius:var(--st-radius-lg);
-  background:rgba(232, 73, 29,.08);
+  background:rgba(255,90,61,.08);
   padding:18px;
 }
 .st-processingIcon{
@@ -900,7 +900,7 @@
   margin-top:16px;
   padding:12px 14px;
   border-radius:12px;
-  background:rgba(74,222,128,.10);
+  background:rgba(48,164,108,.10);
 }
 .st-cancelDone span{
   font-size:13px;line-height:1.5;color:var(--st-success);font-weight:500

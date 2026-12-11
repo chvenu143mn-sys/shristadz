@@ -24,14 +24,14 @@
 .stc-root *{box-sizing:border-box}
 .stc-root button{font-family:inherit}
 .stc-root a{color:inherit;text-decoration:none}
-.stc-root :focus-visible{outline:2px solid rgba(255,255,255,0.9);outline-offset:2px}
+.stc-root :focus-visible{outline:2px solid rgba(245,243,239,0.9);outline-offset:2px}
 
 .stc-topbar{
   position:sticky;top:0;z-index: var(--z-chrome);
   display:flex;align-items:center;gap:8px;
   height:56px;
   padding:0 8px 0 8px;
-  background:rgba(0,0,0,.88);
+  background:rgba(11,11,13,.88);
   backdrop-filter:blur(12px);
   -webkit-backdrop-filter:blur(12px);
   border-bottom:1px solid var(--stc-line);
@@ -122,16 +122,16 @@
   width:100%;height:100%;display:flex;align-items:center;justify-content:center;
   background:var(--stc-surface-2);color:var(--stc-ink-3);
 }
-.stc-scrim{position:absolute;inset:0;background:linear-gradient(to top, rgba(0,0,0,.75) 0%, rgba(0,0,0,.35) 42%, transparent 72%);pointer-events:none}
+.stc-scrim{position:absolute;inset:0;background:linear-gradient(to top, rgba(11,11,13,.75) 0%, rgba(11,11,13,.35) 42%, transparent 72%);pointer-events:none}
 .stc-videoMeta{position:absolute;left:0;right:0;bottom:0;padding:8px}
 .stc-videoTitle{
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   font-size:12px;font-weight:600;line-height:1.35;color:var(--color-ink);
 }
-.stc-videoStats{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:11px;color:rgba(255,255,255,.70);font-variant-numeric:tabular-nums}
+.stc-videoStats{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:11px;color:rgba(245,243,239,.70);font-variant-numeric:tabular-nums}
 .stc-videoStat{display:flex;align-items:center;gap:4px}
 .stc-creatorRow{display:flex;align-items:center;gap:6px;margin-top:6px}
-.stc-creatorName{font-size:11px;color:rgba(255,255,255,.80);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stc-creatorName{font-size:11px;color:rgba(245,243,239,.80);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .stc-productGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .stc-productCard{

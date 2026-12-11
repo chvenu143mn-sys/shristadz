@@ -25,7 +25,7 @@
 .pd-root * { box-sizing: border-box; }
 .pd-root button { font-family: inherit; }
 .pd-root a { color: inherit; text-decoration: none; }
-.pd-root :focus-visible { outline: 2px solid rgba(255,255,255,0.9); outline-offset: 2px; }
+.pd-root :focus-visible { outline: 2px solid rgba(245,243,239,0.9); outline-offset: 2px; }
 
 .pd-shell { max-width: 720px; margin: 0 auto; }
 
@@ -93,13 +93,13 @@
 .pd-mrp { font-size: 13px; color: var(--pd-ink-3); font-variant-numeric: tabular-nums; }
 .pd-discount {
   font-size: 12px; font-weight: 700; color: var(--pd-accent);
-  padding: 2px 8px; border-radius: 999px; background: rgba(232, 73, 29,.12);
+  padding: 2px 8px; border-radius: 999px; background: rgba(255,90,61,.12);
   white-space: nowrap;
 }
 .pd-coupon {
   display: flex; align-items: center; gap: 6px;
   margin: 12px 16px 0; padding: 10px 12px;
-  border: 1px dashed var(--pd-line-strong, rgba(255,255,255,.22));
+  border: 1px dashed var(--pd-line-strong, rgba(245,243,239,.22));
   border-radius: var(--pd-radius); background: var(--pd-surface-2);
   font-size: 13px; color: var(--pd-ink-2); line-height: 1.45;
 }
@@ -154,7 +154,7 @@
   transition: border-color 150ms ease, color 150ms ease;
 }
 .pd-product-chip::after { content: ""; position: absolute; inset: -4px 0; }
-.pd-product-chip--active { border-color: var(--pd-accent); color: var(--pd-ink); background: rgba(232, 73, 29,.12); }
+.pd-product-chip--active { border-color: var(--pd-accent); color: var(--pd-ink); background: rgba(255,90,61,.12); }
 .pd-product-chip-price { font-variant-numeric: tabular-nums; color: var(--pd-ink-3); }
 .pd-product-chip--active .pd-product-chip-price { color: var(--pd-accent); }
 

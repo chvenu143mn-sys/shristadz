@@ -26,14 +26,14 @@
 .up-root *{box-sizing:border-box}
 .up-root button{font-family:inherit}
 .up-root a{color:inherit;text-decoration:none}
-.up-root :focus-visible{outline:2px solid rgba(255,255,255,0.9);outline-offset:2px}
+.up-root :focus-visible{outline:2px solid rgba(245,243,239,0.9);outline-offset:2px}
 
 .up-topbar{
   position:sticky;top:0;z-index: var(--z-chrome);
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   height:56px;
   padding:0 8px 0 8px;
-  background:rgba(0,0,0,.88);
+  background:rgba(11,11,13,.88);
   backdrop-filter:blur(12px);
   -webkit-backdrop-filter:blur(12px);
   border-bottom:1px solid var(--up-line);
@@ -99,20 +99,20 @@
   border:1px solid var(--up-line);background:var(--up-surface-2);
 }
 .up-previewWrap img,.up-previewWrap video{width:100%;height:100%;object-fit:cover;display:block}
-.up-previewScrim{position:absolute;inset:0;background:rgba(0,0,0,.10);pointer-events:none}
+.up-previewScrim{position:absolute;inset:0;background:rgba(11,11,13,.10);pointer-events:none}
 .up-previewPlay{
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   display:flex;align-items:center;justify-content:center;
   width:56px;height:56px;border-radius:999px;
-  background:rgba(255,255,255,.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-  border:1px solid rgba(255,255,255,.18);color:var(--color-ink);
+  background:rgba(245,243,239,.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(245,243,239,.18);color:var(--color-ink);
 }
 .up-durationBadge{
   position:absolute;right:8px;bottom:8px;
   height:24px;padding:0 10px;
   display:inline-flex;align-items:center;
-  border-radius:999px;border:1px solid rgba(255,255,255,.18);
-  background:rgba(0,0,0,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border-radius:999px;border:1px solid rgba(245,243,239,.18);
+  background:rgba(11,11,13,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   color:var(--color-ink);font-size:11px;font-weight:500;
 }
 .up-replaceRow{display:flex;justify-content:center;margin-top:12px}
@@ -299,8 +299,8 @@
   cursor:pointer;text-align:left;color:var(--up-ink);
   font-size:14px;font-weight:600;transition:border-color 150ms ease;
 }
-.up-cat-btn:hover{border-color:rgba(255,255,255,.28)}
-.up-cat-btn--open{border-color:rgba(255,255,255,.32)}
+.up-cat-btn:hover{border-color:rgba(245,243,239,.28)}
+.up-cat-btn--open{border-color:rgba(245,243,239,.32)}
 .up-cat-btn-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .up-cat-btn-placeholder{color:var(--up-ink-3);font-weight:500}
 .up-cat-thumb{flex:none;border-radius:8px;object-fit:cover;background:var(--up-surface-3)}
@@ -321,8 +321,8 @@
   border:0;border-radius:8px;background:transparent;color:var(--up-ink);
   font-size:14px;font-weight:500;cursor:pointer;text-align:left;
 }
-.up-cat-item:hover{background:rgba(255,255,255,.06)}
-.up-cat-item[data-active="true"]{background:rgba(255,255,255,.08)}
+.up-cat-item:hover{background:rgba(245,243,239,.06)}
+.up-cat-item[data-active="true"]{background:rgba(245,243,239,.08)}
 .up-cat-item-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .up-cat-check{flex:none;color:var(--up-ink-2)}
 
@@ -337,7 +337,7 @@
 .up-photoBox--dashed{border-style:dashed}
 .up-photoBox:hover{border-color:var(--up-line-strong)}
 .up-photoBox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.up-photoOverlay{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center}
+.up-photoOverlay{position:absolute;inset:0;background:rgba(11,11,13,.42);display:flex;align-items:center;justify-content:center}
 .up-photoMeta{margin-top:6px}
 .up-photoTitle{font-size:12px;font-weight:600;color:var(--up-ink);line-height:1.3}
 .up-photoDesc{font-size:11px;color:var(--up-ink-3);line-height:1.4}
@@ -356,7 +356,7 @@
 .up-successOverlay{
   position:fixed;inset:0;z-index:var(--z-critical);
   display:flex;align-items:center;justify-content:center;
-  background:rgba(0,0,0,.72);
+  background:rgba(11,11,13,.72);
   backdrop-filter:blur(6px);
   -webkit-backdrop-filter:blur(6px);
   padding:24px;
@@ -392,7 +392,7 @@
 .up-sheetOverlay{
   position:fixed;inset:0;z-index: var(--z-sheet);
   display:flex;align-items:flex-end;justify-content:center;
-  background:rgba(0,0,0,.60);padding:0;
+  background:rgba(11,11,13,.60);padding:0;
 }
 .up-sheetPanel{
   width:100%;max-width:480px;max-height:92dvh;

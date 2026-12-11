@@ -160,7 +160,7 @@
   cursor: pointer;
   color: inherit;
 }
-.lg-accordionBtn:hover { background: rgba(255,255,255,0.04); }
+.lg-accordionBtn:hover { background: rgba(245,243,239,0.04); }
 .lg-accordionIcon {
   flex: none;
   width: 20px;

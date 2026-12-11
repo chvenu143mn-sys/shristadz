@@ -455,7 +455,7 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.045),
+    rgba(245,243,239,0.045),
     transparent
   );
   transform: translateX(-100%);

@@ -130,7 +130,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(11,11,13,0.72);
 }
 .sub-dlg {
   width: min(440px, 100%);

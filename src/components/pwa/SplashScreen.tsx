@@ -207,7 +207,7 @@ export function SplashScreen() {
         >
           <span
             style={{
-              fontFamily: "var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif",
+              fontFamily: "var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif",
               fontSize: "36px",
               fontWeight: 800,
               letterSpacing: "-0.02em",
@@ -219,7 +219,7 @@ export function SplashScreen() {
           </span>
           <span
             style={{
-              fontFamily: "var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif",
+              fontFamily: "var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif",
               fontSize: "11px",
               fontWeight: 600,
               letterSpacing: "0.36em",

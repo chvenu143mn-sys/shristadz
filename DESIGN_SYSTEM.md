@@ -74,10 +74,10 @@ Role-based semantic tokens, defined once, mapped to **light + dark**. One accent
 ## 3. Typography
 
 ### 3.1 Strategy (locked, live truth in `src/design-system/typography.ts` + `src/app/layout.tsx`)
-**Geist Sans premium** via `next/font/google` (`var(--font-geist-sans)`, `display:swap`). System stack is fallback only. Hierarchy + Geist carry the premium feel. Font invariant: `next/font/google` import + `html className geistSans.variable` + `typography.fontFamily.sans[0]==var(--font-geist-sans)`.
+**Bricolage Grotesque** for display (`var(--font-display)`, `axes: ["opsz","wdth"]`) and **Instrument Sans** for running text (`var(--font-body)`), both via `next/font/google` with `display:swap`. System stack is fallback only; hierarchy + the two voices carry the prototype feel. Font invariant: `next/font/google` import + `html className` carrying both `displayFont.variable` and `bodyFont.variable` + `typography.fontFamily.sans[0]==var(--font-body)` + `typography.fontFamily.display[0]==var(--font-display)`.
 
 ### 3.2 Stack (LOCKED)
-`var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif` — Indic fallbacks (`Noto Sans`, `Noto Sans Devanagari`) included for vernacular rendering. Live scale in `typography.ts`: micro 12/label 13/caption 14/body 15/headline 16/title 18/display 24/displayLg 28.
+Body: `var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif`; display: `var(--font-display)` ahead of the same fallback chain. Indic fallbacks (`Noto Sans`, `Noto Sans Devanagari`) included for vernacular rendering. Live scale in `typography.ts`: micro 12/label 13/caption 14/body 15/headline 16/title 18/display 24/displayLg 28.
 
 ### 3.3 Scale (LOCKED)
 | Token | Use | Size/Line | Weight |

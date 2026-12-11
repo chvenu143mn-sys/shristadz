@@ -16,7 +16,7 @@
   --op-radius: var(--radius-rmd);
   --op-radius-lg: var(--radius-rlg);
   --op-radius-pill: var(--radius-full);
-  --op-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+  --op-font: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
   background: var(--op-bg);
   color: var(--op-ink);
   font-family: var(--op-font);
@@ -240,7 +240,7 @@
 }
 
 /* ===== Activity feed (rebuilt) � Instagram/TikTok-style rows ===== */
-.ac-root{--op-bg: var(--color-bg);--op-surface: var(--color-surface);--op-surface-2: var(--color-surface2);--op-surface-3: var(--color-surface3);--op-ink: var(--color-ink);--op-ink-2: var(--color-ink2);--op-ink-3: var(--color-ink3);--op-line: var(--color-line);--op-line-strong: var(--color-line-strong);--op-accent: var(--color-accent);--op-accent-cta: var(--color-accent-cta);--op-accent-press: var(--color-accent-press);--op-accent-soft: var(--color-accent-soft);--op-like: var(--color-like);--op-error: var(--color-error);--op-success: var(--color-success);--op-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif;min-height:100dvh;background:var(--op-bg);color:var(--op-ink);font-family:var(--op-font);padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+.ac-root{--op-bg: var(--color-bg);--op-surface: var(--color-surface);--op-surface-2: var(--color-surface2);--op-surface-3: var(--color-surface3);--op-ink: var(--color-ink);--op-ink-2: var(--color-ink2);--op-ink-3: var(--color-ink3);--op-line: var(--color-line);--op-line-strong: var(--color-line-strong);--op-accent: var(--color-accent);--op-accent-cta: var(--color-accent-cta);--op-accent-press: var(--color-accent-press);--op-accent-soft: var(--color-accent-soft);--op-like: var(--color-like);--op-error: var(--color-error);--op-success: var(--color-success);--op-font:var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif;min-height:100dvh;background:var(--op-bg);color:var(--op-ink);font-family:var(--op-font);padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
 .ac-root *{box-sizing:border-box}
 .ac-root button{font-family:inherit}
 .ac-root a{color:inherit;text-decoration:none}

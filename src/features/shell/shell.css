@@ -9,7 +9,7 @@
   --sh-accent-press: var(--color-accent-press);
   --sh-radius:var(--radius-rmd);
   --sh-radius-pill:var(--radius-full);
-  --sh-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
+  --sh-font:var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
   --sh-navcol:232px;
   --sh-navpresent:0;
   background:var(--sh-bg);

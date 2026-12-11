@@ -1,10 +1,13 @@
-// FONT INVARIANT: Geist Sans premium  -  next/font/google Geist variable --font-geist-sans via src/app/layout.tsx → sans[0]==var(--font-geist-sans) → globals.css + feednext.css. Do NOT revert to system-primary; update DESIGN.md Typography invariant + guards + AGENTS.md if changing.
+// FONT INVARIANT: Bricolage Grotesque (display) + Instrument Sans (body)  -  next/font/google variables
+// --font-display / --font-body via src/app/layout.tsx → sans[0]==var(--font-body) → globals.css + feednext.css,
+// display[0]==var(--font-display) for headlines. Do NOT revert to system-primary; update DESIGN.md
+// Typography invariant + typography.scale.test.ts + AGENTS.md if changing.
 type FontSizeConfig = [string, { lineHeight: string; fontWeight?: string }];
 
 export const typography = {
   fontFamily: {
     sans: [
-      "var(--font-geist-sans)",
+      "var(--font-body)",
       "ui-sans-serif",
       "system-ui",
       "-apple-system",
@@ -13,6 +16,16 @@ export const typography = {
       "Roboto",
       "Helvetica",
       "Arial",
+      "sans-serif",
+    ],
+    display: [
+      "var(--font-display)",
+      "ui-sans-serif",
+      "system-ui",
+      "-apple-system",
+      "BlinkMacSystemFont",
+      "\"Segoe UI\"",
+      "Roboto",
       "sans-serif",
     ],
   },
@@ -27,4 +40,3 @@ export const typography = {
     displayLg: ["28px", { lineHeight: "1.15", fontWeight: "700" }], // Large hero headlines
   } as Record<string, FontSizeConfig>,
 };
-

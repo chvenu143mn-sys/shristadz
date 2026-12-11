@@ -15,7 +15,7 @@
   --up-like: var(--color-like);
   --up-radius:var(--radius-rmd);
   --up-radius-pill:var(--radius-full);
-  --up-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Helvetica Neue",Arial,sans-serif;
+  --up-font:var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Helvetica Neue",Arial,sans-serif;
   background:var(--up-bg);
   color:var(--up-ink);
   font-family:var(--up-font);

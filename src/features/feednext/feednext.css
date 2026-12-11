@@ -35,7 +35,7 @@
   --fn-shadow-hard: var(--shadow-hard);
   --fn-rmd: var(--radius-rmd);
   --fn-r-lg: var(--radius-rlg);
-  --fn-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --fn-font: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   position: fixed;
   inset: 0;
   z-index: var(--z-base);
@@ -266,6 +266,8 @@
   justify-self: start;
   display: inline-flex;
   align-items: center;
+  font-family: var(--font-display), sans-serif;
+  font-variation-settings: "wdth" 88, "opsz" 24;
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.055em;

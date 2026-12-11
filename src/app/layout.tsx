@@ -1,5 +1,5 @@
 import { ReticleDev } from './reticle-dev';
-import { Geist } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";import { Providers } from "@/providers";
@@ -85,9 +85,19 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const geistSans = Geist({
+// Two families, mirroring the prototype: Bricolage Grotesque carries headlines
+// (width + optical-size axes are what give the display its squarish voice) and
+// Instrument Sans carries every piece of running text.
+const displayFont = Bricolage_Grotesque({
   subsets: ["latin"],
-  variable: "--font-geist-sans",
+  variable: "--font-display",
+  display: "swap",
+  axes: ["opsz", "wdth"],
+});
+
+const bodyFont = Instrument_Sans({
+  subsets: ["latin"],
+  variable: "--font-body",
   display: "swap",
 });
 
@@ -187,7 +197,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     ],
   };
   return (
-    <html lang="en" className={`dark ${geistSans.variable}`}>
+    <html lang="en" className={`dark ${displayFont.variable} ${bodyFont.variable}`}>
       <head>
         {(() => {
           const origins: string[] = [];

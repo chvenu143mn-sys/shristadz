@@ -22,7 +22,7 @@
   --au-radius: var(--radius-rmd);
   --au-radius-lg: var(--radius-rlg);
   --au-radius-pill: var(--radius-full);
-  --au-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+  --au-font: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
 }
 
 .au-root {
@@ -44,7 +44,7 @@
   --au-radius: var(--radius-rmd);
   --au-radius-lg: var(--radius-rlg);
   --au-radius-pill: var(--radius-full);
-  --au-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+  --au-font: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
   background: var(--au-bg);
   color: var(--au-ink);
   font-family: var(--au-font);

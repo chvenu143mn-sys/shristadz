@@ -19,7 +19,7 @@
 
 1. **Real shipped product, not concept art.** No decorative typography, no gimmick accents, no uppercase labels. If a top-100 consumer app wouldn't ship it, we don't ship it.
 2. **Warm obsidian canvas.** Video feeds live on `#0B0B0D`, not pure black. Light surfaces (`#17171B` → `#3A3A44`) step up from it; surfaces overlay the video, they do not sit beside it.
-3. **Geist Sans primary.** `next/font/google` Geist via `var(--font-geist-sans)`; system stack is fallback only. (Supersedes the old "system fonts only" rule — see Typography invariant.)
+3. **Bricolage Grotesque for display, Instrument Sans for text.** Both load through `next/font/google` as `var(--font-display)` and `var(--font-body)`; the system stack is fallback only. (Supersedes the old "system fonts only" and "Geist Sans primary" rules - see Typography invariant.)
 4. **One coral accent, spent once per surface.** Accent `#FF5A3D` (6.35:1 on the canvas), filled CTA background the same `#FF5A3D`, press `#E2482C` (4.87:1 against dark ink). The single primary action on a surface (Upload, Sign in, Post, Shop) carries it. Legacy vermillion `#E8491D` / `#C93E17` and orange `#FF6A00` are retired — see **Accent ink**.
 5. **Frosted glass for overlays on video only.** Elements sitting *on top of* video use `rgba(245,243,239,0.12)` + `backdrop-filter: blur(20px)` — warm white, never neutral white. Never use glassmorphism on solid backgrounds.
 6. **Conventional color signals.** Like = `#FF3D6B`. Verified = warm neutral `#CBC9C3` (no blue anywhere). Don't invent new conventions.
@@ -72,7 +72,8 @@ stops became warm obsidian.
 
 ### Typography
 
-- **Family:** Geist Sans primary (`next/font/google`), system stack as fallback only
+- **Family:** Bricolage Grotesque (`--font-display`) for headlines, Instrument Sans (`--font-body`) for all running text. Both via `next/font/google`, system stack as fallback only
+- **Display axes:** Bricolage ships with `opsz` + `wdth`; headings set `font-variation-settings: "wdth" 92, "opsz" 32` and the wordmark `"wdth" 88, "opsz" 24`
 - **Weights:** 500 (body), 600 (emphasis), 650 (pills, counts), 700 (names, prices, active tabs)
 - **Sizes:**
   - Description: 13px / 1.42 line-height (13.5px for the title)

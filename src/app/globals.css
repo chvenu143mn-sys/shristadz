@@ -36,7 +36,7 @@ html,
 body {
   background: var(--color-bg);
   color: var(--color-ink);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -45,6 +45,13 @@ body {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-bottom: calc(env(safe-area-inset-bottom) + var(--kb-h, 0px) + 16px);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.025em;
 }
 
 * {
@@ -178,7 +185,7 @@ body {
     min-inline-size: 44px;
   }
   .au-link,
-  .dc-seeall {
+  .dc-more {
     min-block-size: 0;
     min-inline-size: 0;
   }

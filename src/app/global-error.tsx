@@ -33,7 +33,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           background: colors.bg,
           color: INK,
           fontFamily:
-            "var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+            "var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
           padding: 24,
           textAlign: "center",
         }}

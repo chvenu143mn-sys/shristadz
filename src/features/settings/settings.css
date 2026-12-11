@@ -18,7 +18,7 @@
   --st-radius:var(--radius-rmd);
   --st-radius-lg:var(--radius-rlg);
   --st-radius-pill:var(--radius-full);
-  --st-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Helvetica Neue",Arial,sans-serif;
+  --st-font:var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Helvetica Neue",Arial,sans-serif;
   background:var(--st-bg);
   color:var(--st-ink);
   font-family:var(--st-font);

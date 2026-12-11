@@ -9,7 +9,7 @@
   --vp-line-soft: var(--color-line);
   --vp-accent: var(--color-accent);
   --vp-radius: var(--radius-rmd);
-  --vp-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --vp-font: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: var(--vp-bg);
   color: var(--vp-ink);
   font-family: var(--vp-font);

@@ -15,33 +15,40 @@ describe('Typography Scale', () => {
   });
 });
 
-describe('Font Invariant  -  Geist Sans premium (regression-locked)', () => {
-  it('sans[0] is var(--font-geist-sans)', () => {
-    expect(typography.fontFamily.sans[0]).toBe('var(--font-geist-sans)');
+describe('Font Invariant  -  Bricolage Grotesque + Instrument Sans (regression-locked)', () => {
+  it('sans[0] is var(--font-body)', () => {
+    expect(typography.fontFamily.sans[0]).toBe('var(--font-body)');
   });
-  it('sans includes system fallback after Geist', () => {
+  it('display[0] is var(--font-display)', () => {
+    expect(typography.fontFamily.display[0]).toBe('var(--font-display)');
+  });
+  it('sans includes system fallback after the body face', () => {
     expect(typography.fontFamily.sans).toContain('ui-sans-serif');
     expect(typography.fontFamily.sans).toContain('system-ui');
   });
   it('typography.ts carries FONT INVARIANT comment', () => {
     const src = readFileSync(join(process.cwd(), 'src/design-system/typography.ts'), 'utf8');
     expect(src).toContain('FONT INVARIANT');
-    expect(src).toContain('Geist Sans premium');
-    expect(src).toContain('var(--font-geist-sans)');
+    expect(src).toContain('Bricolage Grotesque');
+    expect(src).toContain('var(--font-body)');
+    expect(src).toContain('var(--font-display)');
   });
-  it('globals.css uses var(--font-geist-sans)', () => {
+  it('globals.css uses var(--font-body)', () => {
     const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
-    expect(css).toContain('var(--font-geist-sans)');
+    expect(css).toContain('var(--font-body)');
   });
-  it('feednext.css --fn-font uses var(--font-geist-sans)', () => {
+  it('feednext.css --fn-font uses var(--font-body)', () => {
     const css = readFileSync(join(process.cwd(), 'src/features/feednext/feednext.css'), 'utf8');
-    expect(css).toContain('--fn-font: var(--font-geist-sans)');
+    expect(css).toContain('--fn-font: var(--font-body)');
   });
-  it('layout.tsx wires next/font/google Geist variable', () => {
+  it('layout.tsx wires next/font/google display + body variables', () => {
     const src = readFileSync(join(process.cwd(), 'src/app/layout.tsx'), 'utf8');
     expect(src).toContain('next/font/google');
-    expect(src).toContain('Geist');
-    expect(src).toContain('--font-geist-sans');
-    expect(src).toContain('geistSans.variable');
+    expect(src).toContain('Bricolage_Grotesque');
+    expect(src).toContain('Instrument_Sans');
+    expect(src).toContain('--font-display');
+    expect(src).toContain('--font-body');
+    expect(src).toContain('displayFont.variable');
+    expect(src).toContain('bodyFont.variable');
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, MousePointerClick } from "lucide-react";
+import { ArrowUpRight, MousePointerClick } from "lucide-react";
 import type { FeedVideo } from "@/types/feed";
 import { destinationDomain } from "@/lib/product-url";
 import { optimizedImageUrl } from "@/lib/image";
@@ -106,8 +106,8 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
             src={optimizedImageUrl(image, { width: 96, height: 96, fit: "cover" })}
             alt=""
             className="fn-product-img"
-            width={48}
-            height={48}
+            width={40}
+            height={40}
             loading="lazy"
           />
         ) : (
@@ -144,7 +144,7 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
           aria-label={`Shop product ${index + 1} of ${total}: ${product.title}`}
         >
           Shop
-          <ExternalLink size={12} strokeWidth={2.2} aria-hidden />
+          <ArrowUpRight size={13} strokeWidth={2.4} aria-hidden />
         </button>
       </div>
     );

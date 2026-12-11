@@ -1,7 +1,6 @@
 "use client";
 
 import { Download, Bookmark, EyeOff, Flag } from "lucide-react";
-import { colors } from "@/design-system";
 
 type ShareActionsProps = {
   videoId?: string | null;
@@ -17,28 +16,48 @@ type ShareActionsProps = {
 export function ShareActions({ videoId, playbackUrl, downloading, onWatermarkDownload, onSave, onNotInterested, onReportAction, onCancel }: ShareActionsProps) {
   return (
     <>
-      <div style={{ marginTop: 20, borderTop: "1px solid var(--color-line)", paddingTop: 8 }}>
+      <div className="share-group">
         {videoId && playbackUrl && (
-          <button type="button" onClick={onWatermarkDownload} disabled={downloading} className="ui-share-btn" style={{ opacity: downloading ? 0.5 : 1 }}>
-            <Download size={18} strokeWidth={1.75} style={{ color: "var(--color-ink2)" } as React.CSSProperties} />
-            {downloading ? "Preparing..." : "Save with watermark \u00B7 Download \u00B7 Getnayi par dekha"}
+          <button type="button" onClick={onWatermarkDownload} disabled={downloading} className="share-row" style={{ opacity: downloading ? 0.5 : 1 }}>
+            <span className="share-row__ic">
+              <Download size={18} strokeWidth={1.9} />
+            </span>
+            <span className="share-row__id">
+              <b>{downloading ? "Preparing…" : "Save with watermark"}</b>
+              <span>Download keeps the Getnayi credit attached</span>
+            </span>
           </button>
         )}
-        <button type="button" onClick={onSave} className="ui-share-btn">
-          <Bookmark size={18} strokeWidth={1.75} style={{ color: "var(--color-ink2)" } as React.CSSProperties} />
-          Save Video
+        <button type="button" onClick={onSave} className="share-row">
+          <span className="share-row__ic">
+            <Bookmark size={18} strokeWidth={1.9} />
+          </span>
+          <span className="share-row__id">
+            <b>Save video</b>
+            <span>Keep it in your saved tab</span>
+          </span>
         </button>
-        <button type="button" onClick={onNotInterested} className="ui-share-btn">
-          <EyeOff size={18} strokeWidth={1.75} style={{ color: "var(--color-ink2)" } as React.CSSProperties} />
-          Not Interested
+        <button type="button" onClick={onNotInterested} className="share-row">
+          <span className="share-row__ic">
+            <EyeOff size={18} strokeWidth={1.9} />
+          </span>
+          <span className="share-row__id">
+            <b>Not interested</b>
+            <span>See fewer videos like this</span>
+          </span>
         </button>
-        <button type="button" onClick={onReportAction} className="ui-share-btn">
-          <Flag size={18} strokeWidth={1.75} style={{ color: colors.like }} />
-          <span style={{ color: colors.like }}>Report</span>
+        <button type="button" onClick={onReportAction} className="share-row">
+          <span className="share-row__ic">
+            <Flag size={18} strokeWidth={1.9} />
+          </span>
+          <span className="share-row__id">
+            <b>Report</b>
+            <span>Flag this video for review</span>
+          </span>
         </button>
       </div>
 
-      <button type="button" onClick={onCancel} style={{ marginTop: 16, width: "100%", height: 44, borderRadius: "var(--radius-full)", border: 0, background: colors.surface2, color: colors.ink, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+      <button type="button" onClick={onCancel} className="share-cancel">
         Cancel
       </button>
     </>

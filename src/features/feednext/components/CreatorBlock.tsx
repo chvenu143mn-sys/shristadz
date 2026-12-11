@@ -32,6 +32,8 @@ export function CreatorBlock({
   const showDescription = video.description && video.description.trim() !== video.title.trim();
   const [copyExpanded, setCopyExpanded] = useState(false);
   const copyNeedsToggle = `${video.title} ${showDescription ? video.description : ""}`.length > 130;
+  const metaLine = [name !== creator.username ? name : null, video.category].filter(Boolean).join(" · ");
+  const profileHref = `/u/${creator.username}`;
 
   return (
     <div className="fn-content" style={style}>
@@ -50,11 +52,7 @@ export function CreatorBlock({
         </Link>
       )}
       <div className="fn-creator-row">
-        <Link
-          href={`/u/${creator.username}`}
-          className="fn-creator-link"
-          aria-label={`View ${name}'s profile`}
-        >
+        <Link href={profileHref} className="fn-creator-link" aria-label={`View ${name}'s profile`}>
           {creator.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img loading="lazy" decoding="async" src={creator.image} alt="" className="fn-avatar" width={36} height={36} />
@@ -64,32 +62,34 @@ export function CreatorBlock({
             </span>
           )}
         </Link>
-        <Link href={`/u/${creator.username}`} className="fn-creator-link" style={{ minWidth: 0, flexDirection: "column", alignItems: "flex-start", gap: 1 }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <span className="fn-creator-name">{name}</span>
-            {creator.isVerified && (
-              <BadgeCheck size={13} strokeWidth={2} className="fn-verified" aria-label="Verified" />
+        <div className="fn-creator-id">
+          <div className="fn-creator-top">
+            <Link href={profileHref} className="fn-creator-link fn-handle">
+              @{creator.username}
+              {creator.isVerified && (
+                <BadgeCheck size={13} strokeWidth={2} className="fn-verified" aria-label="Verified" />
+              )}
+            </Link>
+            {!isOwn && (
+              <button
+                type="button"
+                onClick={onToggleFollow}
+                className={
+                  creatorState.following
+                    ? "fn-follow-btn following"
+                    : followIsPrimary
+                      ? "fn-follow-btn primary"
+                      : "fn-follow-btn neutral"
+                }
+                aria-label={creatorState.following ? `Following ${name}  -  tap to unfollow` : `Follow ${name}`}
+                aria-pressed={creatorState.following}
+              >
+                {creatorState.following ? "Following" : "Follow"}
+              </button>
             )}
-          </span>
-          <span style={{ fontSize: 12.5, color: "var(--color-ink3)", lineHeight: 1, fontWeight: 500 }}>@{creator.username}</span>
-        </Link>
-        {!isOwn && (
-          <button
-            type="button"
-            onClick={onToggleFollow}
-            className={
-              creatorState.following
-                ? "fn-follow-btn following"
-                : followIsPrimary
-                  ? "fn-follow-btn primary"
-                  : "fn-follow-btn neutral"
-            }
-            aria-label={creatorState.following ? `Following ${name}  -  tap to unfollow` : `Follow ${name}`}
-            aria-pressed={creatorState.following}
-          >
-            {creatorState.following ? "Following" : "Follow"}
-          </button>
-        )}
+          </div>
+          {metaLine && <span className="fn-creator-meta">{metaLine}</span>}
+        </div>
       </div>
       {(video.title || showDescription) && (
         <div
@@ -118,11 +118,6 @@ export function CreatorBlock({
         >
           {copyExpanded ? "Less" : "More"}
         </button>
-      )}
-      {video.category && (
-        <div className="fn-chip-row">
-          <span className="fn-chip">{video.category}</span>
-        </div>
       )}
     </div>
   );

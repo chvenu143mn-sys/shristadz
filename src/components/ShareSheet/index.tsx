@@ -8,7 +8,6 @@ import "@/features/ui/ui.css";
 import { withAttribution as withAttributionLib } from "@/lib/share";
 import { sendFeedEvents } from "@/features/feednext/interactions";
 import { getShareTargets, type ShareTarget } from "./lib/shareTargets";
-import { colors } from "@/design-system";
 import { ShareTargets } from "./parts/ShareTargets";
 import { ShareActions } from "./parts/ShareActions";
 
@@ -38,7 +37,7 @@ function withAttribution(url: string, source: string, creatorHandle?: string | n
   return withAttributionLib(url, source, creatorHandle);
 }
 
-export function ShareSheet({ open, onOpenChange, title, url, context, creatorHandle, creatorName, creatorImage, thumbnailUrl, productTitle, productImage, price, mrp, discount, coupon, store, videoId, playbackUrl, onReport }: ShareSheetProps) {
+export function ShareSheet({ open, onOpenChange, title, url, context, creatorHandle, creatorName, productTitle, price, mrp, discount, coupon, store, videoId, playbackUrl, onReport }: ShareSheetProps) {
   const { toast } = useToast();
   const [downloading, setDownloading] = useState(false);
 
@@ -144,54 +143,32 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
     }
   };
 
+  const metaLine = [
+    context || title,
+    context ? title : null,
+    creatorName || (creatorHandle ? `@${creatorHandle}` : null),
+    productTitle && productTitle !== title ? productTitle : null,
+    [price && store ? `${price} · ${store}` : price || store, mrp ? `MRP ${mrp}` : null, discount, coupon ? `Coupon ${coupon}` : null].filter(Boolean).join(" · ") || null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <div style={{ padding: "4px 20px 24px" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img loading="lazy" decoding="async" src="/brand/getnayi-mark.svg" alt="" width={22} height={22} style={{ width: 22, height: 22, display: "block" }} />
-            <h2 style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em", color: colors.ink }}>Share on Getnayi</h2>
+      <div className="share-body">
+        <div className="share-head">
+          <div className="share-head__text">
+            <h2 className="share-title">Share</h2>
+            {metaLine ? <p className="share-sub">{metaLine}</p> : null}
           </div>
           <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="ui-sheet-close">
-            <X size={17} strokeWidth={1.75} />
+            <X size={17} strokeWidth={1.9} />
           </button>
         </div>
 
-        {(title || context) && (
-          <div style={{ marginBottom: 16, borderRadius: "var(--radius-rmd)", border: "1px solid var(--color-line)", background: colors.surface, overflow: "hidden" }}>
-            <div style={{ display: "flex", gap: 12, padding: 12 }}>
-              {(thumbnailUrl || productImage) && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img loading="lazy" decoding="async" src={(productImage || thumbnailUrl) as string} alt="" width={56} height={56} style={{ width: 56, height: 56, borderRadius: "var(--radius-rmd)", objectFit: "cover", background: colors.surface2, flex: "none" }} />
-              )}
-              <div style={{ minWidth: 0, flex: 1 }}>
-                {context && <p style={{ margin: 0, fontSize: 12, fontWeight: 600, lineHeight: 1.35, color: colors.ink }}>{context}</p>}
-                <p style={{ margin: context ? "4px 0 0" : 0, fontSize: 12, lineHeight: 1.4, color: creatorName ? "var(--color-ink2)" : "var(--color-ink3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</p>
-                {(creatorName || creatorHandle) && (
-                  <p style={{ margin: "3px 0 0", fontSize: 11, color: "var(--color-ink3)" }}>by {creatorName || `@${creatorHandle}`}</p>
-                )}
-                {(price || store || mrp || discount || coupon) && (
-                  <p style={{ margin: "4px 0 0", fontSize: 12, fontWeight: 700, color: colors.ink, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-                    {price ? <span>{price}</span> : null}{price && store ? <span style={{ color: "var(--color-ink3)" }}>·</span> : null}{store ? <span style={{ color: "var(--color-ink3)" }}>{store}</span> : null}
-                    {mrp ? <s style={{ color: "var(--color-ink3)", fontWeight: 400 }}>{mrp}</s> : null}
-                    {discount ? <span style={{ color: colors.accent, background: "var(--color-accent-soft)", padding: "2px 6px", borderRadius: "var(--radius-full)", fontSize: 11 }}>{discount}</span> : null}
-                    {coupon ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4, border: "1px dashed var(--color-line-strong)", padding: "2px 6px", borderRadius: "var(--radius-full)", fontSize: 11 }}>{coupon}</span> : null}
-                  </p>
-                )}
-                {productTitle && productTitle !== title && (
-                  <p style={{ margin: "2px 0 0", fontSize: 11, color: "var(--color-ink3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{productTitle}</p>
-                )}
-              </div>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", borderTop: "1px solid var(--color-line-soft)", background: "var(--color-line-soft)" }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-ink3)" }}>Getnayi</span>
-              <span style={{ fontSize: 11, color: "var(--color-ink3)" }}> -  Short-form video product discovery</span>
-            </div>
-          </div>
-        )}
-
         <ShareTargets shareTargets={shareTargets} onPick={onPick} />
+
+        <p className="share-progress">Only the link and caption travel with the share. Nothing else leaves Getnayi.</p>
 
         <ShareActions
           videoId={videoId}

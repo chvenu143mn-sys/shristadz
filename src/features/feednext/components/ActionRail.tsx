@@ -21,8 +21,9 @@ type ActionRailProps = {
 export function ActionRail({ state, soundOn, onToggleSound, onLike, onOpenComments, onSave, onShare, onReport, style }: ActionRailProps) {
   const [likePop, setLikePop] = useState(0);
   const [savePop, setSavePop] = useState(0);
-  const iconSize = 26;
-  const stroke = 1.8;
+  const iconSize = 23;
+  const bareIcon = 21;
+  const stroke = 1.9;
 
   return (
     <div className="fn-rail" style={style}>
@@ -62,29 +63,26 @@ export function ActionRail({ state, soundOn, onToggleSound, onLike, onOpenCommen
         </span>
         <span className="fn-rail-count" aria-live="polite">{formatCount(state.saveCount)}</span>
       </button>
-      <button type="button" className="fn-rail-btn" onClick={onShare} aria-label="Share">
+      <button type="button" className="fn-rail-btn fn-rail-btn--bare" onClick={onShare} aria-label="Share">
         <span className="fn-rail-icon">
-          <Share2 size={iconSize} strokeWidth={stroke} />
+          <Share2 size={bareIcon} strokeWidth={stroke} />
         </span>
-        <span className="fn-rail-count">Share</span>
       </button>
-      <button type="button" className="fn-rail-btn" onClick={onReport} aria-label="Report video">
+      <button type="button" className="fn-rail-btn fn-rail-btn--bare" onClick={onReport} aria-label="Report video">
         <span className="fn-rail-icon">
-          <Flag size={iconSize} strokeWidth={stroke} />
+          <Flag size={bareIcon} strokeWidth={stroke} />
         </span>
-        <span className="fn-rail-count">Report</span>
       </button>
       <button
         type="button"
-        className="fn-rail-btn fn-rail-btn--sound"
+        className="fn-rail-btn fn-rail-btn--bare fn-rail-btn--sound"
         onClick={onToggleSound}
         aria-pressed={soundOn}
         aria-label={soundOn ? "Mute sound" : "Unmute sound"}
       >
         <span className="fn-rail-icon">
-          {soundOn ? <Volume2 size={iconSize} strokeWidth={stroke} /> : <VolumeX size={iconSize} strokeWidth={stroke} />}
+          {soundOn ? <Volume2 size={bareIcon} strokeWidth={stroke} /> : <VolumeX size={bareIcon} strokeWidth={stroke} />}
         </span>
-        <span className="fn-rail-count">Sound</span>
       </button>
     </div>
   );

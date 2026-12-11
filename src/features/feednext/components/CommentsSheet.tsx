@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Loader2, Send, X } from "lucide-react";
 import { formatCount, timeAgo } from "@/utils/format";
 import { useComments } from "@/hooks/useComments";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
@@ -134,9 +134,7 @@ export function CommentsSheet({
                 </span>
                 <div className="fn-comment-body">
                   <span className="fn-comment-user">You · Sending…</span>
-                  <p className="fn-comment-text" style={{ margin: 0 }}>
-                    {pending}
-                  </p>
+                  <p className="fn-comment-text">{pending}</p>
                 </div>
               </div>
             )}
@@ -164,11 +162,9 @@ export function CommentsSheet({
                   <div className="fn-comment-body">
                     <span className="fn-comment-user">
                       {name}
-                      {comment.isCreator ? " · Creator" : ""}
+                      {comment.isCreator ? <span className="fn-comment-badge">Creator</span> : null}
                     </span>
-                    <p className="fn-comment-text" style={{ margin: 0 }}>
-                      {comment.text}
-                    </p>
+                    <p className="fn-comment-text">{comment.text}</p>
                     <span className="fn-comment-time">{timeAgo(comment.createdAt)}</span>
                   </div>
                 </div>
@@ -206,8 +202,13 @@ export function CommentsSheet({
               className="fn-composer-send"
               onClick={submit}
               disabled={sending || (text.trim().length === 0 && !pending)}
+              aria-label={sending ? "Posting comment" : "Post comment"}
             >
-              {sending ? "Posting…" : "Post"}
+              {sending ? (
+                <Loader2 size={17} strokeWidth={2} className="fn-composer-send-spin" />
+              ) : (
+                <Send size={17} strokeWidth={2} />
+              )}
             </button>
           </div>
         </div>

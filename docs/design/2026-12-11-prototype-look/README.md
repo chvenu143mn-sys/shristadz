@@ -264,3 +264,50 @@ email surfaces listed above: `src/lib/email.ts`,
 `src/lib/subscription-alerts.ts`, `src/lib/supabase/actions.ts`,
 `src/app/api/feedback/route.ts` and `src/app/api/brand/application/route.ts`.
 
+## Batch 1 — the feed screens themselves (2026-12-11)
+
+Phases 1–2 moved the palette under the existing screens. That is not the
+prototype: the prototype's *composition* is the deliverable — floating
+masthead, right action rail, creator foot with handle first, a light paper
+ticket, and a flat-bottom sheet language with list rows. Batch 1 rebuilds the
+feed and every sheet it opens inside production's own component contracts
+(`SheetState`, real data, pagination, reporting, desktop rail, pinned
+`data-testid`s). Production behaviour is untouched: no route, query, feature
+flag or test hook changed.
+
+| Surface | Prototype reference | Reproduced as |
+|---|---|---|
+| Masthead | `.fl-top` text wordmark, centred tabs, search + bell | `.fn-topbar` — 3-column grid `102.9 / 146.2 / 102.9` at 390, `getnayi` 20px/800/−1.1px + 5.2px coral dot, active tab 15px/700 + 2px coral underline, bell 42×42 with a live unread dot |
+| Action rail | `.fl-rail` / `.fl-act` | `.fn-rail` — 44×45 buttons, 6px top / 4px bottom padding, 23px icons at 1.9 stroke, 11px/650 counts, gap 4 |
+| Creator foot | `.fl-by` / `.fl-handle` / `.fl-follow` | `@handle` 14px/700 as the primary line with verified mark, 11px muted metadata (`displayName` + category — `FeedVideo` carries no sound field, so nothing is invented), outlined 66×36 `Follow` pill at `rgba(245,243,239,0.62)` |
+| Caption | `.fl-cap` | `.fn-title` 13.5px/600 + `.fn-desc` 12px `#CBC9C3`, copy-well still clamping to 64px |
+| Product ticket | `.fl-prod` | `.fn-product-card` — light `#F5F3EF` plate, ink `#0B0B0D`, 286×68, radius 10, `padding: 8px 9px`, 40px/6px thumb, 12.5px/700 title, 69×32 coral `Shop` pill, hard `3px 3px 0 #000` shadow, `:active` translates 2px with a 1px shadow |
+| Sheet shell | `.sheet` panel | `520px` panel on `--surface-2`, 1.5px top rule, 16px top-only radius, `0 -20px 44px -20px` shadow, `max-height: calc(100dvh - 40px)` |
+| Product sheet | `.ps-*` | 96×110 (1/1.15) image at 6px, 19px/750 title, 17px/700 price with 12px/400 struck MRP, ruled note/offer blocks, stacked 48px coral CTA with dark ink |
+| Share sheet | `.sh-*` (namespaced `share-*` here — `sh-` is the app shell) | 11 list rows, 54px min-height, 38px/10px icon wells, accent Copy-link row, 14px/600 label + 11.5px muted hint, 2-line context subtitle |
+| Comments sheet | `.cm-*` | Production markup kept (`.fn-comment*`), prototype geometry applied: 18px/750 title, `10px 16px` composer on `--surface-2`, 308×42 pill field on `--surface-3`, 42px coral send circle with a `Send` icon (was a `Post` label), `Creator` renders as a 19px accent-soft badge instead of `" · Creator"` text |
+
+`npm run test:visual` at this point: **18 passed, 12 skipped, 2 failed**. The
+two failures are both `/login/mfa`, and both fail inside the fixture
+(`MFA fixture signIn failed: Invalid login credentials`) before any page is
+opened — `E2E_MFA_EMAIL` points at an account that no longer exists in
+`auth.users` (the project holds 5 users, none matching). They are skipped when
+the env is unset and are unrelated to this work. The same run with
+`--workers=1` also proves the 12 layout contracts at 390px, which fail under
+parallel load because a cold `next dev` needs more than 30s to compile seven
+routes on this machine — no assertion in them ever ran.
+
+### What this batch cannot prove
+
+- **Comment rows.** The `Comment` table is empty project-wide (0 rows), while
+  the seeded `Video.commentCount` still says 46, so every comments sheet renders
+  the empty state. The panel, title, composer and send button are measured;
+  the row/badge styling is unexercised until real comments exist.
+- **Every screen.** Only 12 routes carry pixel baselines; the rest are covered
+  by the layout-contract probe. The feed itself is measured by computed-style
+  probe plus screenshot, not by a committed baseline.
+
+Evidence PNGs live in `batch1/`: `feed-mobile.png`, `product-sheet-mobile.png`,
+`share-mobile.png`, `comments-mobile.png` (390×844 @2x, Chromium, production
+build, signed out, consent declined).
+

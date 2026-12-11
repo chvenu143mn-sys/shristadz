@@ -12,8 +12,8 @@
   --pd-accent-cta: var(--color-accent-cta);
   --pd-accent-press: var(--color-accent-press);
   --pd-accent-soft: var(--color-accent-soft);
-  --pd-radius: 12px;
-  --pd-radius-lg: 16px;
+  --pd-radius: var(--radius-rmd);
+  --pd-radius-lg: var(--radius-rlg);
   --pd-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
   background: var(--pd-bg);
   color: var(--pd-ink);
@@ -32,7 +32,7 @@
 .pd-backbtn {
   display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; min-width: 44px; min-height: 44px;
-  border: 0; border-radius: 999px; background: transparent;
+  border: 0; border-radius: var(--radius-full); background: transparent;
   color: var(--pd-ink-2); cursor: pointer; margin: 4px 0 0 4px;
   -webkit-user-select: none;
   user-select: none;
@@ -93,7 +93,7 @@
 .pd-mrp { font-size: 13px; color: var(--pd-ink-3); font-variant-numeric: tabular-nums; }
 .pd-discount {
   font-size: 12px; font-weight: 700; color: var(--pd-accent);
-  padding: 2px 8px; border-radius: 999px; background: rgba(255,90,61,.12);
+  padding: 2px 8px; border-radius: var(--radius-full); background: rgba(255,90,61,.12);
   white-space: nowrap;
 }
 .pd-coupon {
@@ -148,7 +148,7 @@
   position: relative;
   display: inline-flex; align-items: center; gap: 8px;
   padding: 8px 12px; flex: none;
-  border-radius: 999px; border: 1px solid var(--pd-line);
+  border-radius: var(--radius-full); border: 1px solid var(--pd-line);
   background: var(--pd-surface); color: var(--pd-ink-2);
   font-size: 12px; font-weight: 600; cursor: pointer;
   transition: border-color 150ms ease, color 150ms ease;
@@ -169,7 +169,7 @@
 .pd-chip {
   display: inline-flex; align-items: center; gap: 6px;
   height: 28px; padding: 0 10px;
-  border-radius: 999px; border: 1px solid var(--pd-line); background: var(--pd-surface);
+  border-radius: var(--radius-full); border: 1px solid var(--pd-line); background: var(--pd-surface);
   color: var(--pd-ink-2); font-size: 11px; font-weight: 600;
 }
 
@@ -208,7 +208,7 @@
 .pd-cta-badge {
   display: inline-flex; align-items: center; gap: 4px;
   height: 20px; padding: 0 8px; margin-left: 6px;
-  border-radius: 999px; border: 1px solid var(--pd-line); background: transparent;
+  border-radius: var(--radius-full); border: 1px solid var(--pd-line); background: transparent;
   font-size: 11px; font-weight: 600; color: var(--pd-ink-2);
 }
 .pd-cta-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
@@ -263,7 +263,7 @@
 .pd-btn-follow {
   display: inline-flex; align-items: center; justify-content: center;
   height: 36px; min-height: 44px; padding: 0 16px;
-  border-radius: 999px; border: 0; font-size: 12px; font-weight: 700; cursor: pointer; flex: none;
+  border-radius: var(--radius-full); border: 0; font-size: 12px; font-weight: 700; cursor: pointer; flex: none;
 }
 .pd-btn-follow--primary { background: var(--pd-accent-cta); border: 1px solid var(--pd-accent-cta); color: var(--color-accent-ink); }
 .pd-btn-follow--primary:hover { background: var(--pd-accent); border-color: var(--pd-accent); }

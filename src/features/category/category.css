@@ -7,7 +7,7 @@
   --ct-ink-3: var(--color-ink3);
   --ct-line: var(--color-line);
   --ct-line-strong: var(--color-line-strong);
-  --ct-radius: 12px;
+  --ct-radius: var(--radius-rmd);
   --ct-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
   background: var(--ct-bg);
   color: var(--ct-ink);
@@ -41,7 +41,7 @@
 .ct-sortwrap { position: relative; flex: none; }
 .ct-sortbtn {
   width: auto; height: 36px; min-height: 44px; padding: 0 12px; gap: 6px;
-  border-radius: 999px; background: var(--ct-surface-2); color: var(--ct-ink-2);
+  border-radius: var(--radius-full); background: var(--ct-surface-2); color: var(--ct-ink-2);
   font-size: 12px; font-weight: 600; border: 1px solid var(--ct-line);
 }
 .ct-sortbtn:hover { background: var(--ct-surface-2); color: var(--ct-ink); }

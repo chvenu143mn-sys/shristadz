@@ -19,9 +19,9 @@
   --au-accent-soft: var(--color-accent-soft);
   --au-danger: var(--color-error);
   --au-success: var(--color-success);
-  --au-radius: 12px;
-  --au-radius-lg: 16px;
-  --au-radius-pill: 999px;
+  --au-radius: var(--radius-rmd);
+  --au-radius-lg: var(--radius-rlg);
+  --au-radius-pill: var(--radius-full);
   --au-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -41,9 +41,9 @@
   --au-accent-soft: var(--color-accent-soft);
   --au-danger: var(--color-error);
   --au-success: var(--color-success);
-  --au-radius: 12px;
-  --au-radius-lg: 16px;
-  --au-radius-pill: 999px;
+  --au-radius: var(--radius-rmd);
+  --au-radius-lg: var(--radius-rlg);
+  --au-radius-pill: var(--radius-full);
   --au-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
   background: var(--au-bg);
   color: var(--au-ink);
@@ -257,7 +257,7 @@
   display: inline-flex;
   align-items: center;
   padding: 4px 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-rsm);
   font-size: 12px;
   font-weight: 600;
   color: var(--au-ink);
@@ -474,7 +474,7 @@
 .au-legalRow a {
   position: relative;
   padding: 4px 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-rsm);
   color: var(--au-ink-3);
   transition: color 150ms ease;
 }
@@ -514,7 +514,7 @@
 .au-strengthSeg {
   flex: 1;
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--au-surface-3);
   transition: background 150ms ease;
 }
@@ -547,7 +547,7 @@
   width: 20px;
   height: 20px;
   margin-top: 2px;
-  border-radius: 8px;
+  border-radius: var(--radius-rsm);
   border: 1px solid var(--au-line-strong);
   background: transparent;
   transition: background 150ms ease, border-color 150ms ease;
@@ -610,7 +610,7 @@
   justify-content: center;
   height: 32px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   border: 1px solid var(--au-line);
   background: var(--au-surface);
   color: var(--au-ink-2);
@@ -664,7 +664,7 @@
 .au-dot {
   width: 6px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--au-ink-3);
   transition: background 200ms ease, width 200ms ease;
 }
@@ -1000,7 +1000,7 @@
 .au-otpResend:focus-visible {
   outline: 2px solid rgba(245,243,239,0.9);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-rsm);
 }
 
 .au-otpShell {
@@ -1226,7 +1226,7 @@
     max-width: 480px;
     min-height: 640px;
     max-height: 88dvh;
-    border-radius: 28px;
+    border-radius: var(--radius-rlg);
     border: 1px solid rgba(245,243,239,0.08);
     background: var(--au-surface);
     box-shadow:
@@ -1288,7 +1288,7 @@
     width: 110px;
     aspect-ratio: 9 / 16;
     height: auto;
-    border-radius: 12px;
+    border-radius: var(--radius-rmd);
   }
 
   .au-onbLanePlay {
@@ -1478,7 +1478,7 @@
   width: clamp(74px, 22vw, 92px);
   aspect-ratio: 9 / 16;
   height: auto;
-  border-radius: 10px;
+  border-radius: var(--radius-rmd);
   background: linear-gradient(155deg, var(--au-surface-2) 0%, var(--au-bg) 55%, var(--au-surface) 100%);
   border: 1px solid var(--au-line);
   position: relative;
@@ -1678,7 +1678,7 @@
   left: 8px;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--radius-rsm);
   background: rgba(11,11,13,0.5);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -2051,15 +2051,15 @@
 .au-backBtn,
 .au-iconBtn,
 .au-otpLanePlay {
-  border-radius: 12px;
+  border-radius: var(--radius-rmd);
 }
 
 .au-strengthSeg {
-  border-radius: 4px;
+  border-radius: var(--radius-rsm);
 }
 
 .au-sugChip {
-  border-radius: 12px;
+  border-radius: var(--radius-rmd);
 }
 
 .au-otpCell--active {
@@ -2087,24 +2087,24 @@
 .au-btn--secondary,
 .au-btn--danger,
 .au-btn--ghost {
-  border-radius: 12px;
+  border-radius: var(--radius-rmd);
 }
 
 .au-checkboxBox {
-  border-radius: 6px;
+  border-radius: var(--radius-rsm);
 }
 
 .au-verifyBadge {
-  border-radius: 16px;
+  border-radius: var(--radius-rlg);
 }
 
 .au-verifyCard {
-  border-radius: 12px;
+  border-radius: var(--radius-rmd);
   border-color: var(--au-line);
 }
 
 .au-card {
-  border-radius: 12px;
+  border-radius: var(--radius-rmd);
 }
 
 .au-centerStack {

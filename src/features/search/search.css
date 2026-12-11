@@ -12,8 +12,8 @@
   --sr-accent-soft: var(--color-accent-soft);
   --sr-accent-cta: var(--color-accent-cta);
   --sr-accent-press: var(--color-accent-press);
-  --sr-radius: 12px;
-  --sr-radius-pill: 999px;
+  --sr-radius: var(--radius-rmd);
+  --sr-radius-pill: var(--radius-full);
   --sr-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
   background: var(--sr-bg);
   color: var(--sr-ink);
@@ -39,7 +39,7 @@
 .sr-backbtn {
   display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; flex: none;
-  border: 0; border-radius: 999px; background: transparent; color: var(--sr-ink-2); cursor: pointer;
+  border: 0; border-radius: var(--radius-full); background: transparent; color: var(--sr-ink-2); cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -58,7 +58,7 @@
 .sr-searchIcon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--sr-ink-3); pointer-events: none; display: flex; }
 .sr-input {
   width: 100%; height: 44px; padding: 0 44px 0 36px;
-  border: 1px solid var(--sr-line); background: var(--sr-surface); border-radius: 999px;
+  border: 1px solid var(--sr-line); background: var(--sr-surface); border-radius: var(--radius-full);
   color: var(--sr-ink); font-size: 16px; line-height: 1.5; outline: none; transition: border-color 150ms ease;
 }
 .sr-input::placeholder { color: var(--sr-ink-3); }
@@ -67,7 +67,7 @@
   position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
   width: 36px; height: 36px; min-width: 44px; min-height: 44px;
   display: flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 999px; background: transparent; color: var(--sr-ink-3); cursor: pointer;
+  border: 0; border-radius: var(--radius-full); background: transparent; color: var(--sr-ink-3); cursor: pointer;
 }
 .sr-inputClear:hover { background: var(--sr-surface-2); color: var(--sr-ink); }
 
@@ -77,7 +77,7 @@
 }
 .sr-tabs::-webkit-scrollbar { display: none; }
 .sr-tab {
-  height: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  height: 44px; min-height: 44px; padding: 0 14px; border-radius: var(--radius-full);
   border: 1px solid var(--sr-line); background: var(--sr-surface); color: var(--sr-ink-2);
   font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
   display: inline-flex; align-items: center; justify-content: center;
@@ -92,7 +92,7 @@
 }
 .sr-filters::-webkit-scrollbar { display: none; }
 .sr-chip {
-  height: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  height: 44px; min-height: 44px; padding: 0 14px; border-radius: var(--radius-full);
   border: 1px solid var(--sr-line); background: var(--sr-surface); color: var(--sr-ink-2);
   font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
   display: inline-flex; align-items: center; justify-content: center;
@@ -120,7 +120,7 @@
 .sr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 16px 0; max-width: 960px; margin: 0 auto; }
 .sr-card {
   position: relative; aspect-ratio: 3/4; overflow: hidden;
-  border-radius: 12px; background: var(--sr-surface-2);
+  border-radius: var(--radius-rmd); background: var(--sr-surface-2);
   border: 1px solid var(--sr-line); padding: 0; cursor: pointer; text-align: left; width: 100%; display: block;
 }
 .sr-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 180ms ease; }
@@ -135,7 +135,7 @@
 
 .sr-product-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 16px 0; max-width: 960px; margin: 0 auto; }
 .sr-product-card {
-  overflow: hidden; border-radius: 12px; border: 1px solid var(--sr-line); background: var(--sr-surface);
+  overflow: hidden; border-radius: var(--radius-rmd); border: 1px solid var(--sr-line); background: var(--sr-surface);
   padding: 0; cursor: pointer; text-align: left; width: 100%; display: flex; flex-direction: column;
   transition: transform 120ms ease, background 150ms ease;
 }
@@ -155,7 +155,7 @@
 .sr-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; text-align: center; min-height: calc(100dvh - 160px); }
 .sr-empty-icon {
   display: grid; place-items: center;
-  width: 60px; height: 60px; border-radius: 12px;
+  width: 60px; height: 60px; border-radius: var(--radius-rmd);
   background: var(--color-surface); border: 1px solid rgba(245,243,239,.08);
   color: rgba(245,243,239,.56); margin-bottom: 16px;
 }
@@ -173,7 +173,7 @@
   flex: none;
 }
 .sr-skel-line {
-  height: 12px; border-radius: 6px;
+  height: 12px; border-radius: var(--radius-rsm);
   background: linear-gradient(100deg, var(--sr-surface-2) 40%, var(--sr-surface-3) 50%, var(--sr-surface-2) 60%);
   background-size: 200% 100%;
   animation: sr-shimmer 1.2s ease-in-out infinite;
@@ -224,7 +224,7 @@
   height: 44px;
   flex: none;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--sr-ink-2);
   cursor: pointer;
@@ -247,7 +247,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--sr-surface);
   border: 1px solid var(--sr-line);
   height: 44px;
@@ -279,7 +279,7 @@
   height: 32px;
   flex: none;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--sr-ink-3);
   cursor: pointer;
@@ -294,7 +294,7 @@
   border: 0;
   cursor: pointer;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-rsm);
 }
 .sr-clear-all:hover { color: var(--sr-ink); }
 
@@ -310,7 +310,7 @@
   height: 36px;
   min-height: 36px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   border: 1px solid var(--sr-line);
   background: var(--sr-surface);
   color: var(--sr-ink);
@@ -339,7 +339,7 @@
   width: 36px;
   height: 36px;
   flex: none;
-  border-radius: 8px;
+  border-radius: var(--radius-rsm);
   background: var(--sr-surface-2);
   border: 1px solid var(--sr-line);
 }
@@ -400,7 +400,7 @@
   height: 24px;
   min-height: 24px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-rsm);
   background: rgba(11,11,13,0.72);
   color: var(--color-ink);
   font-size: 11px;

@@ -34,7 +34,7 @@
 .hn-backbtn {
   display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; flex: none;
-  border: 0; border-radius: 999px; background: transparent;
+  border: 0; border-radius: var(--radius-full); background: transparent;
   color: var(--hn-ink-2); cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
@@ -49,7 +49,7 @@
 
 .hn-input {
   width: 100%; height: 44px; padding: 0 44px 0 36px;
-  border: 1px solid var(--hn-line); background: var(--hn-surface); border-radius: 999px;
+  border: 1px solid var(--hn-line); background: var(--hn-surface); border-radius: var(--radius-full);
   color: var(--hn-ink); font-size: 16px; line-height: 1.5; outline: none;
   transition: border-color 150ms ease;
 }
@@ -60,7 +60,7 @@
   position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
   width: 36px; height: 36px; min-width: 44px; min-height: 44px;
   display: flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 999px; background: transparent;
+  border: 0; border-radius: var(--radius-full); background: transparent;
   color: var(--hn-ink-3); cursor: pointer;
 }
 .hn-inputClear:hover { background: var(--hn-surface-2); color: var(--hn-ink); }
@@ -68,7 +68,7 @@
 .hn-topbar-action {
   display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; flex: none;
-  border: 0; border-radius: 999px; background: transparent;
+  border: 0; border-radius: var(--radius-full); background: transparent;
   color: var(--hn-ink-2); cursor: pointer;
   transition: background 150ms ease, color 150ms ease;
 }
@@ -93,7 +93,7 @@
 
 .hn-card {
   display: flex; align-items: center; gap: 12px;
-  padding: 12px; border-radius: 12px;
+  padding: 12px; border-radius: var(--radius-rmd);
   background: var(--hn-surface); border: 1px solid var(--hn-line);
   cursor: pointer; text-align: left; width: 100%;
   transition: background 150ms ease, transform 120ms ease;
@@ -104,7 +104,7 @@
 .hn-card-dot {
   display: flex; align-items: center; justify-content: center;
   width: 40px; height: 40px; flex: none;
-  border-radius: 12px;
+  border-radius: var(--radius-rmd);
   background: var(--hn-surface-2);
   border: 1px solid var(--hn-line);
   color: var(--hn-brand);
@@ -123,7 +123,7 @@
 
 .hn-recent-chip {
   display: flex; align-items: center; gap: 8px;
-  padding: 8px 12px; border-radius: 999px;
+  padding: 8px 12px; border-radius: var(--radius-full);
   background: var(--hn-surface); border: 1px solid var(--hn-line);
   height: 44px; min-height: 44px;
 }
@@ -137,7 +137,7 @@
 .hn-recent-remove {
   display: flex; align-items: center; justify-content: center;
   width: 32px; height: 32px; flex: none;
-  border: 0; border-radius: 999px; background: transparent;
+  border: 0; border-radius: var(--radius-full); background: transparent;
   color: var(--hn-ink-3); cursor: pointer;
 }
 .hn-recent-remove:hover { color: var(--hn-ink); }
@@ -145,7 +145,7 @@
 .hn-clear-all {
   font-size: 12px; color: var(--hn-ink-3);
   background: transparent; border: 0; cursor: pointer;
-  padding: 4px 8px; border-radius: 6px;
+  padding: 4px 8px; border-radius: var(--radius-rsm);
 }
 .hn-clear-all:hover { color: var(--hn-ink); }
 
@@ -161,8 +161,8 @@
   animation: hn-shimmer 1.2s ease-in-out infinite;
   border-color: var(--hn-line);
 }
-.hn-skel-dot { width: 40px; height: 40px; border-radius: 12px; flex: none; }
-.hn-skel-line { height: 12px; border-radius: 6px; }
+.hn-skel-dot { width: 40px; height: 40px; border-radius: var(--radius-rmd); flex: none; }
+.hn-skel-line { height: 12px; border-radius: var(--radius-rsm); }
 @keyframes hn-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 /* ─── Empty / end ─── */
@@ -170,7 +170,7 @@
 .hn-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; text-align: center; min-height: calc(100dvh - 160px); }
 .hn-empty-icon {
   display: grid; place-items: center;
-  width: 60px; height: 60px; border-radius: 12px;
+  width: 60px; height: 60px; border-radius: var(--radius-rmd);
   background: var(--color-surface); border: 1px solid rgba(245,243,239,.08);
   color: rgba(245,243,239,.56); margin-bottom: 16px;
 }
@@ -179,7 +179,7 @@
 
 .hn-retry-btn {
   margin-top: 16px; height: 40px; padding: 0 20px;
-  border: 0; border-radius: 999px;
+  border: 0; border-radius: var(--radius-full);
   background: var(--hn-ink); color: var(--hn-bg);
   font-size: 14px; font-weight: 700; cursor: pointer;
   transition: background 150ms ease;
@@ -223,7 +223,7 @@
 }
 .hn-related-chip {
   height: 36px; min-height: 36px; padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   border: 1px solid var(--hn-line);
   background: var(--hn-surface); color: var(--hn-ink-2);
   font-size: 13px; font-weight: 600; cursor: pointer;

@@ -11,8 +11,8 @@
   --tr-accent: var(--color-accent);
   --tr-accent-cta: var(--color-accent-cta);
   --tr-accent-press: var(--color-accent-press);
-  --tr-radius: 12px;
-  --tr-radius-pill: 999px;
+  --tr-radius: var(--radius-rmd);
+  --tr-radius-pill: var(--radius-full);
   --tr-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
   background: var(--tr-bg);
   color: var(--tr-ink);
@@ -38,7 +38,7 @@
 .tr-backbtn {
   display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; flex: none;
-  border: 0; border-radius: 999px; background: transparent; color: var(--tr-ink-2); cursor: pointer;
+  border: 0; border-radius: var(--radius-full); background: transparent; color: var(--tr-ink-2); cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -53,7 +53,7 @@
 .tr-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 8px 16px; border-bottom: 1px solid var(--tr-line); }
 .tr-tabs::-webkit-scrollbar { display: none; }
 .tr-tab {
-  height: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  height: 44px; min-height: 44px; padding: 0 14px; border-radius: var(--radius-full);
   border: 1px solid var(--tr-line); background: var(--tr-surface); color: var(--tr-ink-2);
   font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
   display: inline-flex; align-items: center; justify-content: center;
@@ -61,7 +61,7 @@
 .tr-tab.active { background: var(--tr-ink); color: var(--tr-bg); border-color: var(--tr-ink); }
 
 .tr-chip {
-  height: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  height: 44px; min-height: 44px; padding: 0 14px; border-radius: var(--radius-full);
   border: 1px solid var(--tr-line); background: var(--tr-surface); color: var(--tr-ink-2);
   font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
   display: inline-flex; align-items: center; justify-content: center;
@@ -71,7 +71,7 @@
 .tr-searchWrap { padding: 8px 16px 0; }
 .tr-input {
   width: 100%; height: 44px; padding: 0 14px;
-  border: 1px solid var(--tr-line); background: var(--tr-surface); border-radius: 999px;
+  border: 1px solid var(--tr-line); background: var(--tr-surface); border-radius: var(--radius-full);
   color: var(--tr-ink); font-size: 16px; outline: none;
 }
 .tr-input::placeholder { color: var(--tr-ink-3); }
@@ -83,7 +83,7 @@
 .tr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px; max-width: 960px; margin: 0 auto; }
 .tr-card {
   position: relative; aspect-ratio: 3/4; overflow: hidden;
-  border-radius: 12px; background: var(--tr-surface-2);
+  border-radius: var(--radius-rmd); background: var(--tr-surface-2);
   border: 1px solid var(--tr-line); padding: 0; cursor: pointer; text-align: left; width: 100%; display: block;
 }
 .tr-card:hover { border-color: var(--tr-line-strong); }
@@ -101,7 +101,7 @@
 
 .tr-product-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 8px 16px 0; max-width: 960px; margin: 0 auto; }
 .tr-product-card {
-  overflow: hidden; border-radius: 12px; border: 1px solid var(--tr-line); background: var(--tr-surface);
+  overflow: hidden; border-radius: var(--radius-rmd); border: 1px solid var(--tr-line); background: var(--tr-surface);
   padding: 0; cursor: pointer; text-align: left; width: 100%; display: flex; flex-direction: column;
 }
 .tr-product-card:active { transform: scale(0.98); }

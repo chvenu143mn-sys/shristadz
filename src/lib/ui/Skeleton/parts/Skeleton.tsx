@@ -9,6 +9,6 @@ type SkeletonProps = {
 };
 
 export function Skeleton({ className, width, height, rounded = "rsm" }: SkeletonProps) {
-  const r = { rsm: "8px", rmd: "12px", rlg: "16px", full: "999px" }[rounded];
+  const r = { rsm: "var(--radius-rsm)", rmd: "var(--radius-rmd)", rlg: "var(--radius-rlg)", full: "var(--radius-full)" }[rounded];
   return <div className={cn("ui-skeleton", className)} style={{ width, height, borderRadius: r }} aria-hidden="true" />;
 }

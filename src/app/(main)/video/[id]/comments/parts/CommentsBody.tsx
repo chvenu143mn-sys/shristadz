@@ -7,7 +7,7 @@ import { CommentRow } from "./CommentRow";
 
 const controlStyle = {
   padding: "8px 18px",
-  borderRadius: 12,
+  borderRadius: "var(--radius-rmd)",
   border: 0,
   background: "var(--cm-surface-2)",
   color: "var(--cm-ink)",

@@ -96,7 +96,7 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
             <label className="up-label" htmlFor="up-hashtags">Hashtags</label>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
               {(hashtags ?? []).map((tag) => (
-                <span key={tag} className="up-hashtag-chip" style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", background: "var(--up-surface-2)", borderRadius: 9999, fontSize: 13 }}>
+                <span key={tag} className="up-hashtag-chip" style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", background: "var(--up-surface-2)", borderRadius: "var(--radius-full)", fontSize: 13 }}>
                   #{tag}
                   <button
                     type="button"
@@ -139,7 +139,7 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
                   aria-label="Add hashtag"
                   aria-autocomplete="list"
                   className="up-input"
-                  style={{ flex: 1, minWidth: 120, border: "1px solid var(--up-line)", borderRadius: 12, padding: "6px 10px", fontSize: 13, background: "transparent", color: "inherit" }}
+                  style={{ flex: 1, minWidth: 120, border: "1px solid var(--up-line)", borderRadius: "var(--radius-rmd)", padding: "6px 10px", fontSize: 13, background: "transparent", color: "inherit" }}
                 />
                 {showSuggestions && (
                   <div
@@ -149,7 +149,7 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
                       position: "absolute", top: "100%", left: 0, right: 0,
                       zIndex: 10, maxHeight: 240, overflowY: "auto",
                       background: "var(--up-surface)", border: "1px solid var(--up-line)",
-                      borderRadius: 12, boxShadow: "0 4px 24px color-mix(in srgb, var(--color-bg) 40%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 5%, transparent)",
+                      borderRadius: "var(--radius-rmd)", boxShadow: "0 4px 24px color-mix(in srgb, var(--color-bg) 40%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 5%, transparent)",
                     }}
                   >
                     {(() => {

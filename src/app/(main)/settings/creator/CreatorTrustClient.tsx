@@ -183,7 +183,7 @@ export function CreatorTrustClient() {
                   style={{
                     marginTop: 12,
                     height: 4,
-                    borderRadius: 999,
+                    borderRadius: "var(--radius-full)",
                     background: "var(--st-line)",
                     overflow: "hidden",
                   }}

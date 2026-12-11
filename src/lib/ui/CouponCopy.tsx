@@ -88,7 +88,7 @@ export function CouponCopy({
             ? "color-mix(in srgb, var(--ui-coupon-ok, var(--color-success)) 55%, transparent)"
             : "var(--ui-coupon-rule, var(--color-line-strong))"
         }`,
-        borderRadius: 999,
+        borderRadius: "var(--radius-full)",
         background: "transparent",
         cursor: "pointer",
         whiteSpace: "nowrap",

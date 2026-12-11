@@ -148,7 +148,7 @@ export function PushPrompt() {
             <div className="ui-install-card">
               <div style={{ display: "flex", justifyContent: "center", paddingTop: 12 }}>
                 <span
-                  style={{ height: 4, width: 36, borderRadius: 999, background: "var(--color-line-strong)" }}
+                  style={{ height: 4, width: 36, borderRadius: "var(--radius-full)", background: "var(--color-line-strong)" }}
                   aria-hidden="true"
                 />
               </div>
@@ -189,7 +189,7 @@ export function PushPrompt() {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    borderRadius: 999,
+                    borderRadius: "var(--radius-full)",
                     border: 0,
                     background: "transparent",
                     color: "var(--color-ink3)",

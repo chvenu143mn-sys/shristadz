@@ -159,11 +159,11 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
         </div>
 
         {(title || context) && (
-          <div style={{ marginBottom: 16, borderRadius: 12, border: "1px solid var(--color-line)", background: colors.surface, overflow: "hidden" }}>
+          <div style={{ marginBottom: 16, borderRadius: "var(--radius-rmd)", border: "1px solid var(--color-line)", background: colors.surface, overflow: "hidden" }}>
             <div style={{ display: "flex", gap: 12, padding: 12 }}>
               {(thumbnailUrl || productImage) && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img loading="lazy" decoding="async" src={(productImage || thumbnailUrl) as string} alt="" width={56} height={56} style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", background: colors.surface2, flex: "none" }} />
+                <img loading="lazy" decoding="async" src={(productImage || thumbnailUrl) as string} alt="" width={56} height={56} style={{ width: 56, height: 56, borderRadius: "var(--radius-rmd)", objectFit: "cover", background: colors.surface2, flex: "none" }} />
               )}
               <div style={{ minWidth: 0, flex: 1 }}>
                 {context && <p style={{ margin: 0, fontSize: 12, fontWeight: 600, lineHeight: 1.35, color: colors.ink }}>{context}</p>}
@@ -175,8 +175,8 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
                   <p style={{ margin: "4px 0 0", fontSize: 12, fontWeight: 700, color: colors.ink, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                     {price ? <span>{price}</span> : null}{price && store ? <span style={{ color: "var(--color-ink3)" }}>·</span> : null}{store ? <span style={{ color: "var(--color-ink3)" }}>{store}</span> : null}
                     {mrp ? <s style={{ color: "var(--color-ink3)", fontWeight: 400 }}>{mrp}</s> : null}
-                    {discount ? <span style={{ color: colors.accent, background: "var(--color-accent-soft)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{discount}</span> : null}
-                    {coupon ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4, border: "1px dashed var(--color-line-strong)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{coupon}</span> : null}
+                    {discount ? <span style={{ color: colors.accent, background: "var(--color-accent-soft)", padding: "2px 6px", borderRadius: "var(--radius-full)", fontSize: 11 }}>{discount}</span> : null}
+                    {coupon ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4, border: "1px dashed var(--color-line-strong)", padding: "2px 6px", borderRadius: "var(--radius-full)", fontSize: 11 }}>{coupon}</span> : null}
                   </p>
                 )}
                 {productTitle && productTitle !== title && (

@@ -380,8 +380,8 @@ function SkeletonRow({ count = 5 }: { count?: number }) {
         <div key={i} className="sr-row">
           <div className="sr-skel sr-skel-avatar" />
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-            <div className="sr-skel-line" style={{ height: 14, width: "60%", borderRadius: 6 }} />
-            <div className="sr-skel-line" style={{ height: 12, width: "40%", borderRadius: 6 }} />
+            <div className="sr-skel-line" style={{ height: 14, width: "60%", borderRadius: "var(--radius-rsm)" }} />
+            <div className="sr-skel-line" style={{ height: 12, width: "40%", borderRadius: "var(--radius-rsm)" }} />
           </div>
         </div>
       ))}

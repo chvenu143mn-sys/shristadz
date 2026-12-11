@@ -167,7 +167,7 @@ export function QuietHoursSection() {
                   value={toTime(state.startMinute)}
                   onChange={(e) => setState((s) => ({ ...s, startMinute: fromTime(e.target.value) }))}
                   className="st-input"
-                  style={{ padding: "6px 8px", borderRadius: 8, border: "1px solid var(--st-line)", background: "var(--st-surface)" }}
+                  style={{ padding: "6px 8px", borderRadius: "var(--radius-rsm)", border: "1px solid var(--st-line)", background: "var(--st-surface)" }}
                 />
               </label>
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
@@ -177,7 +177,7 @@ export function QuietHoursSection() {
                   value={toTime(state.endMinute)}
                   onChange={(e) => setState((s) => ({ ...s, endMinute: fromTime(e.target.value) }))}
                   className="st-input"
-                  style={{ padding: "6px 8px", borderRadius: 8, border: "1px solid var(--st-line)", background: "var(--st-surface)" }}
+                  style={{ padding: "6px 8px", borderRadius: "var(--radius-rsm)", border: "1px solid var(--st-line)", background: "var(--st-surface)" }}
                 />
               </label>
             </div>

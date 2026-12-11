@@ -27,7 +27,7 @@ export function CommentsTopbar({
             width: 44,
             height: 44,
             border: 0,
-            borderRadius: 999,
+            borderRadius: "var(--radius-full)",
             background: "transparent",
             color: "var(--vp-ink-2)",
             cursor: "pointer",

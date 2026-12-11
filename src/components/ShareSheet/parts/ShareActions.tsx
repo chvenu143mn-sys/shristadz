@@ -38,7 +38,7 @@ export function ShareActions({ videoId, playbackUrl, downloading, onWatermarkDow
         </button>
       </div>
 
-      <button type="button" onClick={onCancel} style={{ marginTop: 16, width: "100%", height: 44, borderRadius: 999, border: 0, background: colors.surface2, color: colors.ink, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+      <button type="button" onClick={onCancel} style={{ marginTop: 16, width: "100%", height: 44, borderRadius: "var(--radius-full)", border: 0, background: colors.surface2, color: colors.ink, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
         Cancel
       </button>
     </>

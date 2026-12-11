@@ -92,7 +92,7 @@ export function TopBar({
           <>
             {titleImage && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img loading="lazy" decoding="async" src={titleImage} alt="" style={{ marginLeft: 4, height: 28, width: 28, flexShrink: 0, borderRadius: 999, objectFit: "cover" } as React.CSSProperties} />
+              <img loading="lazy" decoding="async" src={titleImage} alt="" style={{ marginLeft: 4, height: 28, width: 28, flexShrink: 0, borderRadius: "var(--radius-full)", objectFit: "cover" } as React.CSSProperties} />
             )}
             <h1 style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "0 8px", fontSize: 17, fontWeight: 600, color: colors.ink }}>{title}</h1>
           </>

@@ -87,6 +87,7 @@ stops became warm obsidian.
 - Small radius: 6px (`--radius-rsm` — product image, chips inside cards)
 - Large radius: 16px (`--radius-rlg`)
 - Pill radius: 9999px (`--radius-full` — chips, follow button, Shop pill)
+- Radii come only from these four tokens: a raw px `border-radius` above 3px is a defect. The documented exceptions are micro-radii 1-3px, `50%` circles and `calc()` offsets.
 - Nav height: 78px (incl. safe area)
 - Touch target min: 44x44px (action rail icons)
 - Product dock height: 88px — mirrored in `src/features/feednext/geometry.ts`

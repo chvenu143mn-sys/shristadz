@@ -16,7 +16,7 @@ export default function OfflinePage() {
     <div id="main" tabIndex={-1} className="stc-root" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "100dvh", padding: "64px 24px", textAlign: "center" }}>
       <OnlineRetry />
       <div style={{ marginTop: 32, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-        <span style={{ display: "flex", width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 999, background: colors.surface, border: "1px solid var(--color-line)", color: "var(--color-ink3)" }}>
+        <span style={{ display: "flex", width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: "var(--radius-full)", background: colors.surface, border: "1px solid var(--color-line)", color: "var(--color-ink3)" }}>
           <WifiOff size={20} strokeWidth={1.75} aria-hidden="true" />
         </span>
         <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: colors.ink, letterSpacing: "-0.02em" }}>You are offline</h1>

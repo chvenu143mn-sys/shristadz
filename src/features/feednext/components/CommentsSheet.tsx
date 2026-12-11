@@ -110,7 +110,7 @@ export function CommentsSheet({
                     style={{
                       marginTop: 12,
                       padding: "8px 18px",
-                      borderRadius: 12,
+                      borderRadius: "var(--radius-rmd)",
                       border: 0,
                       background: "var(--color-surface2)",
                       color: "var(--color-ink)",

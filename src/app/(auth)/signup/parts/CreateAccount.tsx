@@ -278,7 +278,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
             onClick={google}
             disabled={googleLoading || loading}
             className="au-btn au-btn--secondary au-btnCenter"
-            style={{ borderRadius: "999px", gap: "10px" }}
+            style={{ borderRadius: "var(--radius-full)", gap: "10px" }}
           >
             <GoogleIcon />
             {googleLoading ? "Connecting..." : t["auth.google_continue"]}

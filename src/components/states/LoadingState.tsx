@@ -98,7 +98,7 @@ export function LoadingState({ variant = "default", compact = false, className }
         style={{
           width: 60,
           height: 60,
-          borderRadius: 12,
+          borderRadius: "var(--radius-rmd)",
           display: "grid",
           placeItems: "center",
           background: colors.surface,

@@ -175,7 +175,7 @@ export function InstallPrompt() {
           >
             <div className="ui-install-card">
               <div style={{ display: "flex", justifyContent: "center", paddingTop: 12 }}>
-                <span style={{ height: 4, width: 36, borderRadius: 999, background: "var(--color-line-strong)" }} aria-hidden="true" />
+                <span style={{ height: 4, width: 36, borderRadius: "var(--radius-full)", background: "var(--color-line-strong)" }} aria-hidden="true" />
               </div>
               <div style={{ display: "flex", gap: 16, padding: 20 }}>
                 <div className="ui-install-logo">
@@ -195,7 +195,7 @@ export function InstallPrompt() {
                     </p>
                   )}
                 </div>
-                <button type="button" aria-label="Dismiss" onClick={dismiss} style={{ width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 999, border: 0, background: "transparent", color: "var(--color-ink3)", cursor: "pointer", flexShrink: 0 }}>
+                <button type="button" aria-label="Dismiss" onClick={dismiss} style={{ width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "var(--radius-full)", border: 0, background: "transparent", color: "var(--color-ink3)", cursor: "pointer", flexShrink: 0 }}>
                   <X size={16} strokeWidth={2} />
                 </button>
               </div>

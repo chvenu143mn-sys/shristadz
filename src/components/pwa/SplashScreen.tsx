@@ -252,7 +252,7 @@ export function SplashScreen() {
             width: "100%",
             height: "2px",
             background: "color-mix(in srgb, var(--color-ink) 12%, transparent)",
-            borderRadius: "999px",
+            borderRadius: "var(--radius-full)",
             overflow: "hidden",
             position: "relative",
           }}
@@ -262,7 +262,7 @@ export function SplashScreen() {
               height: "100%",
               width: `${progress}%`,
               background: `linear-gradient(90deg, ${colors.accent}, ${colors.accentOnDark})`,
-              borderRadius: "999px",
+              borderRadius: "var(--radius-full)",
               transition: "width 80ms linear",
               boxShadow: "0 0 8px color-mix(in srgb, var(--color-accent) 60%, transparent)",
             }}

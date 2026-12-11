@@ -136,8 +136,8 @@ function SkeletonCard({ count = 8 }: { count?: number }) {
         <div key={i} className="hn-card">
           <div className="hn-skel hn-skel-dot" />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="hn-skel hn-skel-line" style={{ height: 14, width: "60%", borderRadius: 6, marginBottom: 4 }} />
-            <div className="hn-skel hn-skel-line" style={{ height: 12, width: "40%", borderRadius: 6 }} />
+            <div className="hn-skel hn-skel-line" style={{ height: 14, width: "60%", borderRadius: "var(--radius-rsm)", marginBottom: 4 }} />
+            <div className="hn-skel hn-skel-line" style={{ height: 12, width: "40%", borderRadius: "var(--radius-rsm)" }} />
           </div>
         </div>
       ))}

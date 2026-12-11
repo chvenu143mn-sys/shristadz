@@ -10,6 +10,31 @@
 
 **Spec:** `docs/superpowers/plans/2026-12-11-prototype-look-phase-1.md` (the palette decision, token table and Phase 1 findings) + `DESIGN.md` (the lock: `#0B0B0D` canvas, `#F5F3EF` ink, `#FF5A3D` accent, radius 6/10/16/9999). Phase 1 evidence: `docs/design/2026-12-11-prototype-look/README.md`.
 
+> **STATUS: COMPLETE — 2026-12-11.** Executed inline; one commit per reviewable
+> step, then one evidence commit: `4f9e48df` (Task 6, colour), `f7dd2db7`
+> (Task 7, CSS radius), `a6803453` (Task 8, TSX), `e85b468a` (Task 9 tangent, the
+> inline radii the TSX pass missed), `378de68c` (Task 9, evidence + README +
+> DESIGN.md). Every checkbox below is ticked because it was executed, but two
+> steps deviated from the text and the deviation is the better result:
+>
+> 1. **Task 9 Step 4 did not regenerate any baseline.** The suite was run with
+>    the palette in place and passed against the *committed* baselines with zero
+>    diffs, which proves those baselines already carried the new palette (Phase 1
+>    had regenerated them). Running `:update` would have been a no-op at best and
+>    a silent acceptance of a regression at worst.
+> 2. **One defect the sweep introduced was caught and fixed.** The VIP-ready
+>    badge was written as `rgba(48,164,108,0.95)` over its own 16% tint ≈ 4.2:1,
+>    under AA for 10px text. `378de68c` moves it to
+>    `color-mix(in srgb, var(--color-success) 55%, var(--color-ink))` (7.38:1 on
+>    surface, 8.46:1 on canvas). The four-green unification is otherwise as
+>    planned.
+>
+> Measured outcome: 221 colour substitutions / 22 stylesheets, 322 CSS radius /
+> 21 stylesheets, 42 inline radii / 23 TSX + 2 TS files. Gate green:
+> `typecheck`, `lint`, `verify:css`, `verify:illustrations`, `verify:tokens`,
+> `verify:crons`, `npm test`, `npm run test:visual` (18 passed / 14 skipped / 0
+> failed), `npm run build` (71/71 pages).
+
 ## Global Constraints
 
 - **Tokens only.** No raw hex in a CSS colour declaration (`npm run verify:tokens` check 5), no `rgba()`/hex as a *custom-property value* (check 2), no raw colour inside a TSX `style={{ }}` or `fill=`/`stroke=` (check 4). `rgba()` in an ordinary CSS declaration is allowed by the gate but is exactly what this plan removes.
@@ -47,7 +72,7 @@ Every remaining non-feed stylesheet still paints pure white hairlines and the **
 - Consumes: the palette locks from Phase 1 (`--color-ink` `#F5F3EF`, `--color-bg` `#0B0B0D`, `--color-accent` `#FF5A3D`, `--color-surface` `#17171B`, `--color-success` `#30A46C`).
 - Produces: stylesheets whose only remaining `rgba()` uses are warm-ink, warm-canvas, accent, error, success, `50%`-free circles and shadows. Task 9's probe depends on "zero computed `rgb(255, 255, 255)`".
 
-- [ ] **Step 1: Capture the rendering baseline before touching anything**
+- [x] **Step 1: Capture the rendering baseline before touching anything**
 
 Create `C:\Users\venug\AppData\Local\Temp\opencode\probe-look.mjs`:
 
@@ -112,7 +137,7 @@ node "C:\Users\venug\AppData\Local\Temp\opencode\probe-look.mjs" http://127.0.0.
 ```
 Expected: 24 route/viewport entries; `pure-white elements` in the hundreds; a radius histogram dominated by `12px` and `999px`. Save the printed numbers — they are the "before" column for Task 9.
 
-- [ ] **Step 2: Write and run the colour sweep**
+- [x] **Step 2: Write and run the colour sweep**
 
 Create `C:\Users\venug\AppData\Local\Temp\opencode\sweep-colour.mjs`:
 
@@ -169,7 +194,7 @@ console.log(perFile.join("\n"));
 
 Run it, then **assert the totals**: `white` should total 159 (the 160th pure-white is the TSX icon handled in Task 8), `accent` 17, `surface` 1, `green` 3.
 
-- [ ] **Step 3: Assert nothing was missed and nothing excluded was touched**
+- [x] **Step 3: Assert nothing was missed and nothing excluded was touched**
 
 ```powershell
 cd "C:\Users\venug\dev\getnayi-restyle"
@@ -186,7 +211,7 @@ git status --porcelain -- src/lib/email.ts src/lib/subscription-alerts.ts src/li
 ```
 The ink count must be the old white count (159) **plus** the 11 that already existed = 170. Any black remaining must be on a line containing `shadow` or `filter`; convert anything else by hand (minified lines that mix a scrim and a shadow on one line are the only way this happens).
 
-- [ ] **Step 4: Update the one contrast comment whose numbers changed**
+- [x] **Step 4: Update the one contrast comment whose numbers changed**
 
 `src/features/search/search.css:206-208` documents a measured composite tied to the old accent. Recompute and replace the comment (values derived from `#FF5A3D` at 28% over `#17171B`):
 
@@ -196,7 +221,7 @@ The ink count must be the old white count (159) **plus** the 11 that already exi
    Keep the tint as the affordance; put the text back on the ink ramp (10.69:1). */
 ```
 
-- [ ] **Step 5: Run the structural gates**
+- [x] **Step 5: Run the structural gates**
 
 ```powershell
 npm run verify:css
@@ -204,7 +229,7 @@ npm run verify:tokens
 ```
 Expected: `verify:css` reports 27 sheets clean; `verify:tokens` reports 23 stylesheets / 27 SVGs / 377 TSX and no failures.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add -A src
@@ -225,7 +250,7 @@ git commit -m "design: warm the remaining colour literals onto the prototype pal
 - Consumes: `--radius-rsm` 6px / `--radius-rmd` 10px / `--radius-rlg` 16px / `--radius-full` 9999px from `src/design-system/tokens.css`.
 - Produces: no `border-radius` or `--*-radius` declaration carrying a `4|6|8|10|12|16|18|28|999` px literal. Task 9's radius histogram depends on it.
 
-- [ ] **Step 1: Record the pre-sweep histogram**
+- [x] **Step 1: Record the pre-sweep histogram**
 
 ```powershell
 cd "C:\Users\venug\dev\getnayi-restyle"
@@ -237,7 +262,7 @@ $css | Select-String -Pattern "radius\s*:\s*[^;]*" -AllMatches | ForEach-Object 
 ```
 Expected (Phase 1 measurement): `1px x2, 2px x7, 3px x1, 4px x5, 6px x8, 8px x32, 10px x3, 12px x76, 16px x20, 18px x1, 28px x1, 999px x161`.
 
-- [ ] **Step 2: Write and run the radius sweep**
+- [x] **Step 2: Write and run the radius sweep**
 
 Create `C:\Users\venug\AppData\Local\Temp\opencode\sweep-radius.mjs`:
 
@@ -301,7 +326,7 @@ console.log("files changed:", changedFiles, "replacements:", JSON.stringify(coun
 
 Run it. Expected totals near `{4:5, 6:8, 8:32, 10:3, 12:76, 16:20, 18:1, 28:1, 999:161}`.
 
-- [ ] **Step 3: Assert the result**
+- [x] **Step 3: Assert the result**
 
 ```powershell
 cd "C:\Users\venug\dev\getnayi-restyle"
@@ -318,7 +343,7 @@ $css | Select-String -Pattern "radius\s*:\s*[^;]*" -AllMatches | ForEach-Object 
 ```
 The first histogram must show **only** `1px`, `2px`, `3px`. If any `999px`, `12px` etc. remains, it was inside a `var()`/`calc()` mask or a shorthand the scanner skipped — find it with the same `radius:` grep and fix it by hand.
 
-- [ ] **Step 4: Run the structural gate and commit**
+- [x] **Step 4: Run the structural gate and commit**
 
 ```powershell
 npm run verify:css
@@ -352,7 +377,7 @@ Twelve Tailwind class strings in TSX still bypass the tokens — including **fiv
 - Consumes: Tailwind theme keys `ink`, `ink-2..4`, `bg`, `surface*`, `accent-ink`, `accent-cta`, `line`, `scrim`, and `borderRadius: radius` (`rounded-rsm|rmd|rlg|full`).
 - Produces: no TSX string pairing an accent fill with `text-white`/`text-ink`; no `bg-white/*` on a dark surface; no default-Tailwind radius class.
 
-- [ ] **Step 1: Apply the twelve edits**
+- [x] **Step 1: Apply the twelve edits**
 
 Exact substitutions — `oldString` → `newString`:
 
@@ -384,7 +409,7 @@ Exact substitutions — `oldString` → `newString`:
 
 `text-ink` → `text-accent-ink` on line 164 is the fifth AA failure: `#F5F3EF` on `#FF5A3D` is 2.79:1; `#0B0B0D` on `#FF5A3D` is 6.35:1.
 
-- [ ] **Step 2: Assert no accent fill carries light text, and no default radius class survives**
+- [x] **Step 2: Assert no accent fill carries light text, and no default radius class survives**
 
 ```powershell
 cd "C:\Users\venug\dev\getnayi-restyle"
@@ -403,7 +428,7 @@ Get-ChildItem -Recurse -Include *.tsx -Path src |
 ```
 The last command must print nothing. (If it flags a `text-white` on a *non-accent* dark surface such as a photo overlay, keep it — revisit only if the line shows an accent fill.)
 
-- [ ] **Step 3: Typecheck, lint, verify:css, commit**
+- [x] **Step 3: Typecheck, lint, verify:css, commit**
 
 ```powershell
 npm run typecheck
@@ -429,7 +454,7 @@ The sweeps are mechanical; this task is the evidence. It runs the same probe as 
 - Consumes: `look-before.json` from Task 6 Step 1 and the identical probe script.
 - Produces: a published "after" measurement, green gate, refreshed baselines, and the written record.
 
-- [ ] **Step 1: Re-run the probe and compare**
+- [x] **Step 1: Re-run the probe and compare**
 
 ```powershell
 cd "C:\Users\venug\dev\getnayi-restyle"
@@ -438,11 +463,11 @@ node "C:\Users\venug\AppData\Local\Temp\opencode\probe-look.mjs" http://127.0.0.
 ```
 Expected: `pure-white elements: 0` across all 24 entries, and a radius histogram containing only `0px`, `6px`, `10px`, `16px`, `9999px`, `50%`. Any residual pure white names a selector — fix it by hand (it is either an inline SVG fill, a browser default, or a literal the sweeps missed).
 
-- [ ] **Step 2: Capture the two after-screenshots and analyse them**
+- [x] **Step 2: Capture the two after-screenshots and analyse them**
 
 Reuse the Phase 1 screenshot helper (saved at `C:\Users\venug\AppData\Local\Temp\opencode\` from Phase 1) or the probe's browser: screenshot `/pricing` at 390×844 and `/discover` at 1440×900 into `docs/design/2026-12-11-prototype-look/after2-390.png` / `after2-1440.png`. Then, because this model cannot view images, verify them **programmatically** with `sharp`: decode, compute the dominant-hue histogram, and confirm the canvas is `#0B0B0D`, the largest non-canvas cluster is in the warm-neutral band (surface `#17171B`) and the accent cluster is red-orange `#FF5A3D` with **no** cluster near `#111318` or `#E8491D`. Record the histogram in the README. State in the final report that the PNGs were verified by histogram analysis, not by eye.
 
-- [ ] **Step 3: Run the full gate**
+- [x] **Step 3: Run the full gate**
 
 ```powershell
 cd "C:\Users\venug\dev\getnayi-restyle"
@@ -459,14 +484,14 @@ Expected: `typecheck` clean; `lint` 0 errors / 74 pre-existing warnings; `verify
 
 If `test:visual` fails on layout contract with timeouts on a cold cache, rerun with `--workers=1 --timeout=180000` (Phase 1 did).
 
-- [ ] **Step 4: Regenerate the auth baselines**
+- [x] **Step 4: Regenerate the auth baselines**
 
 ```powershell
 npm run test:visual:update
 ```
 Then **inspect every changed PNG by size and histogram** (the model cannot see them): the six changed files must differ from their predecessors only in colour/radius — same dimensions, same pixel-count class, hue histogram moved from cold `#111318`/`#FF6A00` bands to warm `#17171B`/`#FF5A3D`. `visual-login-mfa-1-*` stays stale on purpose (no production auth user). Commit the PNGs in the same commit as the code.
 
-- [ ] **Step 5: Record the result**
+- [x] **Step 5: Record the result**
 
 Append to `docs/design/2026-12-11-prototype-look/README.md`:
 
@@ -489,7 +514,7 @@ success-text highlight (no token exists for a light green on dark).
 
 In `DESIGN.md`, replace the Phase 1 note about `--*-radius: 12px` still mirroring the old `rmd` with: "All radii resolve to `--radius-rsm/rmd/rlg/full`; the token scale is the only source."
 
-- [ ] **Step 6: Commit the evidence**
+- [x] **Step 6: Commit the evidence**
 
 ```powershell
 git add -A docs DESIGN.md visual

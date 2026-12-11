@@ -248,3 +248,19 @@ With those exceptions, the only hex literals left in any `src/**/*.css` file
 outside `design-system/tokens.css` are the two fallbacks above; everything else
 resolves through the token layer.
 
+### Not in scope: the two sibling apps
+
+The refresh covers the main app (`getnayi.com`) only. Both sibling apps have
+their own design systems and their own Vercel projects, and the prototype was
+never a reference for either:
+
+| Surface | Old-palette literals | Why it stays |
+|---|---|---|
+| `apps/admin/` (`admin.getnayi.com`, Next 16, own `src/design-system/colors.ts`) | 9 across 4 files — `design-system/colors.ts` (6), `lib/ui/Badge.tsx`, `app/global-error.tsx`, `lib/email.ts` | Internal console, not a customer surface. Separate build root with no visual baselines, so a repaint here is unproven work, not a verified one. |
+| `apps/mobile/` (React Native / Expo) | 26 across 10 files — `lib/tokens.ts` (7), the four auth screens (14), `app.config.ts`, `RootNavigator.tsx`, `Avatar.tsx`, `SearchScreen.tsx`, `ActivityScreen.tsx` | Native app: RN styles are not the web token layer, and nothing in this repo can screenshot it. A native pass needs a device, not a CSS sweep. |
+
+The main app's own remaining old-palette literals are the five transactional
+email surfaces listed above: `src/lib/email.ts`,
+`src/lib/subscription-alerts.ts`, `src/lib/supabase/actions.ts`,
+`src/app/api/feedback/route.ts` and `src/app/api/brand/application/route.ts`.
+

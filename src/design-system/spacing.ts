@@ -12,6 +12,7 @@ export const shadows = {
   sheetUp: "0 -12px 40px rgba(0,0,0,0.45)",
   card: "0 4px 20px rgba(0,0,0,0.40)",
   toast: "0 12px 24px rgba(0,0,0,0.40)",
+  hard: "3px 3px 0 rgba(0,0,0,1)",
 };
 
 export const animations = {

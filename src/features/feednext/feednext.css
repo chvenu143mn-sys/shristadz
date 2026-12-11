@@ -17,11 +17,24 @@
   --fn-line: var(--color-line);
   --fn-line-soft: var(--color-line-soft);
   --fn-frost: var(--color-glass-fill);
+  --fn-frost-border: var(--color-glass-border);
   --fn-frost-strong: var(--color-line-strong);
   --fn-scrim: var(--color-scrim);
-  --fn-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-  --fn-rmd: 12px;
-  --fn-r-lg: 16px;
+  --fn-focus-ring: var(--color-focus-ring);
+  /* Filled accent controls paint their label in the canvas colour: 6.35:1 on
+     the coral fill, versus 2.79:1 for paper-on-coral. */
+  --fn-accent-ink: var(--color-accent-ink);
+  /* The product ticket is the one light plate on the feed: paper surface,
+     canvas-coloured ink, and a hard offset shadow instead of blur. */
+  --fn-plate: var(--color-ink);
+  --fn-plate-ink: var(--color-bg);
+  --fn-plate-ink-2: color-mix(in srgb, var(--color-bg) 66%, transparent);
+  --fn-plate-rule: color-mix(in srgb, var(--color-bg) 30%, transparent);
+  --fn-plate-accent: color-mix(in srgb, var(--color-accent-press) 80%, var(--color-bg));
+  --fn-shadow: var(--shadow-card);
+  --fn-shadow-hard: var(--shadow-hard);
+  --fn-rmd: var(--radius-rmd);
+  --fn-r-lg: var(--radius-rlg);
   --fn-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   position: fixed;
   inset: 0;
@@ -60,7 +73,7 @@
 }
 
 .fn-root :focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline: 2px solid var(--fn-focus-ring);
   outline-offset: 2px;
 }
 
@@ -155,9 +168,9 @@
   height: 80px;
   background: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.32) 0%,
-    rgba(0, 0, 0, 0.10) 55%,
-    rgba(0, 0, 0, 0) 100%
+    rgba(11, 11, 13, 0.5) 0%,
+    rgba(11, 11, 13, 0.16) 55%,
+    rgba(11, 11, 13, 0) 100%
   );
   pointer-events: none;
 }
@@ -170,9 +183,9 @@
   height: 36%;
   background: linear-gradient(
     to top,
-    rgba(0, 0, 0, 0.52) 0%,
-    rgba(0, 0, 0, 0.20) 42%,
-    rgba(0, 0, 0, 0) 100%
+    rgba(11, 11, 13, 0.76) 0%,
+    rgba(11, 11, 13, 0.3) 56%,
+    rgba(11, 11, 13, 0) 100%
   );
   pointer-events: none;
 }
@@ -194,7 +207,8 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(11, 11, 13, 0.58);
+  border: 1.5px solid rgba(245, 243, 239, 0.4);
   color: var(--fn-ink);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -408,9 +422,9 @@
   min-height: 28px;
   padding: 0 10px;
   margin-bottom: 6px;
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid var(--fn-frost-border);
   border-radius: 999px;
-  background: rgba(0,0,0,.65);
+  background: rgba(11, 11, 13, 0.72);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   color: var(--fn-ink-2);
@@ -433,7 +447,7 @@
   border-radius: 50%;
   object-fit: cover;
   background: var(--fn-surface-2);
-  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(245, 243, 239, 0.14);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
@@ -469,7 +483,7 @@
   line-height: 1.2;
   letter-spacing: -0.015em;
   color: var(--fn-ink);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -489,7 +503,7 @@
   border-radius: 999px;
   border: 1px solid var(--fn-accent-cta);
   background: var(--fn-accent-cta);
-  color: var(--color-ink);
+  color: var(--fn-accent-ink);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -514,7 +528,7 @@
 .fn-follow-btn.primary {
   background: var(--fn-accent-cta);
   border-color: var(--fn-accent-cta);
-  color: var(--color-ink);
+  color: var(--fn-accent-ink);
 }
 
 .fn-follow-btn.primary:hover {
@@ -530,7 +544,7 @@
 .fn-follow-btn.neutral {
   background: var(--fn-accent-cta);
   border-color: var(--fn-accent-cta);
-  color: var(--color-ink);
+  color: var(--fn-accent-ink);
 }
 
 .fn-follow-btn.neutral:hover {
@@ -545,13 +559,19 @@
 
 .fn-follow-btn.following {
   background: transparent;
-  border-color: rgba(255, 255, 255, 0.10);
+  border-color: rgba(245, 243, 239, 0.32);
   color: var(--fn-ink-2);
 }
 
 .fn-follow-btn.following:hover {
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(245, 243, 239, 0.55);
   color: var(--fn-ink);
+}
+
+.fn-follow-btn.following:active {
+  background: var(--fn-plate);
+  border-color: var(--fn-plate);
+  color: var(--fn-plate-ink);
 }
 
 /* Fresh-content pill: appears under the top bar when newer videos land
@@ -567,12 +587,11 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  color: var(--fn-ink);
+  background: var(--fn-plate);
+  box-shadow: var(--fn-shadow-hard);
+  color: var(--fn-plate-ink);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
@@ -600,7 +619,7 @@
   line-height: 1.45;
   letter-spacing: -0.01em;
   color: var(--fn-ink);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
 }
 
 .fn-desc {
@@ -612,7 +631,7 @@
   font-size: 12px;
   line-height: 1.5;
   color: var(--fn-ink-2);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
   opacity: 0.92;
 }
 
@@ -653,7 +672,7 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
 }
 .fn-copy-toggle::after {
   content: "";
@@ -672,8 +691,8 @@
   height: 20px;
   padding: 0 8px;
   border-radius: 999px;
-  background: rgba(0,0,0,.36);
-  border: 1px solid rgba(255,255,255,.08);
+  background: rgba(11, 11, 13, 0.56);
+  border: 1px solid var(--fn-frost-border);
   color: var(--fn-ink-2);
   font-size: 11px;
   font-weight: 600;
@@ -712,7 +731,7 @@
   width: 16px;
   height: 5px;
   border-radius: 999px;
-  background: rgba(255,255,255,.35);
+  background: rgba(245, 243, 239, 0.35);
   transform: scaleX(0.3125);
   transform-origin: left center;
   transition: transform 180ms var(--ease-calm), background 180ms ease;
@@ -763,13 +782,11 @@
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border: 1px solid rgba(255,255,255,.08);
+  border: 1px solid transparent;
   border-radius: var(--fn-rmd);
-  background: rgba(17,19,24,.96);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.32);
-  color: inherit;
+  background: var(--fn-plate);
+  box-shadow: var(--fn-shadow-hard);
+  color: var(--fn-plate-ink);
   text-align: left;
   font: inherit;
 }
@@ -803,7 +820,7 @@
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.01em;
-  color: var(--fn-ink);
+  color: var(--fn-plate-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -817,7 +834,7 @@
   min-width: 0;
   overflow: hidden;
   font-size: 11px;
-  color: var(--fn-ink-3);
+  color: var(--fn-plate-ink-2);
   line-height: 1.2;
 }
 
@@ -856,14 +873,14 @@
   font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: var(--fn-ink);
+  color: var(--fn-plate-ink);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .fn-product-mrp {
   font-size: 11px;
-  color: var(--fn-ink-3);
+  color: var(--fn-plate-ink-2);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -871,7 +888,7 @@
 .fn-product-discount {
   font-size: 11px;
   font-weight: 700;
-  color: var(--fn-accent, var(--color-accent));
+  color: var(--fn-plate-accent);
   white-space: nowrap;
 }
 
@@ -881,9 +898,9 @@
   gap: 3px;
   font-size: 10px;
   font-weight: 700;
-  color: var(--fn-ink-2);
+  color: var(--fn-plate-ink-2);
   padding: 2px 6px;
-  border: 1px dashed rgba(255,255,255,.24);
+  border: 1px dashed var(--fn-plate-rule);
   border-radius: 999px;
   white-space: nowrap;
 }
@@ -894,7 +911,7 @@
   gap: 3px;
   font-size: 10px;
   font-weight: 500;
-  color: var(--fn-ink-3);
+  color: var(--fn-plate-ink-2);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -906,12 +923,10 @@
   gap: 4px;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  color: var(--fn-ink);
+  background: var(--fn-accent-cta);
+  color: var(--fn-accent-ink);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -939,9 +954,9 @@
   align-self: center;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--fn-frost-border);
   border-radius: 999px;
-  background: rgba(0,0,0,.38);
+  background: rgba(11, 11, 13, 0.66);
   color: var(--fn-ink);
   font-size: 12px;
   font-weight: 700;

@@ -54,6 +54,7 @@
   --shadow-sheet-up: 0 -12px 40px rgba(0,0,0,0.45);
   --shadow-card: 0 4px 20px rgba(0,0,0,0.40);
   --shadow-toast: 0 12px 24px rgba(0,0,0,0.40);
+  --shadow-hard: 3px 3px 0 rgba(0,0,0,1);
   /* motion */
   --ease-calm: cubic-bezier(0.2,0.8,0.2,1);
   --ease-spring: cubic-bezier(0.32,0.72,0,1);

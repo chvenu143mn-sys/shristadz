@@ -6,6 +6,12 @@
 > record for colour and radius. The vermillion-on-pure-black direction is retired.
 > Every value below is generated into `src/design-system/tokens.css` from
 > `colors.ts` / `spacing.ts`; change those files, never the generated CSS.
+>
+> **2026-12-11 — Phase 2 sweep complete.** Every stylesheet and every TSX inline
+> style now resolves colour to the tokens below and radii to
+> `--radius-rsm/rmd/rlg/full`: no `rgba(255,255,255,*)` literal, no retired
+> `#E8491D`/`#111318`/`#FF6A00`, and no raw px radius above 3px survives outside
+> the documented exceptions. The token scale is the only source.
 
 **Dial: ENERGY 1 / RHYTHM 2 / MOTION 1**
 

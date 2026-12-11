@@ -900,7 +900,7 @@
   margin-top:16px;
   padding:12px 14px;
   border-radius:var(--radius-rmd);
-  background:rgba(48,164,108,.10);
+  background:color-mix(in srgb,var(--color-success) 10%,transparent);
 }
 .st-cancelDone span{
   font-size:13px;line-height:1.5;color:var(--st-success);font-weight:500

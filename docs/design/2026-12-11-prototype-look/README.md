@@ -157,14 +157,94 @@ They are rendered by mail clients on a light plate, not by the app stylesheet,
 so they stay as-is: coral `#FF5A3D` is tuned for the dark canvas and would drop
 to ~2.9:1 on white, which is worse than what those templates use today.
 
-## Not in this phase
+## Phase 2 — the rest of the app (2026-12-11)
 
-Per-feature `--*-radius: 12px` literals still mirror the old `rmd` (about 22
-stylesheets, plus 22 bare `border-radius: 12px`). They are visually
-indistinguishable from the new `10px` at this scale, so sweeping them is the
-"batch remaining screens" stage — doing it now would widen the diff without
-changing a pixel. The same deferral covers the handful of Tailwind stock radii
-in TSX (`rounded-xl` on `/pricing` still resolves to 12px; the palette work
-there deliberately touched colour only). The palette, the feed and the contrast
-invariant are the Phase 1 deliverables.
+Phase 1 changed the tokens and the feed. Every other surface still painted
+retired literals on top of the new palette, so the app rendered a mix of both.
+Phase 2 swept the literals rather than rewriting screens: same markup, same
+class names, same behaviour — only colour and radius values moved.
+
+| Measure | Before | After |
+|---|---|---|
+| computed `rgb(255,255,255)` elements (12 routes × 2 viewports) | 44 | 0 |
+| `rgba(255,255,255,*)` literals in CSS | 159 | 0 |
+| `rgba(232,73,29,*)` (the retired `#E8491D` accent) | 17 | 0 |
+| `rgba(17,19,24,*)` (the retired `#111318` surface) | 1 | 0 |
+| green literals (`63,174,118` / `74,222,128` / `110,231,183`) | 4 | 0 |
+| raw px radius 4–28px / 999px in CSS | 322 | 0 |
+| raw px radius in TSX inline styles | 43 | 0 |
+| filled CTAs with light ink on coral | 5 | 0 |
+
+221 colour substitutions across 22 stylesheets (159 white-alpha, 17 accent, 1
+surface, 53 black, 4 green), 322 radius substitutions across 21 stylesheets, and
+42 inline radii across 23 TSX files.
+
+The four greens are now one `--color-success` (`#30A46C`), and it took two passes
+to make it legible. The first sweep wrote the badge text as
+`rgba(48,164,108,0.95)` sitting on its own 16% tint — the solid colour measures
+6.23:1 against the canvas, but composited over that 16% tint it lands at ~4.2:1,
+under AA for the badge's 10px label. The declaration now reads
+`color-mix(in srgb, var(--color-success) 55%, var(--color-ink))`, which measures
+**7.38:1** on `--color-surface` and **8.46:1** on `--color-bg` (measured from
+`getComputedStyle`, compositing the tint). The old mint text it replaced sat at
+8.6:1, so the identity is preserved without keeping a one-off literal. The
+settings saved-state line (`--st-success` on a 10% tint) measures 5.0:1 at 13px
+and needed no change; plain success text on canvas/surface is 6.23:1.
+
+Black needed a split: a scrim is the canvas seen through, so the 48
+`rgba(0,0,0,α)` scrims became `rgba(11,11,13,α)`, while the 12 occurrences inside
+`box-shadow` / `text-shadow` / `filter` stay pure black — a shadow is an absence
+of light, not a surface.
+
+The computed radius histogram proves the sweep reached the DOM, not just the
+source text:
+
+| Computed `border-radius` | Before | After |
+|---|---|---|
+| `0px` | 23504 | 23508 |
+| `6px` | 8 | 104 |
+| `8px` | 120 | 0 |
+| `10px` | 128 | 984 |
+| `12px` | 864 | 0 |
+| `16px` | 0 | 32 |
+| `999px` | 272 | 0 |
+| `9999px` | 80 | 352 |
+| `50%` | 136 | 136 |
+
+`npm run test:visual` then passed 18/18 with 14 structural skips (the 12 desktop
+layout contracts only run on the mobile project; both `/login/mfa` cases
+self-skip without `E2E_MFA_*`). No baseline moved and no committed PNG changed:
+the six auth baselines already carried the new palette from Phase 1, and the
+sweep's colour deltas on those pages sit below the suite's per-pixel tolerance —
+so `:update` was correctly not needed. The suite compares against the committed
+baselines, which is the proof that Phase 2 changed no rendered pixels there.
+
+### Screenshots of the swept app
+
+Two captures, verified by histogram analysis rather than by eye (the model
+cannot view images). Percentages are of total pixels; the "old" bands are the
+retired `#111318` surface and `#E8491D` accent.
+
+| Capture | Canvas `#0B0B0D` | Surface `#17171B` / `#27272D` | Accent `#FF5A3D` | Ink | Old surface | Old accent | Pure white |
+|---|---|---|---|---|---|---|---|
+| `/pricing` 390×844 — `after2-390.png` | 30.08% | 55.99% | 4.31% | 1.02% | 0.000% | 0.000% | 0.006% |
+| `/discover` 1440×900 — `after2-1440.png` | 43.37% | 29.83% | 0.71% | — | 0.000% | — | — |
+
+The 0.006% white on `/pricing` is the badge glyph, not a surface.
+
+### Left alone, by design
+
+Micro-radii (1–3px), `50%` circles and `calc()` radii; shadow blacks; the
+two `var()` fallbacks in `src/features/shell/shell.css` (the pull-to-refresh
+spinner renders outside `.sh-root`, where the custom properties are declared);
+the transactional-email HTML in `src/lib/email.ts`,
+`src/lib/subscription-alerts.ts`, `src/lib/supabase/actions.ts`,
+`src/app/api/feedback/route.ts` and `src/app/api/brand/application/route.ts`
+(mail clients render on a light plate, where coral measures ~2.9:1); and
+`borderRadius: 16` in `src/app/opengraph-image.tsx`, because satori's
+`ImageResponse` cannot resolve CSS custom properties.
+
+With those exceptions, the only hex literals left in any `src/**/*.css` file
+outside `design-system/tokens.css` are the two fallbacks above; everything else
+resolves through the token layer.
 

@@ -1914,9 +1914,9 @@
   border-radius: var(--au-radius-pill);
   font-size: 10px;
   font-weight: 600;
-  background: rgba(48,164,108, 0.16);
-  color: rgba(48,164,108, 0.95);
-  border: 1px solid rgba(48,164,108, 0.35);
+  background: color-mix(in srgb, var(--color-success) 16%, transparent);
+  color: color-mix(in srgb, var(--color-success) 55%, var(--color-ink));
+  border: 1px solid color-mix(in srgb, var(--color-success) 35%, transparent);
   flex: none;
 }
 

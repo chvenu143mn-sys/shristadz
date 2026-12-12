@@ -1,10 +1,13 @@
 "use client";
 
-import { Send } from "lucide-react";
+import { AtSign, Send } from "lucide-react";
+import { Avatar } from "@/lib/ui/Avatar";
 
 export function CommentsComposer({
   replyTo,
   draft,
+  error,
+  userImage,
   onDraftChange,
   onSubmit,
   onCancelReply,
@@ -12,46 +15,61 @@ export function CommentsComposer({
 }: {
   replyTo: string | null;
   draft: string;
+  error?: string | null;
+  userImage?: string | null;
   onDraftChange: (value: string) => void;
   onSubmit: () => void;
   onCancelReply: () => void;
   disabled?: boolean;
 }) {
   return (
-    <div className="vp-cm-composer-wrap">
+    <form
+      className="vp-cm-composer-wrap"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    >
       <div className="vp-cm-composer-inner">
         {replyTo && (
           <div className="vp-cm-replybar">
             <span>
-              Replying to <strong>@{replyTo}</strong>
+              Replying to <b>@{replyTo}</b>
             </span>
             <button type="button" onClick={onCancelReply}>
               Cancel
             </button>
           </div>
         )}
+        {error && <p className="vp-cm-error">{error}</p>}
         <div className="vp-cm-composer">
-          <input
-            value={draft}
-            onChange={(e) => onDraftChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") onSubmit();
-            }}
-            placeholder="Add a comment..."
-            className="vp-cm-input"
-            aria-label="Comment input"
-          />
+          {userImage && (
+            <span className="vp-cm-composer__ava">
+              <Avatar src={userImage} alt="You" size={32} />
+            </span>
+          )}
+          <label className="vp-cm-field">
+            <AtSign aria-hidden="true" />
+            <input
+              type="text"
+              value={draft}
+              onChange={(event) => onDraftChange(event.target.value)}
+              placeholder="Add a comment…"
+              aria-label="Write a comment"
+              enterKeyHint="send"
+              maxLength={280}
+            />
+          </label>
           <button
-            type="button"
-            onClick={onSubmit}
+            type="submit"
             disabled={!draft.trim() || disabled}
             aria-label="Post comment"
             className="vp-cm-send"
           >
-            {disabled ? "Posting…" : <Send size={17} strokeWidth={1.75} />}
+            <Send aria-hidden="true" />
           </button>
         </div>
       </div>
-    </div>
+    </form>
   );
 }

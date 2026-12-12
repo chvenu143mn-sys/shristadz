@@ -2,18 +2,21 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, Flag, Share2 } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
 import { videoShareUrl } from "@/lib/share";
 import { useOptimisticToggle } from "@/hooks/useOptimisticToggle";
 import { useBack } from "@/hooks/useBack";
+import { useFollow } from "@/hooks/useFollow";
+import { useComments } from "@/hooks/useComments";
 import { enqueueEvent } from "@/lib/batch-events";
 import { trackFirstWatch } from "@/services/analytics";
 import { createHlsSession, type HlsSession } from "@/features/feednext/playback/PlaybackManager";
+import { ReportSheet } from "@/components/ReportSheet";
 import type { SocialProof } from "../VideoPlayerPageClient";
 import { PlayerSurface } from "./parts/PlayerSurface";
 import { PlayerOverlay } from "./parts/PlayerOverlay";
 import { PlayerContent } from "./parts/PlayerContent";
-import { PlayerControls } from "./parts/PlayerControls";
 import type { VideoPost } from "@/types";
 import "@/features/video/video.css";
 
@@ -41,16 +44,17 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
     { on: post.saved, count: post.saves }
   );
   const isSaved = save.on;
-  const [showCreatorInfo, setShowCreatorInfo] = useState(false);
+  const follow = useFollow(post.creator.id);
+  const { comments } = useComments(post.id);
   const [isMuted, setIsMuted] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [now, setNow] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [videoError, setVideoError] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
+  const [reportOpen, setReportOpen] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const fillRef = useRef<HTMLElement | null>(null);
-  const pendingPctRef = useRef(0);
-  const paintRef = useRef(0);
   const viewSentRef = useRef(false);
   const secAccRef = useRef(0);
   const lastTRef = useRef(0);
@@ -165,6 +169,23 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
     }
   }, [isMuted]);
 
+  const togglePlay = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      void video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }, []);
+
+  const handleSeek = useCallback((value: number) => {
+    const video = videoRef.current;
+    if (!video || !Number.isFinite(value)) return;
+    video.currentTime = value;
+    setNow(value);
+  }, []);
+
   const handleLike = () => {
     like.toggle();
   };
@@ -183,45 +204,50 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
     fetch(`/api/videos/${encodeURIComponent(post.id)}/share`, { method: "POST" }).catch(() => {});
   };
 
-  const paintProgress = useCallback(() => {
-    paintRef.current = 0;
-    const fill =
-      fillRef.current && fillRef.current.isConnected
-        ? fillRef.current
-        : rootRef.current?.querySelector<HTMLElement>(".vp-progress-fill");
-    if (!fill) return;
-    fillRef.current = fill;
-    fill.style.transform = `scaleX(${pendingPctRef.current / 100})`;
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (paintRef.current) {
-        cancelAnimationFrame(paintRef.current);
-        paintRef.current = 0;
-      }
-    };
-  }, []);
-
-  const handleVideoProgress = (time: number, duration: number) => {
-    if (!Number.isFinite(time) || !Number.isFinite(duration) || !duration) {
-      pendingPctRef.current = 0;
-      if (!paintRef.current) paintRef.current = requestAnimationFrame(paintProgress);
+  const handleVideoProgress = (time: number, dur: number) => {
+    setNow(time);
+    setDuration(Number.isFinite(dur) ? dur : 0);
+    if (!Number.isFinite(time) || !Number.isFinite(dur) || !dur) {
+      progressRef.current = 0;
       return;
     }
-    pendingPctRef.current = (time / duration) * 100;
-    progressRef.current = pendingPctRef.current;
-    if (!paintRef.current) paintRef.current = requestAnimationFrame(paintProgress);
-    const d = time - lastTRef.current;
-    // >6s jump = seek/stall  -  don't credit it as watched time.
-    if (d > 0 && d <= 6) secAccRef.current += d;
+    progressRef.current = (time / dur) * 100;
+    const delta = time - lastTRef.current;
+    // >6s jump = seek/stall - don't credit it as watched time.
+    if (delta > 0 && delta <= 6) secAccRef.current += delta;
     lastTRef.current = time;
-    lastDurRef.current = duration;
+    lastDurRef.current = dur;
   };
 
+  const commentTotal = post.comments;
+  const preview = (comments ?? []).slice(0, 2);
+
   return (
-    <div className="vp-root" role="main" ref={rootRef}>
-      <h1 className="sr-only">{post.caption || "Getnayi video"}</h1>
+    <div className="vp-root" role="main">
+      <h1 className="vp-sr">{post.caption || "Getnayi video"}</h1>
+
+      <header className="vp-topbar">
+        <div className="vp-topbar-left">
+          <button type="button" onClick={goBack} className="vp-backbtn" aria-label="Back">
+            <ArrowLeft aria-hidden />
+          </button>
+          <span className="vp-topbar-title">{post.creator.displayName}</span>
+        </div>
+        <div className="vp-topbar-right">
+          <button
+            type="button"
+            onClick={() => setReportOpen(true)}
+            className="vp-iconbtn"
+            aria-label="Report video"
+          >
+            <Flag size={20} strokeWidth={1.75} aria-hidden />
+          </button>
+          <button type="button" onClick={handleShare} className="vp-iconbtn" aria-label="Share video">
+            <Share2 size={20} strokeWidth={1.75} aria-hidden />
+          </button>
+        </div>
+      </header>
+
       <div className="vp-stage">
         <PlayerSurface
           post={post}
@@ -230,38 +256,52 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
           videoError={videoError}
           videoReady={videoReady}
           captionSrc={post.captionTrackUrl ?? null}
-          onToggleCreatorInfo={() => setShowCreatorInfo((prev) => !prev)}
           onVideoError={() => {
             setVideoError(true);
             setVideoReady(true);
           }}
           onVideoReady={() => setVideoReady(true)}
           onVideoProgress={handleVideoProgress}
+          onPlayingChange={setIsPlaying}
           onRetry={retryVideo}
         />
 
-        <PlayerOverlay post={post} onBack={goBack} />
-
-        <PlayerContent
-          post={post}
-          socialProof={socialProof}
-          likeCount={likeCount}
-          progress={0}
-          showCreatorInfo={showCreatorInfo}
-          isLiked={isLiked}
-          isSaved={isSaved}
-          onCreatorProfile={() => router.push(`/creator/${post.creator.id}`)}
-          onProductTag={
-            post.product.id ? () => router.push(`/product/${post.product.id}`) : undefined
-          }
-          onLike={handleLike}
-          onComments={() => router.push(`/video/${post.id}/comments`)}
-          onShare={handleShare}
-          onSave={handleSave}
+        <PlayerOverlay
+          isPlaying={isPlaying}
+          isMuted={isMuted}
+          now={now}
+          duration={duration}
+          onTogglePlay={togglePlay}
+          onToggleMute={toggleMute}
+          onSeek={handleSeek}
         />
-
-        <PlayerControls isMuted={isMuted} onToggleMute={toggleMute} />
       </div>
+
+      <PlayerContent
+        post={post}
+        socialProof={socialProof}
+        likeCount={likeCount}
+        isLiked={isLiked}
+        isSaved={isSaved}
+        following={follow.following}
+        followBusy={follow.busy}
+        isOwnCreator={follow.isOwn}
+        onFollow={() => follow.toggle(post.creator.displayName)}
+        onLike={handleLike}
+        onSave={handleSave}
+        onProduct={
+          post.product.id ? () => router.push(`/product/${post.product.id}`) : undefined
+        }
+        commentsHref={`/video/${post.id}/comments`}
+        commentTotal={commentTotal}
+        preview={preview}
+      />
+
+      <ReportSheet
+        open={reportOpen}
+        onOpenChange={() => setReportOpen(false)}
+        target={{ id: post.id, type: "video", title: post.caption.slice(0, 50) }}
+      />
     </div>
   );
 }

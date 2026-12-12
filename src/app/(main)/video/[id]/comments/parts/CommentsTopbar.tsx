@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import type { Sort } from "../CommentsClient";
 
 export function CommentsTopbar({
@@ -14,50 +15,29 @@ export function CommentsTopbar({
   onSortChange: (sort: Sort) => void;
 }) {
   return (
-    <header className="vp-cm-topbar">
-      <span className="vp-cm-topbar-left">
+    <>
+      <header className="vp-topbar">
+        <span className="vp-topbar-left">
+          <button type="button" className="vp-backbtn" onClick={onBack} aria-label="Back">
+            <ArrowLeft aria-hidden="true" />
+          </button>
+          <h1 className="vp-topbar-title">Comments</h1>
+        </span>
+      </header>
+      <div className="vp-cm-head">
+        <span className="vp-cm-head__t">
+          {total} {total === 1 ? "comment" : "comments"}
+        </span>
         <button
           type="button"
-          onClick={onBack}
-          aria-label="Back"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 44,
-            height: 44,
-            border: 0,
-            borderRadius: "var(--radius-full)",
-            background: "transparent",
-            color: "var(--vp-ink-2)",
-            cursor: "pointer",
-          }}
+          className="vp-cm-sort"
+          onClick={() => onSortChange(sort === "top" ? "newest" : "top")}
+          aria-label={`Sort: ${sort === "top" ? "Top first" : "Newest first"}. Tap to change.`}
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
+          {sort === "top" ? "Top first" : "Newest first"}
+          <span className="vp-cm-caret" aria-hidden="true" />
         </button>
-        <span className="vp-cm-title">Comments {total}</span>
-      </span>
-      <span className="vp-cm-sort">
-        {(
-          [
-            { id: "top", label: "Top" },
-            { id: "newest", label: "Newest" },
-          ] as const
-        ).map((o) => {
-          const active = sort === o.id;
-          return (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => onSortChange(o.id)}
-              aria-pressed={active}
-              className={`vp-cm-sortbtn ${active ? "vp-cm-sortbtn--active" : ""}`}
-            >
-              {o.label}
-            </button>
-          );
-        })}
-      </span>
-    </header>
+      </div>
+    </>
   );
 }

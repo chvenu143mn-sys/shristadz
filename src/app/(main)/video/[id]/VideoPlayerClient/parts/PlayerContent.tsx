@@ -1,13 +1,13 @@
 "use client";
 
-import { Heart, MessageCircle, Share2, Bookmark, Flag, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, Bookmark, Heart, MessageCircle } from "lucide-react";
 import { Avatar } from "@/lib/ui/Avatar";
 import { VerifiedBadge } from "@/lib/ui/Badge";
-import { formatCount, formatPrice } from "@/utils/format";
-import { optimizedImageUrl } from "@/lib/image";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { HashtagText } from "@/components/HashtagText";
-import { ReportSheet } from "@/components/ReportSheet";
-import { useState } from "react";
+import { formatCount, formatPrice, timeAgo } from "@/utils/format";
+import type { EngagementComment } from "@/hooks/useComments";
 import type { SocialProof } from "../../VideoPlayerPageClient";
 import type { VideoPost } from "@/types";
 
@@ -15,172 +15,190 @@ type PlayerContentProps = {
   post: VideoPost;
   socialProof?: SocialProof | null;
   likeCount: number;
-  progress: number;
-  showCreatorInfo: boolean;
   isLiked: boolean;
   isSaved: boolean;
-  onCreatorProfile: () => void;
-  onProductTag?: () => void;
+  following: boolean;
+  followBusy: boolean;
+  isOwnCreator: boolean;
+  onFollow: () => void;
   onLike: () => void;
-  onComments: () => void;
-  onShare: () => void;
   onSave: () => void;
+  onProduct?: () => void;
+  commentsHref: string;
+  commentTotal: number;
+  preview: EngagementComment[];
 };
 
 export function PlayerContent({
   post,
   socialProof,
   likeCount,
-  progress,
-  showCreatorInfo,
   isLiked,
   isSaved,
-  onCreatorProfile,
-  onProductTag,
+  following,
+  followBusy,
+  isOwnCreator,
+  onFollow,
   onLike,
-  onComments,
-  onShare,
   onSave,
+  onProduct,
+  commentsHref,
+  commentTotal,
+  preview,
 }: PlayerContentProps) {
-  const [reportOpen, setReportOpen] = useState(false);
-
-  const closeReport = () => setReportOpen(false);
+  const tags = post.product.tags.slice(0, 2);
+  const creatorHref = `/u/${post.creator.username}`;
 
   return (
-    <div className="vp-bottom">
-      <div className="vp-progress" aria-hidden>
-        <div className="vp-progress-fill" style={{ width: `${progress}%` }} />
+    <div className="vp-body">
+      <div className="vp-by">
+        <Link href={creatorHref} className="vp-by__who">
+          <span className="vp-by__ava">
+            <Avatar src={post.creator.avatarUrl} alt={post.creator.displayName} size={64} />
+          </span>
+          <span className="vp-by__id">
+            <b>
+              {post.creator.displayName}
+              {post.creator.verified && <VerifiedBadge size={14} />}
+            </b>
+            <span>
+              @{post.creator.username} · {timeAgo(post.createdAt)}
+            </span>
+          </span>
+        </Link>
+        {!isOwnCreator && (
+          <button
+            type="button"
+            onClick={onFollow}
+            disabled={followBusy}
+            aria-pressed={following}
+            className={`vp-follow${following ? " is-on" : ""}`}
+          >
+            {following ? "Following" : "Follow"}
+          </button>
+        )}
       </div>
 
-      <div className="vp-content">
-        <p className="vp-caption">
+      {post.caption && (
+        <p className="vp-cap">
           <HashtagText text={post.caption} />
         </p>
-        <span className="vp-meta">
-          <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(likeCount)} likes</span>
-          <span className="vp-meta-dot">•</span>
-          <span>{new Date(post.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
-        </span>
-        {socialProof && socialProof.weeklyViewers > 0 && (
-          <p className="vp-socialproof">
-            <strong>{formatCount(socialProof.weeklyViewers)}</strong> people watched this week
-            {socialProof.weeklyStoreClicks > 0 && (
-              <>
-                {" "}
-                · <strong>{formatCount(socialProof.weeklyStoreClicks)}</strong> checked the price
-              </>
-            )}
-          </p>
-        )}
+      )}
 
-        <div className={`vp-creator-panel ${showCreatorInfo ? "vp-creator-panel--open" : "vp-creator-panel--collapsed"}`}>
-          <div className="vp-creator-row">
-            <span className="vp-creator-left">
-              <Avatar src={post.creator.avatarUrl} alt={post.creator.displayName} size={44} />
-              <span>
-                <span className="vp-creator-name">
-                  {post.creator.displayName}
-                  {post.creator.verified && <VerifiedBadge size={13} />}
-                </span>
-                <span className="vp-creator-handle">@{post.creator.username}</span>
-              </span>
-            </span>
-            <button type="button" onClick={onCreatorProfile} className="vp-creator-link">
-              View profile
-            </button>
-          </div>
-
-          {post.product.id && onProductTag && (
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={onProductTag}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onProductTag();
-                }
-              }}
-              className="vp-product-tag"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img loading="lazy" decoding="async" src={optimizedImageUrl(post.product.imageUrl, { width: 80, height: 80, fit: "cover" })}
-                alt=""
-                className="vp-product-thumb"
-              />
-              <span className="vp-product-meta">
-                <span className="vp-product-title">{post.product.title}</span>
-                <span className="vp-product-price">{formatPrice(post.product.price)}</span>
-              </span>
-              <span className="vp-product-chevron" role="presentation">
-                <ChevronRight size={16} strokeWidth={2} aria-hidden />
-              </span>
-            </div>
+      {socialProof && socialProof.weeklyViewers > 0 && (
+        <p className="vp-proof">
+          <strong>{formatCount(socialProof.weeklyViewers)}</strong> people watched this week
+          {socialProof.weeklyStoreClicks > 0 && (
+            <>
+              {" · "}
+              <strong>{formatCount(socialProof.weeklyStoreClicks)}</strong> checked the price
+            </>
           )}
+        </p>
+      )}
+
+      {(post.category || tags.length > 0) && (
+        <div className="vp-tags">
+          {post.category && (
+            <Link href={`/category/${post.category}`} className="vp-hash">
+              #{post.category}
+            </Link>
+          )}
+          {tags.map((tag) => (
+            <Link key={tag} href={`/h/${encodeURIComponent(tag)}`} className="vp-hash">
+              #{tag}
+            </Link>
+          ))}
         </div>
+      )}
 
-        <div className="vp-actions">
-          <span className="vp-actions-left">
-            <button
-              type="button"
-              onClick={onLike}
-              aria-pressed={isLiked}
-              aria-label={isLiked ? "Unlike" : "Like"}
-              className={`vp-action ${isLiked ? "vp-action--liked" : ""}`}
-            >
-              <Heart size={28} fill={isLiked ? "currentColor" : "none"} aria-hidden />
-              <span className="vp-action-count">{formatCount(likeCount)}</span>
-            </button>
+      <div className="vp-acts">
+        <button
+          type="button"
+          onClick={onLike}
+          aria-pressed={isLiked}
+          aria-label={isLiked ? "Unlike" : "Like"}
+          className={`vp-act${isLiked ? " is-liked" : ""}`}
+        >
+          <Heart aria-hidden />
+          <b>{formatCount(likeCount)}</b>
+        </button>
 
-            <button
-              type="button"
-              onClick={onComments}
-              aria-label="Comments"
-              className="vp-action"
-            >
-              <MessageCircle size={28} aria-hidden />
-              <span className="vp-action-count">{formatCount(post.comments)}</span>
-            </button>
+        <Link href={commentsHref} className="vp-act" aria-label="Comments">
+          <MessageCircle aria-hidden />
+          <b>{formatCount(commentTotal)}</b>
+        </Link>
 
-            <button
-              type="button"
-              onClick={onShare}
-              aria-label="Share"
-              className="vp-action"
-            >
-              <Share2 size={28} aria-hidden />
-              <span className="vp-action-count">{formatCount(post.shares)}</span>
-            </button>
-          </span>
+        <button
+          type="button"
+          onClick={onSave}
+          aria-pressed={isSaved}
+          aria-label={isSaved ? "Remove from saved" : "Save"}
+          className={`vp-act${isSaved ? " is-on" : ""}`}
+        >
+          <Bookmark aria-hidden />
+          <b>{formatCount(post.saves)}</b>
+        </button>
 
-          <button
-            type="button"
-            onClick={onSave}
-            aria-pressed={isSaved}
-            aria-label={isSaved ? "Remove from saved" : "Save"}
-            className="vp-action vp-action--saved"
-            data-saved={isSaved ? "true" : "false"}
-          >
-            <Bookmark size={28} fill={isSaved ? "currentColor" : "none"} aria-hidden />
-            <span className="vp-action-count">{formatCount(post.saves)}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setReportOpen(true)}
-            className="vp-action vp-action--report"
-            aria-label="Report video"
-          >
-            <Flag size={28} aria-hidden />
-          </button>
-
-          <ReportSheet
-            open={reportOpen}
-            onOpenChange={closeReport}
-            target={{ id: post.id, type: "video", title: post.caption.slice(0, 50) }}
-          />
-        </div>
+        {post.music && <span className="vp-act vp-act--sound">{post.music}</span>}
       </div>
+
+      {onProduct && post.product.id && (
+        <button type="button" onClick={onProduct} className="vp-prod">
+          <span className="vp-prod__img">
+            <OptimizedImage src={post.product.imageUrl} alt="" width={58} height={58} />
+          </span>
+          <span className="vp-prod__id">
+            <span className="vp-prod__brand">{post.product.brand}</span>
+            <b>{post.product.title}</b>
+            <span className="vp-prod__price">{formatPrice(post.product.price)}</span>
+          </span>
+          <span className="vp-prod__go">
+            <ArrowUpRight aria-hidden />
+          </span>
+        </button>
+      )}
+
+      {post.product.goodFor && (
+        <div className="vp-note">
+          <b>Good for</b>
+          <p>{post.product.goodFor}</p>
+        </div>
+      )}
+
+      <section className="vp-comments">
+        <div className="vp-comments__h">
+          <h2>Comments</h2>
+          <Link href={commentsHref} className="vp-comments__all">
+            All {formatCount(commentTotal)}
+          </Link>
+        </div>
+
+        {preview.map((cm) => (
+          <div className="vp-cm" key={cm.id}>
+            <Avatar
+              src={cm.user.image ?? undefined}
+              alt={cm.user.name ?? cm.user.username ?? "Commenter"}
+              size={28}
+            />
+            <span className="vp-cm__body">
+              <span className="vp-cm__who">
+                @{cm.user.username ?? "user"} <i>{timeAgo(cm.createdAt)}</i>
+              </span>
+              <p>{cm.text}</p>
+              {typeof cm.likeCount === "number" && cm.likeCount > 0 && (
+                <span className="vp-cm__foot">
+                  <Heart aria-hidden /> {cm.likeCount}
+                </span>
+              )}
+            </span>
+          </div>
+        ))}
+
+        <Link href={commentsHref} className="vp-more">
+          Read all {formatCount(commentTotal)} comments
+        </Link>
+      </section>
     </div>
   );
 }

@@ -10,7 +10,6 @@ import { CommentsTopbar } from "./parts/CommentsTopbar";
 import { CommentsBody } from "./parts/CommentsBody";
 import { CommentsComposer } from "./parts/CommentsComposer";
 import "@/features/video/video.css";
-import { colors } from "@/design-system";
 import { timeAgo } from "@/utils/format";
 
 export type Sort = "top" | "newest";
@@ -23,7 +22,7 @@ export function CommentsClient() {
   const { toast } = useToast();
 
   const [video, setVideo] = useState<VideoPost | null>(null);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [me, setMe] = useState<{ id: string; image?: string | null } | null>(null);
   const {
     comments,
     loadError,
@@ -40,7 +39,7 @@ export function CommentsClient() {
   useEffect(() => {
     fetch("/api/me")
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => setCurrentUserId(j?.user?.id ?? null))
+      .then((j) => setMe(j?.id ? { id: j.id, image: j.image ?? null } : null))
       .catch(() => {});
   }, []);
 
@@ -164,7 +163,7 @@ export function CommentsClient() {
         pinned={pinned}
         rest={rest}
         creatorName={creatorName}
-        currentUserId={currentUserId}
+        currentUserId={me?.id ?? null}
         onReply={startReply}
         onDelete={handleDelete}
         hasMore={nextCursor !== null}
@@ -172,16 +171,11 @@ export function CommentsClient() {
         moreError={moreError}
         onLoadMore={loadMore}
       />
-      {postError && (
-        <div className="vp-cm-composer-wrap" style={{ paddingTop: 0 }}>
-          <div className="vp-cm-composer-inner">
-            <p style={{ margin: "0 0 8px", fontSize: 12.5, color: colors.error }}>{postError}</p>
-          </div>
-        </div>
-      )}
       <CommentsComposer
         replyTo={replyTo}
         draft={draft}
+        error={postError}
+        userImage={me?.image}
         onDraftChange={setDraft}
         onSubmit={submit}
         onCancelReply={() => setReplyTo(null)}

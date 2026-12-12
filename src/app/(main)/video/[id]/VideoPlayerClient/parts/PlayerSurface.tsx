@@ -10,10 +10,10 @@ type PlayerSurfaceProps = {
   videoError: boolean;
   videoReady: boolean;
   captionSrc?: string | null;
-  onToggleCreatorInfo: () => void;
   onVideoError: () => void;
   onVideoReady: () => void;
   onVideoProgress: (time: number, duration: number) => void;
+  onPlayingChange: (playing: boolean) => void;
   onRetry: () => void;
 };
 
@@ -24,53 +24,45 @@ export function PlayerSurface({
   videoError,
   videoReady,
   captionSrc,
-  onToggleCreatorInfo,
   onVideoError,
   onVideoReady,
   onVideoProgress,
+  onPlayingChange,
   onRetry,
 }: PlayerSurfaceProps) {
   return (
     <>
       {videoError ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img loading="lazy" decoding="async" src={post.posterUrl || undefined} alt={post.caption} className="vp-poster" />
+        <img
+          loading="lazy"
+          decoding="async"
+          src={post.posterUrl || undefined}
+          alt={post.caption ?? ""}
+          className="vp-poster"
+        />
       ) : (
         // eslint-disable-next-line jsx-a11y/media-has-caption -- the caption track is conditional on captionSrc
         <video
           ref={videoRef}
-          className="vp-video"
+          className="vp-stage__video"
           preload="metadata"
           poster={post.posterUrl || undefined}
           aria-label={post.caption ? `Video: ${post.caption}` : "Video"}
-          tabIndex={0}
-          onClick={onToggleCreatorInfo}
-          onKeyDown={(e) => {
-            if (e.key === " " || e.key === "k") {
-              e.preventDefault();
-              const target = e.target as HTMLVideoElement;
-              if (target.paused) void target.play();
-              else target.pause();
-            }
-          }}
+          tabIndex={-1}
+          aria-hidden="true"
           autoPlay
           loop
           muted={isMuted}
           playsInline
           crossOrigin="anonymous"
-          onError={() => {
-            onVideoError();
-          }}
-          onCanPlay={() => onVideoReady()}
+          onError={() => onVideoError()}
+          onLoadedData={() => onVideoReady()}
+          onPlay={() => onPlayingChange(true)}
+          onPause={() => onPlayingChange(false)}
           onTimeUpdate={(e) => {
-            const target = e.target as HTMLVideoElement;
+            const target = e.currentTarget;
             onVideoProgress(target.currentTime, target.duration);
-          }}
-          onLoadedMetadata={(e) => {
-            const target = e.target as HTMLVideoElement;
-            if (!isMuted && target.muted !== isMuted) {
-              target.muted = isMuted;
-            }
           }}
         >
           {captionSrc && (
@@ -81,14 +73,22 @@ export function PlayerSurface({
         </video>
       )}
       {!videoReady && !videoError && (
-        <div className="vp-loading">
-          <span className="vp-spinner" aria-hidden />
+        <div className="vp-loading" aria-hidden>
+          <span className="vp-spinner" />
         </div>
       )}
       {videoError && (
         <button type="button" onClick={onRetry} className="vp-retry" aria-label="Tap to retry video">
           <span className="vp-retry-pill">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden
+            >
               <path d="M1 4v6h6" />
               <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
             </svg>

@@ -138,7 +138,7 @@ export default function TermsClient() {
   });
 
   return (
-    <main className="lg-shell lg-narrow">
+    <div className="lg-shell lg-narrow">
       <h1 className="lg-h1">{t["legal.terms.title"]}</h1>
       <p className="lg-sub">{t["legal.terms.sub"]}</p>
       <p className="lg-caption">{t["legal.terms.updated"]}</p>
@@ -149,8 +149,8 @@ export default function TermsClient() {
         ))}
       </div>
 
-      <div className="lg-card" style={{ marginTop: 32 }}>
-        <h3 className="lg-cardTitle" style={{ marginBottom: 12 }}>{t["legal.terms.version_heading"]}</h3>
+      <div className="lg-card lg-section">
+        <h3 className="lg-cardTitle">{t["legal.terms.version_heading"]}</h3>
         <div className="lg-versionRow">
           <p><strong>{t["legal.terms.version.1.month"]}:</strong> {t["legal.terms.version.1.text"]}</p>
           <p><strong>{t["legal.terms.version.2.month"]}:</strong> {t["legal.terms.version.2.text"]}</p>
@@ -158,14 +158,14 @@ export default function TermsClient() {
         </div>
       </div>
 
-      <div className="lg-card" style={{ marginTop: 24 }}>
-        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>{t["legal.terms.questions_heading"]}</h3>
+      <div className="lg-card lg-section--tight">
+        <h3 className="lg-cardTitle">{t["legal.terms.questions_heading"]}</h3>
         <p className="lg-cardDesc">
           {t["legal.terms.questions_prefix"]}
           <a href="mailto:legal@getnayi.com" className="lg-link">legal@getnayi.com</a>
           {t["legal.terms.questions_suffix"]}
         </p>
       </div>
-    </main>
+    </div>
   );
 }

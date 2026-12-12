@@ -28,7 +28,7 @@ export default async function GrievancePolicyPage() {
           <span className="stc-topbar-title">Grievance Policy</span>
         </div>
       </header>
-      <main className="lg-shell lg-narrow">
+      <div className="lg-shell lg-narrow">
         <h1 className="lg-h1">Grievance Policy</h1>
         <p className="lg-sub">
           This policy is published under the Information Technology (Intermediary Guidelines and Digital
@@ -67,7 +67,7 @@ export default async function GrievancePolicyPage() {
                 </tbody>
               </table>
             </div>
-            <p className="lg-caption" style={{ marginTop: 12 }}>
+            <p className="lg-caption lg-note">
               Please include your account email (if any), a clear description of the grievance, and any
               relevant details or links. Grievances may be submitted in English or any Eighth Schedule
               Indian language.
@@ -103,7 +103,7 @@ export default async function GrievancePolicyPage() {
             </p>
           </section>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

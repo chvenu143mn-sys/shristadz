@@ -132,7 +132,7 @@ export default function GuidelinesClient() {
   });
 
   return (
-    <main className="lg-shell lg-narrow">
+    <div className="lg-shell lg-narrow">
       <h1 className="lg-h1">{t["legal.guidelines.title"]}</h1>
       <p className="lg-sub">{t["legal.guidelines.sub"]}</p>
       <p className="lg-caption">{t["legal.guidelines.updated"]}</p>
@@ -143,14 +143,14 @@ export default function GuidelinesClient() {
         ))}
       </div>
 
-      <div className="lg-card" style={{ marginTop: 32 }}>
-        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>{t["legal.guidelines.questions_heading"]}</h3>
+      <div className="lg-card lg-section">
+        <h3 className="lg-cardTitle">{t["legal.guidelines.questions_heading"]}</h3>
         <p className="lg-cardDesc">
           {t["legal.guidelines.questions_prefix"]}
           <a href="mailto:support@getnayi.com" className="lg-link">support@getnayi.com</a>
           {t["legal.guidelines.questions_suffix"]}
         </p>
       </div>
-    </main>
+    </div>
   );
 }

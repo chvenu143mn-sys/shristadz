@@ -1,10 +1,11 @@
 /* Legal documents — terms, cookies, guidelines, grievance. Printed sheet:
-   hairline rules, numbered/accordion clauses, no cards, no shadows. */
+   hairline rules, ruled clauses, no card chrome, no shadows. */
 
 .lg-root {
   --lg-bg: var(--color-bg);
   --lg-surface: var(--color-surface);
   --lg-surface-2: var(--color-surface2);
+  --lg-surface-3: var(--color-surface3);
   --lg-line: var(--color-line);
   --lg-line-soft: var(--color-line-soft);
   --lg-line-strong: var(--color-line-strong);
@@ -17,17 +18,20 @@
   --lg-accent-soft: var(--color-accent-soft);
   --lg-radius: var(--radius-rmd);
   --lg-radius-lg: var(--radius-rlg);
+  --lg-radius-pill: var(--radius-full);
   --lg-font: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-height: 100dvh;
   background: var(--lg-bg);
   color: var(--lg-ink);
   font-family: var(--lg-font);
-  min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 .lg-root *,
-.stc-root .lg-shell * { box-sizing: border-box; }
+.stc-root .lg-shell * {
+  box-sizing: border-box;
+}
 
 .lg-root :focus-visible,
 .stc-root .lg-shell :focus-visible {
@@ -35,32 +39,43 @@
   outline-offset: 2px;
 }
 
+/* Sheet ----------------------------------------------------------------- */
+
 .lg-shell {
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: 28px 20px calc(48px + env(safe-area-inset-bottom));
+  padding: 28px 20px calc(63px + env(safe-area-inset-bottom) + 12px);
 }
 
-.lg-narrow { max-width: 640px; }
+.lg-narrow {
+  max-width: 640px;
+}
+
+/* Terms, guidelines and cookies render their client inside the stc shell, so
+   the inner sheet must not add a second round of page padding. */
+.stc-shell .lg-shell {
+  padding: 0;
+}
 
 .lg-h1 {
   margin: 0;
   font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
-  font-size: clamp(28px, 7vw, 36px);
-  line-height: 0.98;
+  font-size: clamp(26px, 7vw, 30px);
   font-weight: 800;
   font-variation-settings: "wdth" 92, "opsz" 32;
   letter-spacing: -0.035em;
+  line-height: 1.02;
   color: var(--lg-ink);
   text-wrap: balance;
 }
 
 .lg-sub {
-  margin: 12px 0 0;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--lg-ink-2);
+  max-width: 40ch;
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--lg-ink-3);
   text-wrap: pretty;
 }
 
@@ -72,7 +87,18 @@
   text-wrap: pretty;
 }
 
-.lg-stack { display: flex; flex-direction: column; gap: 0; margin-top: 26px; }
+.lg-note {
+  margin-top: 12px;
+}
+
+/* Blocks ---------------------------------------------------------------- */
+
+.lg-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 26px;
+}
 
 .lg-card {
   padding: 18px 0;
@@ -80,6 +106,14 @@
   border-top: 1.5px solid var(--lg-line-strong);
   border-radius: 0;
   background: transparent;
+}
+
+.lg-section {
+  margin-top: 32px;
+}
+
+.lg-section--tight {
+  margin-top: 24px;
 }
 
 .lg-cardHead {
@@ -102,6 +136,14 @@
   text-wrap: balance;
 }
 
+.lg-cardTitle + .lg-cardDesc {
+  margin-top: 8px;
+}
+
+.lg-cardTitle + .lg-faq {
+  margin-top: 12px;
+}
+
 .lg-cardDesc {
   margin: 0;
   font-size: 14px;
@@ -109,6 +151,22 @@
   color: var(--lg-ink-2);
   text-wrap: pretty;
 }
+
+.lg-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 23px;
+  margin-top: 6px;
+  padding: 0 9px;
+  border-radius: var(--lg-radius-pill);
+  background: var(--lg-surface-3);
+  color: var(--lg-ink-2);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+/* Tables ---------------------------------------------------------------- */
 
 .lg-tableWrap {
   margin-top: 14px;
@@ -124,16 +182,18 @@
   text-align: left;
   border-collapse: collapse;
 }
+
 .lg-table th {
   padding: 9px 10px 9px 0;
+  border-bottom: 1px solid var(--lg-line);
+  background: transparent;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--lg-ink-3);
-  background: transparent;
-  border-bottom: 1px solid var(--lg-line);
   white-space: nowrap;
 }
+
 .lg-table td {
   padding: 10px 10px 10px 0;
   border-bottom: 1px solid var(--lg-line);
@@ -143,12 +203,33 @@
   color: var(--lg-ink-2);
   overflow-wrap: anywhere;
 }
-.lg-table tr:last-child td { border-bottom: 0; }
-.lg-table td:first-child { font-weight: 500; color: var(--lg-ink); }
-.lg-table td:nth-child(2) { color: var(--lg-ink-2); }
-.lg-table td:last-child { color: var(--lg-ink-3); }
 
-.lg-faq { display: flex; flex-direction: column; gap: 0; border-top: 1px solid var(--lg-line); }
+.lg-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.lg-table td:first-child {
+  font-weight: 500;
+  color: var(--lg-ink);
+}
+
+.lg-table td:nth-child(2) {
+  color: var(--lg-ink-2);
+}
+
+.lg-table td:last-child {
+  color: var(--lg-ink-3);
+}
+
+/* FAQ ------------------------------------------------------------------ */
+
+.lg-faq {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-top: 1px solid var(--lg-line);
+}
+
 .lg-faqItem {
   display: flex;
   flex-direction: column;
@@ -156,14 +237,16 @@
   padding: 12px 0;
   border-bottom: 1px solid var(--lg-line);
 }
+
 .lg-faqQ {
   margin: 0;
   font-size: 13.5px;
   font-weight: 600;
-  line-height: 1.35;
   letter-spacing: -0.008em;
+  line-height: 1.35;
   color: var(--lg-ink);
 }
+
 .lg-faqA {
   margin: 0;
   font-size: 13.5px;
@@ -172,15 +255,18 @@
   text-wrap: pretty;
 }
 
+/* Lists ---------------------------------------------------------------- */
+
 .lg-list {
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
   border-top: 1px solid var(--lg-line);
 }
+
 .lg-list li {
   padding: 11px 0;
   border-bottom: 1px solid var(--lg-line);
@@ -189,7 +275,13 @@
   color: var(--lg-ink-2);
   text-wrap: pretty;
 }
-.lg-list strong { color: var(--lg-ink); font-weight: 600; }
+
+.lg-list strong {
+  font-weight: 600;
+  color: var(--lg-ink);
+}
+
+/* Accordion ------------------------------------------------------------ */
 
 .lg-accordion {
   border: 0;
@@ -198,6 +290,7 @@
   background: transparent;
   overflow: visible;
 }
+
 .lg-accordionBtn {
   display: flex;
   align-items: flex-start;
@@ -208,11 +301,15 @@
   border: 0;
   background: transparent;
   text-align: left;
-  cursor: pointer;
   color: inherit;
+  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.lg-accordionBtn:active { opacity: 0.82; }
+
+.lg-accordionBtn:active {
+  opacity: 0.82;
+}
+
 .lg-accordionIcon {
   flex: none;
   width: 20px;
@@ -221,14 +318,19 @@
   color: var(--lg-ink-3);
   transition: transform var(--dur-state) var(--ease-calm);
 }
-.lg-accordionIcon.open { transform: rotate(180deg); }
+
+.lg-accordionIcon.open {
+  transform: rotate(180deg);
+}
+
 .lg-accordionBody {
-  padding: 0 0 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 0 0 16px;
   border-bottom: 1px solid var(--lg-line);
 }
+
 .lg-accordionBody p {
   margin: 0;
   font-size: 13.5px;
@@ -237,9 +339,29 @@
   text-wrap: pretty;
 }
 
-.lg-meta { display: flex; align-items: flex-start; gap: 11px; flex: 1; min-width: 0; }
-.lg-metaIcon { flex: none; margin-top: 2px; color: var(--lg-ink-3); }
-.lg-metaText { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+/* Row meta -------------------------------------------------------------- */
+
+.lg-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+}
+
+.lg-metaIcon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--lg-ink-3);
+}
+
+.lg-metaText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
 .lg-metaTitle {
   font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   font-size: 16px;
@@ -249,7 +371,15 @@
   line-height: 1.2;
   color: var(--lg-ink);
 }
-.lg-metaSummary { font-size: 12.5px; line-height: 1.4; color: var(--lg-ink-3); text-wrap: pretty; }
+
+.lg-metaSummary {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--lg-ink-3);
+  text-wrap: pretty;
+}
+
+/* Version history ------------------------------------------------------ */
 
 .lg-versionRow {
   display: flex;
@@ -262,8 +392,17 @@
   line-height: 1.5;
   color: var(--lg-ink-3);
 }
-.lg-versionRow p { margin: 0; }
-.lg-versionRow strong { color: var(--lg-ink); font-weight: 600; }
+
+.lg-versionRow p {
+  margin: 0;
+}
+
+.lg-versionRow strong {
+  font-weight: 600;
+  color: var(--lg-ink);
+}
+
+/* Links ---------------------------------------------------------------- */
 
 .lg-link,
 .stc-root .lg-link {
@@ -273,6 +412,7 @@
   text-decoration-color: var(--lg-line-strong);
   text-underline-offset: 2px;
 }
+
 .lg-link:hover,
 .lg-link:active,
 .stc-root .lg-link:hover {
@@ -280,6 +420,15 @@
   text-decoration-color: var(--lg-accent);
 }
 
+@media (min-width: 768px) {
+  .lg-shell {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lg-accordionIcon { transition: none; }
+  .lg-accordionIcon {
+    transition: none;
+  }
 }

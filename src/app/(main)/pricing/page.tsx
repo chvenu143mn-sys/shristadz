@@ -1,11 +1,11 @@
 import { type Metadata } from "next";
 import Link from "next/link";
-import { ShoppingCart, Check, Star } from "lucide-react";
+import { Check } from "lucide-react";
 import { resolveRazorpayPlan } from "@/lib/razorpay";
 import { getPricingConfig, DEFAULT_PRICING_CONFIG } from "@/lib/pricing-config";
 import { PLAN_ORDER, planEntitlements } from "@/lib/entitlements";
-import type { PlanId } from "@/lib/entitlements/types";
 import { STANDARD_PRICE_PAISE } from "@/lib/plan-presentation";
+import "./pricing.css";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +20,27 @@ export const metadata: Metadata = {
 function discountPercent(original: number, discounted: number): number | null {
   if (original <= discounted) return null;
   return Math.round((1 - discounted / original) * 100);
+}
+
+/** One cell of the capability matrix: a check, a dash, or a value. */
+function MatrixCell({ value }: { value: string | boolean }) {
+  if (value === false) {
+    return (
+      <span className="pr-mxMark">
+        <span aria-hidden="true">–</span>
+        <span className="pr-mxSr">Not included</span>
+      </span>
+    );
+  }
+  if (value === true) {
+    return (
+      <span className="pr-mxMark pr-mxMark--on">
+        <Check aria-hidden="true" />
+        <span className="pr-mxSr">Included</span>
+      </span>
+    );
+  }
+  return <span className="pr-mxVal">{value}</span>;
 }
 
 export default async function PricingPage() {
@@ -77,10 +98,14 @@ export default async function PricingPage() {
       id,
       name: cfg?.name ?? DEFAULT_PRICING_CONFIG.plans.find((p) => p.id === id)?.name ?? id,
       priceDisplay,
+      priceIsText: isFree || isElite,
+      unit: isFree || isElite ? null : "per month",
       wasPriceDisplay,
       savePercent,
       features,
       videoLimit: ents.videoLimit,
+      dealLimit: ents.dealLimit,
+      maxResolution: ents.maxResolution,
       analytics: ents.analytics,
       priorityModeration: ents.priorityModeration,
       verifiedBadge: ents.verifiedBadge,
@@ -95,115 +120,192 @@ export default async function PricingPage() {
     };
   }).filter((p) => p.visible !== false);
 
+  const matrix: { label: string; cells: (string | boolean)[] }[] = [
+    {
+      label: "Videos per month",
+      cells: plans.map((p) => p.videoLimit.toLocaleString("en-IN")),
+    },
+    {
+      label: "Deals per month",
+      cells: plans.map((p) => (p.dealLimit > 0 ? p.dealLimit.toLocaleString("en-IN") : false)),
+    },
+    {
+      label: "Max upload",
+      cells: plans.map((p) => p.maxResolution),
+    },
+    {
+      label: "Review queue",
+      cells: plans.map((p) => (p.priorityModeration ? "Priority" : "Standard")),
+    },
+    { label: "Analytics", cells: plans.map((p) => p.analytics) },
+    { label: "Verified badge", cells: plans.map((p) => p.verifiedBadge) },
+    { label: "Annual price", cells: plans.map((p) => p.annualPriceDisplay ?? false) },
+  ];
+
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 pb-8">
-      <header className="pt-6 pb-4 text-center">
-        <h1 className="text-3xl font-bold text-ink mb-2">Choose your plan</h1>
-        <p className="text-ink-3">
-          Publish daily videos, get analytics, and access priority review.
-          No hidden fees  -  cancel anytime from Settings.</p>
-      </header>
+    <div className="pr-root">
+      <div className="pr-shell">
+        <header className="pr-head">
+          <h1 className="pr-h1">Choose your plan</h1>
+          <p className="pr-sub">
+            Publish daily videos, get analytics, and access priority review. No hidden fees,
+            cancel anytime from Settings.
+          </p>
+        </header>
 
-      <div className="grid gap-6 mb-12">
-        {plans.map((plan) => (
-          <article
-            key={plan.id}
-            className="bg-surface rounded-rlg p-6 border border-line hover:border-accent/30 transition-colors"
-          >
-            <div className="flex items-start justify-between mb-3">
-              <h2 className="text-2xl font-semibold text-ink">{plan.name}</h2>
-              {plan.badge && (
-                <span className="bg-accent text-accent-ink text-xs font-medium px-2 py-1 rounded-full">
-                  {plan.badge}
-                </span>
-              )}
-            </div>
+        <div className="pr-plans">
+          {plans.map((plan) => {
+            const featured = plan.badge !== null;
+            return (
+              <article
+                key={plan.id}
+                className={`pr-plan${featured ? " pr-plan--feat" : ""}`}
+                aria-labelledby={`pr-plan-${plan.id}`}
+              >
+                {plan.badge && <span className="pr-planFlag">{plan.badge}</span>}
 
-            {plan.summary && (
-              <p className="text-ink-3 text-sm mb-4">{plan.summary}</p>
-            )}
+                <div className="pr-planTop">
+                  <h2 id={`pr-plan-${plan.id}`} className="pr-planName">
+                    {plan.name}
+                  </h2>
+                </div>
 
-            <div className="mb-5">
-              <div className="text-3xl font-bold text-ink mb-1">
-                {plan.priceDisplay}
-              </div>
-              {plan.wasPriceDisplay && (
-                <div className="flex items-center gap-2 text-sm text-ink-4">
-                  <span className="line-through">{plan.wasPriceDisplay}</span>
-                  {plan.savePercent && (
-                    <span className="text-success font-medium">Save {plan.savePercent}%</span>
+                {plan.summary && <p className="pr-planNote">{plan.summary}</p>}
+
+                <div className="pr-price">
+                  <span
+                    className={`pr-priceNum${plan.priceIsText ? " pr-priceNum--text" : ""}`}
+                  >
+                    {plan.priceDisplay}
+                  </span>
+                  {plan.unit && <small className="pr-pricePer">{plan.unit}</small>}
+                  {plan.wasPriceDisplay && (
+                    <s className="pr-priceWas">{plan.wasPriceDisplay}</s>
                   )}
                 </div>
-              )}
-              {plan.hasAnnual && plan.annualSavePercent && (
-                <div className="text-xs text-ink-4 mt-1">
-                  {plan.annualSavePercent}% off when you pay yearly  - {' '}
-                  {plan.annualPriceDisplay}
-                </div>
-              )}
-            </div>
 
-            <ul className="text-sm text-ink-2 mb-6 space-y-2">
-              {plan.features.map((f, i) => (
-                <li key={i} className="flex items-center">
-                  <Check size={14} className="text-success mr-2 flex-shrink-0" />
-                  {f}
-                </li>
-              ))}
-            </ul>
+                {plan.savePercent !== null && (
+                  <p className="pr-planSave">Save {plan.savePercent}%</p>
+                )}
 
-            <div className="pt-4 border-t border-line">
-              {plan.id === "ELITE" ? (
-                <div className="text-center text-ink-3 text-sm py-2">
-                  Elite is available by invitation only after review.
-                  <div className="mt-3">
-                    <Link
-                      href="/settings/billing?intent=creator"
-                      className="inline-flex items-center gap-2 text-accent hover:text-accent/90 font-medium"
-                    >
-                      Request an invitation
+                {plan.hasAnnual && plan.annualSavePercent && (
+                  <p className="pr-priceNote">
+                    {plan.annualSavePercent}% off when you pay yearly ·{" "}
+                    {plan.annualPriceDisplay}
+                  </p>
+                )}
+
+                <ul className="pr-planFeats">
+                  {plan.features.map((f) => (
+                    <li key={f} className="pr-planFeat">
+                      <Check aria-hidden="true" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="pr-planFoot">
+                  {plan.id === "ELITE" ? (
+                    <>
+                      <p className="pr-eliteNote">
+                        Elite is available by invitation only after review.
+                      </p>
+                      <Link
+                        href="/settings/billing?intent=creator"
+                        className="pr-cta pr-cta--ghost"
+                      >
+                        Request an invitation
+                      </Link>
+                    </>
+                  ) : plan.id === "FREE" ? (
+                    // BUG-005: FREE is never purchasable, so it fell through to
+                    // the outage-style fallback ("Temporarily unavailable") on a
+                    // page whose job is presenting the free tier as the entry
+                    // point. It is not unavailable  -  it ships with every
+                    // account  -  so say that and send the visitor to signup.
+                    <Link href="/signup" className="pr-cta pr-cta--ghost">
+                      Included with every account
                     </Link>
-                  </div>
+                  ) : plan.canBuyMonthly || plan.canBuyAnnual ? (
+                    <Link
+                      href="/settings"
+                      className={`pr-cta ${featured ? "pr-cta--accent" : "pr-cta--ink"}`}
+                    >
+                      Get {plan.name}
+                    </Link>
+                  ) : (
+                    <p className="pr-planUnavailable">Temporarily unavailable</p>
+                  )}
                 </div>
-              ) : plan.id === "FREE" ? (
-                // BUG-005: FREE is never purchasable, so it fell through to
-                // the outage-style fallback ("Temporarily unavailable") on a
-                // page whose job is presenting the free tier as the entry
-                // point. It is not unavailable  -  it ships with every
-                // account  -  so say that and send the visitor to signup.
-                <Link
-                  href="/signup"
-                  className="inline-flex items-center justify-center w-full py-2 rounded-rmd font-medium
-                    text-accent-ink bg-accent hover:bg-accent-press transition-colors"
-                >
-                  Included with every account
-                </Link>
-              ) : plan.canBuyMonthly || plan.canBuyAnnual ? (
-                <Link
-                  href="/settings"
-                  className="inline-flex items-center justify-center gap-2 w-full py-2 rounded-rmd font-medium
-                    text-accent-ink bg-accent hover:bg-accent-press transition-colors"
-                >
-                  Get {plan.name}
-                  <ShoppingCart size={16} />
-                </Link>
-              ) : (
-                <div className="text-center text-ink-4 text-sm py-2">
-                  Temporarily unavailable
-                </div>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
+              </article>
+            );
+          })}
+        </div>
 
-      <footer className="text-center text-xs text-ink-4 mb-6">
-        <p>
-          All prices in Indian Rupees. Payments processed securely through Razorpay.
-          <br />
-          By continuing, you agree to our Terms and Privacy Policy.
-        </p>
-      </footer>
+        <section className="pr-mx" aria-labelledby="pr-mx-title">
+          <h2 id="pr-mx-title" className="pr-mxHead">
+            What you get
+          </h2>
+          <table className="pr-mxTable">
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                {plans.map((plan) => (
+                  <th key={plan.id} scope="col">
+                    {plan.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {matrix.map((row) => (
+                <tr key={row.label}>
+                  <th scope="row">{row.label}</th>
+                  {row.cells.map((cell, i) => (
+                    <td key={plans[i].id}>
+                      <MatrixCell value={cell} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="pr-faq" aria-labelledby="pr-faq-title">
+          <h2 id="pr-faq-title" className="pr-faqTitle">
+            The part people ask about
+          </h2>
+          <dl className="pr-faqList">
+            <div className="pr-faqItem">
+              <dt className="pr-faqQ">Does paying change the feed?</dt>
+              <dd className="pr-faqA">
+                No. Ranking never sees your plan. A paid review is marked, not boosted.
+              </dd>
+            </div>
+            <div className="pr-faqItem">
+              <dt className="pr-faqQ">Can I cancel whenever?</dt>
+              <dd className="pr-faqA">
+                Yes, from Billing. It runs to the end of the month and nothing is deleted.
+              </dd>
+            </div>
+            <div className="pr-faqItem">
+              <dt className="pr-faqQ">Refunds?</dt>
+              <dd className="pr-faqA">
+                Full refund within 7 days if you have not used a paid feature.
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <footer className="pr-fine">
+          <p>
+            All prices in Indian Rupees. Payments processed securely through Razorpay.
+            <br />
+            By continuing, you agree to our Terms and Privacy Policy.
+          </p>
+        </footer>
+      </div>
     </div>
   );
 }

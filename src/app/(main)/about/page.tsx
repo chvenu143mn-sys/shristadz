@@ -67,21 +67,19 @@ export default async function AboutPage() {
         </div>
       </header>
       <div className="stc-shell">
-        <div className="stc-pagePad">
+        <div className="stc-head">
           <h1 className="stc-h1">{title}</h1>
           <p className="stc-lead">{lead}</p>
-          <div className="stc-stack">
-            {facts.map((f) => (
-              <section key={f.label} className="stc-card">
-                <div className="stc-cardPad">
-                  <h2 className="stc-cardTitle">{f.label}</h2>
-                  <p className="stc-cardBody">{f.body}</p>
-                </div>
-              </section>
-            ))}
-          </div>
-          <p className="stc-footnote">{footnote}</p>
         </div>
+        <dl className="stc-facts">
+          {facts.map((f) => (
+            <div key={f.label} className="stc-fact">
+              <dt className="stc-factLabel">{f.label}</dt>
+              <dd className="stc-factBody">{f.body}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="stc-footnote">{footnote}</p>
       </div>
     </div>
   );

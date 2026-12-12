@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { ChevronRight, FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { listPublishedLegalDocuments } from "@/lib/legal";
 import { UniversalBack } from "@/features/legal/UniversalBack";
@@ -36,61 +37,61 @@ export default async function LegalIndexPage() {
     (policy) => !documents.some((doc) => doc.slug === policy.slug)
   );
 
+  const hasDocuments = documents.length + staticPolicies.length > 0;
+
   return (
     <div className="stc-root">
-      <h1 className="sr-only">Legal &amp; Policies</h1>
       <header className="stc-topbar">
         <div className="stc-topbar-left">
           <UniversalBack fallback="/" />
           <span className="stc-topbar-title">Legal &amp; Policies</span>
         </div>
       </header>
-      <div className="stc-shell">
-        <div style={{ padding: "16px 0 48px" }}>
-          <p className="stc-lead" style={{ marginTop: 8 }}>The documents that govern your use of Getnayi.</p>
-          {documents.length === 0 ? (
-            <p className="stc-lead" style={{ marginTop: 32 }}>No legal documents are available right now.</p>
-          ) : (
-            <div style={{ marginTop: 28, borderTop: "1.5px solid var(--stc-line-strong)" }}>
-              <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-                {documents.map((doc) => (
-                  <li key={doc.id} style={{ borderBottom: "1px solid var(--stc-line)" }}>
-                    <Link
-                      href={`/legal/${doc.slug}`}
-                      style={{ display: "flex", alignItems: "center", gap: 16, padding: "15px 0", textDecoration: "none", color: "var(--stc-ink)" }}
-                      className="stc-legalRow"
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: "var(--stc-ink)" }}>{doc.title}</p>
-                        <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--stc-ink-3)" }}>
-                          {AUDIENCE_LABELS[doc.audience] ?? "Everyone"} · v{doc.latestVersion.replace("v", "")}
-                        </p>
-                      </div>
-                      <span aria-hidden style={{ color: "var(--stc-ink-3)" }}>›</span>
-                    </Link>
-                  </li>
-                ))}
-                {staticPolicies.map((policy) => (
-                  <li key={policy.slug} style={{ borderBottom: "1px solid var(--stc-line)" }}>
-                    <Link
-                      href={`/legal/${policy.slug}`}
-                      style={{ display: "flex", alignItems: "center", gap: 16, padding: "15px 0", textDecoration: "none", color: "var(--stc-ink)" }}
-                      className="stc-legalRow"
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: "var(--stc-ink)" }}>{policy.title}</p>
-                        <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--stc-ink-3)" }}>
-                          {AUDIENCE_LABELS[policy.audience] ?? "Everyone"} · {policy.note}
-                        </p>
-                      </div>
-                      <span aria-hidden style={{ color: "var(--stc-ink-3)" }}>›</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+      <div className="stc-shell stc-shell--wide">
+        <div className="stc-head">
+          <h1 className="stc-h1">Legal &amp; Policies</h1>
+          <p className="stc-sub">The documents that govern your use of Getnayi.</p>
         </div>
+        {hasDocuments ? (
+          <div className="stc-grp">
+            <div className="stc-grpCard">
+              {documents.map((doc) => (
+                <Link key={doc.id} href={`/legal/${doc.slug}`} className="stc-row">
+                  <div className="stc-rowBody">
+                    <p className="stc-rowTitle">{doc.title}</p>
+                    <p className="stc-rowDesc">
+                      {AUDIENCE_LABELS[doc.audience] ?? "Everyone"} · v{doc.latestVersion.replace("v", "")}
+                    </p>
+                  </div>
+                  <ChevronRight className="stc-chev" aria-hidden />
+                </Link>
+              ))}
+              {staticPolicies.map((policy) => (
+                <Link key={policy.slug} href={`/legal/${policy.slug}`} className="stc-row">
+                  <div className="stc-rowBody">
+                    <p className="stc-rowTitle">{policy.title}</p>
+                    <p className="stc-rowDesc">
+                      {AUDIENCE_LABELS[policy.audience] ?? "Everyone"} · {policy.note}
+                    </p>
+                  </div>
+                  <ChevronRight className="stc-chev" aria-hidden />
+                </Link>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="stc-empty">
+            <FileText className="stc-emptyIcon" aria-hidden />
+            <p className="stc-emptyTitle">No legal documents are available right now.</p>
+          </div>
+        )}
+        <p className="stc-fine">
+          Questions? Contact{" "}
+          <a className="stc-link" href="mailto:legal@getnayi.com">
+            legal@getnayi.com
+          </a>
+          .
+        </p>
       </div>
     </div>
   );

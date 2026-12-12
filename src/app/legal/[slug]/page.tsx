@@ -42,6 +42,8 @@ export default async function LegalDocumentPage({ params }: Props) {
       })
     : null;
 
+  const paragraphs = doc.version.content.split("\n\n");
+
   return (
     <div className="stc-root">
       <header className="stc-topbar">
@@ -51,28 +53,25 @@ export default async function LegalDocumentPage({ params }: Props) {
         </div>
       </header>
       <div className="stc-shell">
-        <div className="stc-pagePad" style={{ paddingBottom: 64 }}>
-          <div style={{ borderBottom: "1px solid var(--stc-line)", paddingBottom: 20 }}>
-            <p style={{ margin: 0, fontSize: 12, fontWeight: 500, color: "var(--stc-ink-3)" }}>
-              Version {doc.version.version}
-              {effective ? ` · Effective ${effective}` : ""}
+        <div className="stc-doc">
+          <div className="stc-head">
+            <h1 className="stc-h1">{doc.document.title}</h1>
+            {doc.document.description && <p className="stc-sub">{doc.document.description}</p>}
+            <div className="stc-docMeta">
+              <span className="stc-badge stc-badge--mute">Version {doc.version.version}</span>
+              {effective && <span className="stc-badge stc-badge--mute">Effective {effective}</span>}
+            </div>
+          </div>
+
+          {paragraphs.map((paragraph, i) => (
+            <p key={i} className={i === 0 ? "stc-docP stc-docP--lead" : "stc-docP"}>
+              {paragraph}
             </p>
-            {doc.document.description && (
-              <p className="stc-lead" style={{ marginTop: 8 }}>{doc.document.description}</p>
-            )}
-          </div>
+          ))}
 
-          <div style={{ paddingTop: 20 }}>
-            {doc.version.content.split("\n\n").map((paragraph, i) => (
-              <p key={i} className="stc-prose" style={{ marginBottom: 16 }}>
-                {paragraph}
-              </p>
-            ))}
-          </div>
-
-          <p style={{ marginTop: 32, fontSize: 12, color: "var(--stc-ink-3)" }}>
+          <p className="stc-docFoot">
             Last updated {effective ?? "recently"}. Questions? Contact{" "}
-            <a href="mailto:legal@getnayi.com" style={{ color: "var(--stc-ink-2)", textDecoration: "underline", textUnderlineOffset: 2 }}>
+            <a className="stc-link" href="mailto:legal@getnayi.com">
               legal@getnayi.com
             </a>
             .

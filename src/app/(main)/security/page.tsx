@@ -28,52 +28,56 @@ export default function SecurityPage() {
         </div>
       </header>
       <div className="stc-shell">
-        <div className="stc-pagePad">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-rmd bg-accent/10">
-              <ShieldCheck size={20} className="text-accent" />
-            </span>
-            <h1 className="stc-h1">Responsible disclosure</h1>
+        <div className="stc-head">
+          <div className="stc-iconBadge">
+            <ShieldCheck size={18} />
           </div>
-          <p className="stc-lead">
+          <h1 className="stc-h1">Responsible disclosure</h1>
+          <p className="stc-sub">
             Getnayi takes the security of our users and platform seriously. If you believe you have found a
             security vulnerability, please report it so we can fix it before it is publicly disclosed.
           </p>
+        </div>
 
-          <div className="stc-prose stc-card">
-            <h2 className="stc-cardTitle">How to report</h2>
-            <div>
-              <p>
-                Email{" "}
-                <a className="stc-link" href="mailto:security@getnayi.com">
-                  security@getnayi.com
-                </a>
-                . Include the affected URL or endpoint, a description of the issue, steps to reproduce, and any
-                proof-of-concept that does not touch other users&apos; real data.
-              </p>
-              <p>
-                We will confirm the report, triage it, and aim to ship a fix before you publish. Please give us
-                reasonable time before public disclosure.
-              </p>
-            </div>
+        <div className="stc-grp">
+          <h2 className="stc-grpTitle">How to report</h2>
+          <div className="stc-grpCard stc-grpCard--pad">
+            <p className="stc-body">
+              Email{" "}
+              <a className="stc-link" href="mailto:security@getnayi.com">
+                security@getnayi.com
+              </a>
+              . Include the affected URL or endpoint, a description of the issue, steps to reproduce, and any
+              proof-of-concept that does not touch other users&apos; real data.
+            </p>
+            <p className="stc-body">
+              We will confirm the report, triage it, and aim to ship a fix before you publish. Please give us
+              reasonable time before public disclosure.
+            </p>
           </div>
+        </div>
 
-          <div className="stc-stack">
+        <div className="stc-grp">
+          <div className="stc-grpCard">
             {RULES.map((r) => (
-              <section key={r.title} className="stc-card">
-                <p className="stc-cardTitle">{r.title}</p>
-                <p className="stc-cardBody">{r.body}</p>
-              </section>
+              <div key={r.title} className="stc-row">
+                <div className="stc-rowBody">
+                  <p className="stc-rowTitle">{r.title}</p>
+                  <p className="stc-rowDesc">{r.body}</p>
+                </div>
+              </div>
             ))}
           </div>
+        </div>
 
-          <section className="stc-card">
-            <p className="stc-cardTitle">Scope</p>
-            <p className="stc-cardBody">
+        <div className="stc-grp">
+          <h2 className="stc-grpTitle">Scope</h2>
+          <div className="stc-grpCard stc-grpCard--pad">
+            <p className="stc-body">
               In scope: getnayi.com and admin.getnayi.com web applications. Out of scope: third-party services
               (Supabase, Vercel, Bunny.net, Upstash)  -  report issues there to the respective vendor.
             </p>
-          </section>
+          </div>
         </div>
       </div>
     </div>

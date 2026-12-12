@@ -101,35 +101,29 @@ export default async function PrivacyPage() {
         </div>
       </header>
       <div className="stc-shell">
-        <div className="stc-pagePad">
-          <p className="stc-caption" style={{ marginTop: 16 }}>
-            <Link href="/legal/cookies" style={{ color: "var(--stc-accent)", fontWeight: 600 }}>
+        <div className="stc-head">
+          <div className="stc-prefs">
+            <Link href="/legal/cookies" className="stc-link">
               Manage your cookie &amp; tracking preferences
             </Link>
-          </p>
-          <p className="stc-caption" style={{ marginTop: 4 }}>
-            <Link href="/settings/legal/consent" style={{ color: "var(--stc-accent)", fontWeight: 600 }}>
+            <Link href="/settings/legal/consent" className="stc-link">
               Privacy &amp; consent settings (signed in)
             </Link>
-          </p>
-          <h1 className="stc-h1">Privacy policy</h1>
-          <p className="stc-lead">Plain language, no dark patterns. Last updated August 2026.</p>
-          <div className="stc-stack">
-            {sections.map((s) => (
-              <section key={s.heading} className="stc-card">
-                <div className="stc-cardPad">
-                  <h2 className="stc-cardTitle">{s.heading}</h2>
-                  <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }}>
-                    {s.paragraphs.map((p) => (
-                      <p key={p.slice(0, 24)} className="stc-prose">
-                        {p}
-                      </p>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            ))}
           </div>
+          <h1 className="stc-h1">Privacy policy</h1>
+          <p className="stc-sub">Plain language, no dark patterns. Last updated August 2026.</p>
+        </div>
+        <div className="stc-doc">
+          {sections.map((s) => (
+            <section key={s.heading} className="stc-docSec">
+              <h2 className="stc-docH">{s.heading}</h2>
+              {s.paragraphs.map((p) => (
+                <p key={p.slice(0, 24)} className="stc-docP">
+                  {p}
+                </p>
+              ))}
+            </section>
+          ))}
         </div>
       </div>
     </div>

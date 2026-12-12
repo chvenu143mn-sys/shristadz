@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Mail } from "lucide-react";
 import { getContent } from "@/lib/content";
 import { getCmsPageMeta } from "@/lib/page-meta";
 import "@/features/static/static.css";
@@ -52,24 +52,25 @@ export default async function ContactPage() {
         </div>
       </header>
       <div className="stc-shell">
-        <div className="stc-pagePad">
+        <div className="stc-head">
           <h1 className="stc-h1">{title}</h1>
           <p className="stc-lead">{lead}</p>
-          <div className="stc-stack">
-            {channels.map((c) => (
-              <section key={c.email} className="stc-card">
-                <div className="stc-cardPad">
-                  <h2 className="stc-cardTitle">{c.label}</h2>
-                  <a href={`mailto:${c.email}`} className="stc-email">
-                    {c.email}
-                  </a>
-                  <p className="stc-cardBody">{c.note}</p>
-                </div>
-              </section>
-            ))}
-          </div>
-          <p className="stc-footnote">{footnote}</p>
         </div>
+        <div className="stc-grp">
+          {channels.map((c) => (
+            <section key={c.email} className="stc-contactCard">
+              <h2 className="stc-contactTitle">
+                <Mail size={15} aria-hidden />
+                {c.label}
+              </h2>
+              <a href={`mailto:${c.email}`} className="stc-email">
+                {c.email}
+              </a>
+              <p className="stc-contactNote">{c.note}</p>
+            </section>
+          ))}
+        </div>
+        <p className="stc-footnote">{footnote}</p>
       </div>
     </div>
   );

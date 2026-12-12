@@ -158,7 +158,7 @@ export default function CookiesClient({ policyVersion, policyEffective }: Cookie
   };
 
   return (
-    <main className="lg-shell lg-narrow">
+    <div className="lg-shell lg-narrow">
       <h1 className="lg-h1">{t["cookiepolicy.title"]}</h1>
       <p className="lg-sub">{t["cookiepolicy.subtitle"]}</p>
       {policyVersion ? (
@@ -179,7 +179,7 @@ export default function CookiesClient({ policyVersion, policyEffective }: Cookie
             <div className="lg-cardHead">
               <div>
                 <h2 className="lg-cardTitle">{categoryName(category)}</h2>
-                {!isEnabled(category) && <span style={{ fontSize: 12, color: "var(--lg-ink-3)" }}>{t["cookiepolicy.disabled_tag"]}</span>}
+                {!isEnabled(category) && <span className="lg-tag">{t["cookiepolicy.disabled_tag"]}</span>}
               </div>
               <Toggle
                 checked={isEnabled(category)}
@@ -213,9 +213,9 @@ export default function CookiesClient({ policyVersion, policyEffective }: Cookie
         ))}
       </div>
 
-      <div className="lg-card" style={{ marginTop: 24 }}>
-        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>{t["cookiepolicy.other_storage.title"]}</h3>
-        <p className="lg-cardDesc" style={{ marginBottom: 12 }}>
+      <div className="lg-card lg-section--tight">
+        <h3 className="lg-cardTitle">{t["cookiepolicy.other_storage.title"]}</h3>
+        <p className="lg-cardDesc">
           {t["cookiepolicy.other_storage.intro"]}
         </p>
         <div className="lg-tableWrap">
@@ -246,8 +246,8 @@ export default function CookiesClient({ policyVersion, policyEffective }: Cookie
         </button>
       </div>
 
-      <div className="lg-card" style={{ marginTop: 32 }}>
-        <h3 className="lg-cardTitle" style={{ marginBottom: 12 }}>{t["cookiepolicy.faq.title"]}</h3>
+      <div className="lg-card lg-section">
+        <h3 className="lg-cardTitle">{t["cookiepolicy.faq.title"]}</h3>
         <div className="lg-faq">
           <div className="lg-faqItem">
             <h4 className="lg-faqQ">What are cookies?</h4>
@@ -264,12 +264,12 @@ export default function CookiesClient({ policyVersion, policyEffective }: Cookie
         </div>
       </div>
 
-      <div className="lg-card" style={{ marginTop: 24 }}>
-        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>{t["cookiepolicy.questions.title"]}</h3>
+      <div className="lg-card lg-section--tight">
+        <h3 className="lg-cardTitle">{t["cookiepolicy.questions.title"]}</h3>
         <p className="lg-cardDesc">
           {t["cookiepolicy.questions.body"]}
         </p>
       </div>
-    </main>
+    </div>
   );
 }

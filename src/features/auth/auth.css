@@ -23,6 +23,7 @@
   --au-radius-lg: var(--radius-rlg);
   --au-radius-pill: var(--radius-full);
   --au-font: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+  --au-font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
 }
 
 .au-root {
@@ -45,6 +46,7 @@
   --au-radius-lg: var(--radius-rlg);
   --au-radius-pill: var(--radius-full);
   --au-font: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+  --au-font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   background: var(--au-bg);
   color: var(--au-ink);
   font-family: var(--au-font);
@@ -64,7 +66,7 @@
 }
 
 .au-root :focus-visible {
-  outline: 2px solid rgba(245,243,239,0.9);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -130,12 +132,15 @@
 
 .au-title {
   margin: 0;
-  font-size: 26px;
-  line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--au-font-display);
+  font-size: clamp(26px, 7vw, 32px);
+  line-height: 0.98;
+  font-weight: 800;
+  font-variation-settings: "wdth" 92, "opsz" 32;
+  letter-spacing: -0.035em;
   color: var(--au-ink);
   text-align: center;
+  text-wrap: balance;
 }
 
 .au-sub {
@@ -715,11 +720,15 @@
 
 .au-verifyTitle {
   margin: 20px 0 0;
+  font-family: var(--au-font-display);
   font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 800;
+  font-variation-settings: "wdth" 92, "opsz" 32;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
   text-align: center;
   color: var(--au-ink);
+  text-wrap: balance;
 }
 
 .au-verifySub {
@@ -829,9 +838,14 @@
 
 .au-centerTitle {
   margin: 0;
+  font-family: var(--au-font-display);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 800;
+  font-variation-settings: "wdth" 92, "opsz" 32;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
   color: var(--au-ink);
+  text-wrap: balance;
 }
 
 .au-centerSub {
@@ -1422,10 +1436,14 @@
 
 .au-onbTitle {
   margin: 0;
-  font-size: 24px;
-  line-height: 1.2;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--au-font-display);
+  font-size: clamp(24px, 6vw, 30px);
+  line-height: 0.98;
+  font-weight: 800;
+  font-variation-settings: "wdth" 92, "opsz" 32;
+  letter-spacing: -0.035em;
+  color: var(--au-ink);
+  text-wrap: balance;
 }
 
 .au-onbSub {
@@ -2034,10 +2052,6 @@
    no pill radii on controls, no negative tracking, no letter-spaced
    uppercase labels, no focus glow shadows, accent border instead.
    ========================================================================== */
-
-.au-title {
-  letter-spacing: 0;
-}
 
 .au-dividerText {
   letter-spacing: 0;

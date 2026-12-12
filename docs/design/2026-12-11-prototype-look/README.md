@@ -97,10 +97,17 @@ Old accent `201,62,23` and the `#FFFFFF` label flood are both at 0% in the new
 frames; the pure-white share falls from 0.58% to 0.18% (390) and 0.19% to 0.06%
 (1280), which is the light `#FFFFFF` CTA label being replaced by `#0B0B0D`.
 
-`/login/mfa` keeps its old-palette baseline on purpose: the fixture account in
-`E2E_MFA_EMAIL` no longer exists in `auth.users`, so regenerating it would mean
-creating a new auth user. It is skipped when the env is unset and stays stale
-until a fixture exists again.
+`/login/mfa` is a real baseline now, not a stale one. The `E2E_MFA_*` account
+is provisioned from scratch by `scripts/provision-visual-fixture.mjs`
+(idempotent: it creates the `auth.users` row, mirrors it into `public.User`
+with `mfaEmailEnabled = true` and `totpEnabled = false`, and gives
+`totpRecoveryCodes` its NOT NULL `[]` default). The spec mints its own AAL1
+session and signed `gn_mfa_pending` ticket rather than driving the password
+form, so the route renders its real sheet without a TOTP secret enrolled. All
+eight auth baselines were regenerated in `1d173e70` and committed with the
+print-sheet rewrite. `E2E_MFA_EMAIL` / `E2E_MFA_PASSWORD` are still a
+*skip* guard (never a silent stale baseline) so the mobile/desktop pair
+self-skips only where the fixture and Supabase env are absent — i.e. CI.
 
 ## The accent-ink fix (a real regression, caught before landing)
 
@@ -369,7 +376,8 @@ page at once):
 | — | `27951f7f` | `/about`, `/contact`, `/privacy`, `/security`, `/legal`, `/legal/[slug]`, `/maintenance`, `/offline` | `static` prose sheet | `stc-*` printed sheet: hairline 1.5px section rules, numbered clauses, one type column, no card chrome; 720 default, 960 ≥1024 with the text column capped at 680 |
 | — | `228df5ca` | `/creator` workspace | studio dashboard | `wk-*` untouched as a prefix (`st-*` collides with `settings.css`); display type on headings and KPI figures only |
 | — | `7a7f3494` | `/login`, `/signup`, `/forgot-password`, `/reset-password` | auth sheet | display titles, `--color-focus-ring` on every focus target, dead letter-spacing override dropped |
-| — | `421ae0ed` | `/h/[tag]` legacy block, `/login/mfa` baseline | — | removed the 132-line dormant `.sr-*` hashtag block from `search.css` (845 → 713), regenerated the MFA baseline, added `scripts/provision-visual-fixture.mjs` |
+| — | `1d173e70` | the whole auth surface (`auth.css`, 2,140 lines) + `password-checklist.css` | `auth.css` printed form | rebuilt to the prototype's geometry: 62px top bar, 22px gutters, 460px shell, square `--radius-rsm` plates, left-aligned kicker + 36px display title, stamped `3px 3px 0 var(--accent-soft)` CTA shadow, hairline `border-radius: 0` card/verify/sent panels; all 8 baselines regenerated in the same commit |
+| — | `421ae0ed` | `/h/[tag]` legacy block | — | removed the 132-line dormant `.sr-*` hashtag block from `search.css` (845 → 713) |
 | — | `7c9b729c`, `c49f3d54` | `/settings`, `/settings/billing` | `pricing` / billing sheet | billing fully migrated to `bl-*` (46 classes, zero `st-*` in the page tree) with the full sheet restored for the child components; `settings.css` pruned 1004 → 454 lines, keeping only the two blocks still in use |
 | — | `6d448bd2`, `27613e56` | `/pricing` | `pricing.css` `.pr-*` | four plates on solid charcoal, hairline capability matrix with short column heads over an `sr`-only full name, three answers, one fine line; no shadows, no card chrome |
 | — | `eebbd7e6` | static/legal polish | — | grievance drops its doubled bottom padding, a redundant nested media query merges into the 768 block |
@@ -388,17 +396,93 @@ Because the token layer is the only source of colour, the restyle also acts as
 a correctness gate: a page that still painted a retired literal would fail
 `verify:tokens` the moment its stylesheet was staged.
 
-### What these batches cannot prove yet
+### Palette histogram — measured on the rendered pixels
 
-- **Committed pixel baselines.** The font swap (Bricolage Grotesque +
-  Instrument Sans) changes text metrics on every route, so all existing
-  `test:visual` baselines are stale by definition. They will be regenerated in
-  one pass with `npm run test:visual:update`, every changed PNG inspected, and
-  the new baselines committed with the code.
-- **Surfaces with no fixture data.** Comment rows, deal analytics with real
-  opens/clicks, and the notification detail page render their empty or seeded
-  states in this environment; geometry is measured, but full-content layout is
-  unexercised until real rows exist.
-- **`/login/mfa`.** The `E2E_MFA_*` fixture account no longer exists, so that
-  route's baseline stays on the previous palette and self-skips.
+Every capture is a Chromium screenshot of the running app, then every pixel is
+classified against the token values at tolerance 0. "Retired" columns count the
+literal values `#111318`, `#E8491D` and `#FF6A00`; all three read **0px on every
+shot**.
+
+| Route | Viewport | canvas | surface | surface2 | accent | ink | retired |
+|---|---|---|---|---|---|---|---|
+| `/feed` | 390×844 | 82.50% | 6.37% | 1.01% | 1.16% | 6.03% | 0 |
+| `/feed` | 1440×900 | 87.58% | 9.77% | 0.74% | 0.74% | 0.34% | 0 |
+| `/discover` | 390×844 | 69.36% | 4.92% | 0.44% | 0.65% | 4.39% | 0 |
+| `/discover` | 1440×900 | 80.20% | 0.04% | 0.02% | 0.73% | 2.17% | 0 |
+| `/trending` | 390×844 | 83.10% | 6.53% | 0.08% | 0.60% | 2.33% | 0 |
+| `/categories` | 390×844 | 58.94% | 6.66% | 9.54% | 0.56% | 0.50% | 0 |
+| `/categories` | 1440×900 | 75.42% | 0.08% | 4.31% | 0.72% | 0.19% | 0 |
+| `/search/results` | 390×844 | 0.04% | 6.56% | 0.02% | 0.56% | 0.00% | 0 |
+| `/profile` | 390×844 | 65.96% | 7.10% | 20.88% | 0.78% | 1.16% | 0 |
+| `/profile/edit` | 390×844 | 92.45% | 6.33% | 0.01% | 0.61% | 0.00% | 0 |
+| `/video/[id]` | 390×844 | 38.88% | 0.05% | 6.16% | 0.10% | 0.34% | 0 |
+| `/upload` | 390×844 | 51.02% | 38.15% | 5.65% | 0.75% | 0.27% | 0 |
+| `/settings` | 390×844 | 38.52% | 45.96% | 9.92% | 0.56% | 0.72% | 0 |
+| `/settings/account` | 390×844 | 23.24% | 67.88% | 0.91% | 0.56% | 1.20% | 0 |
+| `/settings/legal` | 390×844 | 12.12% | 74.45% | 4.59% | 0.56% | 1.51% | 0 |
+| `/settings/media` | 390×844 | 89.62% | 6.36% | 0.03% | 2.32% | 0.27% | 0 |
+| `/settings/billing` | 390×844 | 65.57% | 21.43% | 1.67% | 2.81% | 1.89% | 0 |
+| `/activity` | 390×844 | 84.95% | 6.35% | 6.53% | 0.62% | 0.30% | 0 |
+| `/saved` | 390×844 | 83.10% | 6.37% | 6.50% | 2.52% | 0.19% | 0 |
+| `/pricing` | 390×844 | 21.83% | 2.62% | 62.14% | 3.08% | 1.20% | 0 |
+| `/pricing` | 1440×900 | 47.54% | 0.00% | 46.03% | 2.32% | 1.29% | 0 |
+| `/hashtags` | 390×844 | 36.47% | 6.35% | 39.93% | 0.56% | 0.20% | 0 |
+| `/legal`, `/legal/[slug]`, `/privacy`, `/about`, `/security` | 390×844 | 77.5–81.2% | 6.4–6.5% | 5.6–6.0% | 0.56% | 0.7–1.7% | 0 |
+| `/help` | 390×844 | 69.19% | 22.83% | 0.87% | 0.56% | 1.87% | 0 |
+| `/contact` | 390×844 | 51.75% | 34.16% | 5.84% | 0.56% | 0.94% | 0 |
+| `/login` | 390×844 | 91.15% | 0.01% | 0.01% | 4.89% | 0.72% | 0 |
+| `/signup` | 390×844 | 93.24% | 0.01% | 0.01% | 0.73% | 1.00% | 0 |
+| `/forgot-password` | 390×844 | 91.87% | 0.01% | 0.00% | 5.44% | 0.65% | 0 |
+| `/creator/[id]` (Aanya Rao) | 390×844 | 29.20% | 10.63% | 6.80% | 5.29% | 0.49% | 0 |
+| `/creator/[id]` | 1440×900 | 63.42% | 1.42% | 3.08% | 3.01% | 0.17% | 0 |
+| `/creator/workspace` | 390×844 | 15.53% | 75.18% | 0.35% | 2.23% | 1.06% | 0 |
+| `/creator/workspace/videos` | 390×844 | 33.86% | 57.59% | 0.31% | 0.66% | 0.16% | 0 |
+| `/creator/workspace/analytics` | 390×844 | 22.80% | 70.46% | 0.34% | 0.67% | 0.55% | 0 |
+| `/creator/setup` | 390×844 | 83.40% | 5.32% | 0.07% | 6.12% | 0.99% | 0 |
+| `/deals/[id]` | 390×844 | 89.55% | 6.39% | 0.04% | 1.72% | 0.65% | 0 |
+
+Auth reads at ~91–93% canvas because the printed form deliberately has no card
+fill — the only accent mass is the filled CTA (4.9–5.4% of the frame), which is
+the opposite ratio of a card-based page like `/settings/account` (68% surface,
+0.56% accent). That contrast is the visible proof the grammar actually changed
+rather than the palette.
+
+One permitted exception: `white` is non-zero on `/video/[id]` (2,669px, bbox
+`[73,100,681,570]`) because that box is the video poster's own pixels, not
+chrome. The same tolerance-0 scan reports `BANNED-white` hits on `/categories`
+from the `CATEGORY_ICONS` emoji glyphs, and on the auth screens from the
+component glyphs — content, not surfaces.
+
+### What these batches still cannot prove
+
+- **Anything that needs seeded content the project does not have.** `Comment`
+  and `BrandProfile` are empty project-wide, there is no `User.role = 'BRAND'`,
+  and all four `Deal` rows are `e2e-genz-deal-*` fixtures. So: comment rows
+  render their empty state (the seeded `commentCount` of 46 disagrees with the
+  table), brand profiles and brand dashboards have no subject, and deal detail
+  only renders against a fixture deal.
+- **`/brand/application`.** `getBrandFeaturesEnabled()` is false in this
+  environment, so the route 302s to `/settings` before it paints. Its `ba-*`
+  sheet is compile- and gate-verified but has zero pixels behind it. The capture
+  for it was deleted rather than committed as a screenshot of `/settings`.
+- **The studio shots use an admin fixture.** `/creator/workspace*` requires the
+  creator journey to be complete; a bare `CREATOR` role is
+  `CREATOR_SETUP_REQUIRED` and gets redirected to `/creator/setup`. The
+  captures therefore sign in an `isAdmin: true` fixture, which the journey ladder
+  exempts. The layout is real; the identity is not a creator's.
+- **`/creator/[id]` needs a session.** As a guest it 302s to `/login` (that is
+  why the first pass produced three identical `/login` frames); the committed
+  shots use the user cookie.
+- **Baselines cover 12 routes, not every route.** The rest is covered by
+  `visual/layout.visual.spec.ts` (12 contract assertions) plus these histogram
+  captures, which are evidence files, not assertions. A regression on a
+  non-baselined route would have to be caught by the gates or by looking.
+- **`/upload` and `/settings/media` are capability-gated.** Without a creator
+  capability they redirect to `/become-creator` (the first pass captured exactly
+  that, three times). The committed frames sign in with the user cookie, which
+  carries the capability, and do render the real upload/media surfaces.
+
+The 8 auth baselines are committed — `visual-login`, `visual-signup`,
+`visual-forgot-password` and `visual-login-mfa`, mobile + desktop each — every
+one regenerated in `1d173e70` alongside `auth.css`.
 

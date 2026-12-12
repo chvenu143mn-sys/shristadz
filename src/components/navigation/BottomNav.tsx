@@ -140,14 +140,12 @@ export function BottomNav() {
                 onClick={() => haptics.select()}
               >
                 <span key={active ? "on" : "off"} className={active ? "ntv-pop inline-flex" : "inline-flex"}>
-                  <Icon size={22} strokeWidth={active ? 2 : 1.75} style={{ color: active ? "var(--sh-ink)" : "var(--sh-ink2)" }} />
+                  <Icon size={22} strokeWidth={active ? 2 : 1.75} />
                 </span>
                 {href === "/activity" && unreadCount > 0 && (
                   <span className="sh-nav-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
                 )}
-                <span className="sh-nav-label" style={{ color: active ? "var(--sh-ink)" : "var(--sh-ink2)" }}>
-                  {label}
-                </span>
+                <span className="sh-nav-label">{label}</span>
               </Link>
             </li>
           );

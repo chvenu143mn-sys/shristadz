@@ -1,245 +1,574 @@
-.sh-root{
+/* ===== App shell — persistent chrome in the prototype grammar =====
+   One nav system for every route: a translucent bottom tab bar below 768px,
+   a 232px sidebar from 768px up. Both are rendered once by PersistentChrome
+   (bottom) / the layout (side) so switching tabs never remounts the nav. */
+
+.sh-root {
   --sh-bg: var(--color-bg);
   --sh-surface: var(--color-surface);
+  --sh-surface-2: var(--color-surface2);
   --sh-ink: var(--color-ink);
-  --sh-ink2: var(--color-ink2);
-  --sh-ink3: var(--color-ink3);
+  --sh-ink-2: var(--color-ink2);
+  --sh-ink-3: var(--color-ink3);
+  --sh-ink-4: var(--color-ink4);
   --sh-line: var(--color-line);
   --sh-accent: var(--color-accent);
   --sh-accent-press: var(--color-accent-press);
-  --sh-radius:var(--radius-rmd);
-  --sh-radius-pill:var(--radius-full);
-  --sh-font:var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
-  --sh-navcol:232px;
-  --sh-navpresent:0;
-  background:var(--sh-bg);
-  color:var(--sh-ink);
-  font-family:var(--sh-font);
-  min-height:100dvh;
-  overflow-x:hidden;
-  position:relative;
-  -webkit-font-smoothing:antialiased;
+  --sh-accent-ink: var(--color-accent-ink);
+  --sh-radius: var(--radius-rmd);
+  --sh-radius-pill: var(--radius-full);
+  --sh-font: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --sh-display-font: var(--font-display), sans-serif;
+  --sh-nav-h: 63px;
+  --sh-navcol: 232px;
+  --sh-navpresent: 0;
+  background: var(--sh-bg);
+  color: var(--sh-ink);
+  font-family: var(--sh-font);
+  min-height: 100dvh;
+  overflow-x: hidden;
+  position: relative;
+  -webkit-font-smoothing: antialiased;
 }
-/* persistent bottom chrome: same nav instance on every route; feed pages
-   reserve its height via .fn-root padding so the nav never overlaps content.
-   Rendered OUTSIDE .sh-root, so it reads --color-* directly rather than the
-   --sh-* aliases that only resolve inside .sh-root. */
-.chrome-bottom{
-  position:fixed;
-  left:0;right:0;bottom:0;
-  z-index:var(--z-nav);
-  display:flex;justify-content:center;
-  border-top:1px solid var(--color-line);
-  background:var(--color-bg);
-  padding-bottom:env(safe-area-inset-bottom);
+
+.sh-root * {
+  box-sizing: border-box;
 }
-/* Tablet + desktop: bottom nav hidden — the 232px SideNav takes over
-   from 768px up (labeled links beat icon-only rails on touch). */
-@media(min-width:768px){.chrome-bottom{display:none}}
+
+/* ---------- bottom tab bar ----------
+   Rendered OUTSIDE .sh-root, so it reads --color-* directly instead of the
+   --sh-* aliases that only resolve inside the shell. */
+
+.chrome-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-nav);
+  display: flex;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .chrome-bottom {
+    background: var(--color-surface);
+  }
+}
+
 /* iOS Safari (browser mode): with viewport-fit=cover the layout viewport
    extends UNDER the bottom tab bar, so a fixed bottom:0 nav renders behind
    the expanded tab bar and looks cropped. Anchor to the dynamic viewport
    instead: (100lvh - 100dvh) = expanded toolbar height, 0 once the bar
-   retracts on scroll, and always 0 in standalone PWA (no toolbars) and on
-   iPad/desktop-class Safari. Chromium/Firefox never match this @supports
-   (they already keep fixed bars above their URL bars). iOS < 15.4 lacks
-   lvh/dvh units — declaration drops, bottom:0 fallback. */
+   retracts on scroll, and always 0 in standalone PWA and desktop Safari. */
 @supports (-webkit-touch-callout: none) {
-  .chrome-bottom { bottom: calc(100lvh - 100dvh); }
+  .chrome-bottom {
+    bottom: calc(100lvh - 100dvh);
+  }
 }
-.sh-root *{box-sizing:border-box}
-.sh-main{max-width:520px;margin:0 auto;width:100%;padding-bottom:calc(63px + env(safe-area-inset-bottom) + 12px)}
-@media(min-width:768px){
-  .sh-root{padding-left:var(--sh-navcol,232px);--sh-navpresent:1}
-  .sh-main{max-width:none;padding:0 clamp(20px,3vw,56px)}
-}
-.sh-nav{
-  --sh-bg: var(--color-bg);
-  --sh-surface: var(--color-surface);
-  --sh-ink: var(--color-ink);
-  --sh-ink2: var(--color-ink2);
-  --sh-ink3: var(--color-ink3);
-  --sh-line: var(--color-line);
-  --sh-accent: var(--color-accent);
-  --sh-accent-press: var(--color-accent-press);
-  width:100%;
-  display:flex;justify-content:center;
-  background:transparent;
-}
-@media(min-width:768px){.sh-nav{display:none}}
-.sh-nav-list{
-  display:flex;align-items:stretch;justify-content:space-between;
-  width:100%;max-width:480px;
-  padding:0 8px;
-  margin:0;list-style:none;
-}
-.sh-nav-li{flex:1;display:flex;justify-content:center}
-.sh-nav-li--primary{padding:8px 0}
-.sh-nav-link{
-  position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;
-  width:100%;padding:10px 0;
-  color:var(--sh-ink2);text-decoration:none;
-  transition:color 150ms ease;
-}
-.sh-nav-link.active{color:var(--sh-ink)}
-.sh-nav-link:focus-visible{outline:2px solid rgba(245,243,239,0.9);outline-offset:2px}
-.sh-nav-label{font-size:10px;font-weight:600;line-height:1}
-.sh-nav-cta{
-  display:flex;align-items:center;justify-content:center;
-  width:46px;height:46px;flex:none;position:relative;
-  border-radius:var(--radius-rmd);background:var(--color-accent-cta);color:var(--color-accent-ink);
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
-  transition:transform 120ms ease,background 150ms ease;
-}
-.sh-nav-cta:active{transform:scale(0.95);background:var(--sh-accent-press)}
-.sh-nav-badge{
-  position:absolute;top:-2px;right:50%;transform:translateX(12px);
-  min-width:16px;height:16px;padding:0 4px;
-  display:flex;align-items:center;justify-content:center;
-  border-radius:var(--radius-full);background:var(--color-ink);color:var(--color-bg);
-  font-size:10px;font-weight:700;line-height:1;
-}
-@media(prefers-reduced-motion:reduce){.sh-nav-link,.sh-nav-cta{transition:none!important}}
 
-/* Sidebar navigation — same destinations as BottomNav, from 768px up
-   (tablet + desktop share one nav system).
-   Self-contained: declares its own --sh-* tokens so it renders identically
-   on shell pages (.sh-root parent) AND on /feed (.fn-root parent). */
-.sh-sidenav{
+/* Tablet + desktop: bottom nav hidden — the sidebar takes over from 768px
+   up (labeled links beat icon-only rails on touch). */
+@media (min-width: 768px) {
+  .chrome-bottom {
+    display: none;
+  }
+}
+
+.sh-main {
+  max-width: 520px;
+  margin: 0 auto;
+  width: 100%;
+  padding-bottom: calc(63px + env(safe-area-inset-bottom, 0px) + 12px);
+}
+
+@media (min-width: 768px) {
+  .sh-root {
+    padding-left: var(--sh-navcol, 232px);
+    --sh-navpresent: 1;
+  }
+
+  .sh-main {
+    max-width: none;
+    padding: 0 clamp(20px, 3vw, 56px);
+  }
+}
+
+.sh-nav {
+  --sh-ink: var(--color-ink);
+  --sh-ink-4: var(--color-ink4);
+  --sh-accent: var(--color-accent);
+  width: 100%;
+  max-width: 520px;
+  height: var(--sh-nav-h, 63px);
+  display: flex;
+  justify-content: center;
+  background: transparent;
+}
+
+@media (min-width: 768px) {
+  .sh-nav {
+    display: none;
+  }
+}
+
+.sh-nav-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr 1fr 1fr;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 4px;
+  margin: 0;
+  list-style: none;
+}
+
+.sh-nav-li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.sh-nav-li--primary {
+  align-self: center;
+}
+
+.sh-nav-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  min-height: 52px;
+  color: var(--sh-ink-4, var(--color-ink4));
+  text-decoration: none;
+  transition: color var(--dur-state) var(--ease-calm);
+}
+
+.sh-nav-link svg {
+  width: 22px;
+  height: 22px;
+  transition:
+    stroke-width var(--dur-state) var(--ease-calm),
+    transform var(--dur-state) var(--ease-spring);
+}
+
+.sh-nav-link:active svg {
+  transform: scale(0.86);
+}
+
+.sh-nav-link.active {
+  color: var(--sh-accent, var(--color-accent));
+}
+
+.sh-nav-link.active svg {
+  stroke-width: 2.5;
+}
+
+.sh-nav-link:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-rmd);
+}
+
+.sh-nav-label {
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: inherit;
+}
+
+.sh-nav-link.active .sh-nav-label {
+  font-weight: 650;
+}
+
+.sh-nav-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  position: relative;
+  border-radius: var(--radius-rmd);
+  background: var(--color-accent-cta);
+  color: var(--color-accent-ink);
+  box-shadow: 0 2px 10px var(--color-scrim);
+  transform: translateY(-6px);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    transform var(--dur-state) var(--ease-spring),
+    background var(--dur-state) var(--ease-calm);
+}
+
+.sh-nav-cta:active {
+  transform: translateY(-3px) scale(0.94);
+  background: var(--color-accent-press);
+}
+
+.sh-nav-badge {
+  position: absolute;
+  top: 6px;
+  right: 50%;
+  transform: translateX(14px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-cta);
+  color: var(--color-accent-ink);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ---------- sidebar (tablet + desktop) ----------
+   Self-contained token block: the sidebar renders on shell pages
+   (.sh-root parent) and on /feed (.fn-root parent). */
+
+.sh-sidenav {
   --sh-bg: var(--color-bg);
   --sh-surface: var(--color-surface);
   --sh-ink: var(--color-ink);
-  --sh-ink2: var(--color-ink2);
-  --sh-ink3: var(--color-ink3);
+  --sh-ink-2: var(--color-ink2);
+  --sh-ink-3: var(--color-ink3);
   --sh-line: var(--color-line);
   --sh-accent: var(--color-accent);
   --sh-accent-press: var(--color-accent-press);
-  --sh-radius:var(--radius-rmd);
-  --sh-radius-pill:var(--radius-full);
-  --sh-navcol:232px;
-  display:none;
+  --sh-radius: var(--radius-rmd);
+  --sh-radius-pill: var(--radius-full);
+  --sh-display-font: var(--font-display), sans-serif;
+  --sh-navcol: 232px;
+  display: none;
 }
-@media(min-width:768px){
-  .sh-sidenav{
-    display:flex;flex-direction:column;
-    position:fixed;left:0;top:0;bottom:0;width:var(--sh-navcol,232px);z-index: var(--z-nav);
-    padding:20px 12px 20px 16px;
-    border-right:1px solid var(--sh-line);
-    background:var(--sh-bg);
+
+@media (min-width: 768px) {
+  .sh-sidenav {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--sh-navcol, 232px);
+    z-index: var(--z-nav);
+    padding: 20px 12px 20px 16px;
+    border-right: 1px solid var(--sh-line);
+    background: var(--sh-bg);
   }
-  .sh-sidenav-brand{
-    display:flex;align-items:center;gap:10px;
-    padding:4px 8px 20px;
-    color:var(--sh-ink);text-decoration:none;
+
+  .sh-sidenav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 8px 22px;
+    color: var(--sh-ink);
+    text-decoration: none;
   }
-  .sh-sidenav-brand svg{flex:none}
-  .sh-sidenav-brandText{
-    font-size:19px;font-weight:700;letter-spacing:-0.02em;line-height:1;
+
+  .sh-sidenav-brand svg {
+    flex: none;
   }
-  .sh-sidenav-list{
-    display:flex;flex-direction:column;gap:2px;
-    margin:0;padding:0;list-style:none;
+
+  .sh-sidenav-brandText {
+    font-family: var(--sh-display-font);
+    font-size: 20px;
+    font-weight: 800;
+    font-variation-settings: "wdth" 88, "opsz" 24;
+    letter-spacing: -0.055em;
+    line-height: 1;
   }
-  .sh-sidenav-li{display:flex}
-  .sh-sidenav-link{
-    display:flex;align-items:center;gap:12px;
-    width:100%;height:44px;padding:0 12px;
-    border-radius:var(--sh-radius);
-    color:var(--sh-ink2);text-decoration:none;
-    font-size:14.5px;font-weight:600;letter-spacing:-0.01em;
-    transition:background 150ms ease,color 150ms ease;
+
+  .sh-sidenav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .sh-sidenav-link:hover{background:var(--sh-surface);color:var(--sh-ink)}
-  .sh-sidenav-link.active{color:var(--sh-ink);font-weight:700}
-  .sh-sidenav-link.active::before{
-    content:"";position:absolute;
+
+  .sh-sidenav-li {
+    display: flex;
+    position: relative;
   }
-  .sh-sidenav-li{position:relative}
-  .sh-sidenav-link.active{position:relative}
-  .sh-sidenav-link.active::after{
-    content:"";position:absolute;left:0;top:12px;bottom:12px;width:2.5px;
-    border-radius:2px;background:var(--sh-ink);
+
+  .sh-sidenav-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: var(--sh-radius);
+    color: var(--sh-ink-2);
+    text-decoration: none;
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition:
+      background var(--dur-state) var(--ease-calm),
+      color var(--dur-state) var(--ease-calm);
   }
-  .sh-sidenav-link:focus-visible{outline:2px solid rgba(245,243,239,0.9);outline-offset:2px}
-  .sh-sidenav-badge{
-    position:absolute;right:10px;top:50%;transform:translateY(-50%);
-    min-width:18px;height:18px;padding:0 5px;
-    display:flex;align-items:center;justify-content:center;
-    border-radius:var(--radius-full);background:var(--color-ink);color:var(--color-bg);
-    font-size:10px;font-weight:700;line-height:1;
+
+  .sh-sidenav-link:hover {
+    background: var(--sh-surface);
+    color: var(--sh-ink);
   }
-  .sh-sidenav-spacer{flex:1}
-  .sh-sidenav-cta{
-    display:flex;align-items:center;justify-content:center;gap:0;
-    height:46px;width:100%;margin-top:8px;
-    border-radius:var(--sh-radius);
-    background:var(--color-accent-cta);color:var(--color-accent-ink);
-    font-size:14px;font-weight:700;letter-spacing:-0.01em;text-decoration:none;
-    transition:transform 120ms ease,background 150ms ease;
+
+  .sh-sidenav-link.active {
+    color: var(--sh-ink);
+    font-weight: 700;
   }
-  .sh-sidenav-cta:hover{background:var(--sh-accent-press)}
-  .sh-sidenav-cta:active{transform:scale(0.98);background:var(--sh-accent-press)}
-  .sh-sidenav-foot{
-    padding:16px 12px 0;border-top:1px solid var(--sh-line);
-    display:flex;flex-direction:column;gap:2px;
+
+  .sh-sidenav-link.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 2.5px;
+    border-radius: 2px;
+    background: var(--sh-accent);
   }
-  .sh-sidenav-footLink{
-    position:relative;
-    display:flex;align-items:center;gap:12px;
-    height:40px;padding:0 12px;border-radius:var(--sh-radius);
-    color:var(--sh-ink3);text-decoration:none;
-    font-size:13.5px;font-weight:600;
-    transition:background 150ms ease,color 150ms ease;
+
+  .sh-sidenav-link:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
   }
-  .sh-sidenav-footLink::after{content:"";position:absolute;inset:-2px 0}
-  .sh-sidenav-footLink:hover{background:var(--sh-surface);color:var(--sh-ink)}
+
+  .sh-sidenav-badge {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-full);
+    background: var(--color-accent-cta);
+    color: var(--color-accent-ink);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .sh-sidenav-spacer {
+    flex: 1;
+  }
+
+  .sh-sidenav-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 46px;
+    width: 100%;
+    margin-top: 8px;
+    border-radius: var(--sh-radius);
+    background: var(--color-accent-cta);
+    color: var(--color-accent-ink);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    transition:
+      transform var(--dur-state) var(--ease-spring),
+      background var(--dur-state) var(--ease-calm);
+  }
+
+  .sh-sidenav-cta:hover {
+    background: var(--color-accent-press);
+  }
+
+  .sh-sidenav-cta:active {
+    transform: scale(0.98);
+    background: var(--color-accent-press);
+  }
+
+  .sh-sidenav-foot {
+    padding: 16px 12px 0;
+    border-top: 1px solid var(--sh-line);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .sh-sidenav-footLink {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: var(--sh-radius);
+    color: var(--sh-ink-3);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    transition:
+      background var(--dur-state) var(--ease-calm),
+      color var(--dur-state) var(--ease-calm);
+  }
+
+  .sh-sidenav-footLink::after {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
+  }
+
+  .sh-sidenav-footLink:hover {
+    background: var(--sh-surface);
+    color: var(--sh-ink);
+  }
 }
-@media(prefers-reduced-motion:reduce){.sh-sidenav-link,.sh-sidenav-cta{transition:none!important}}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-nav-link,
+  .sh-nav-link svg,
+  .sh-nav-cta,
+  .sh-sidenav-link,
+  .sh-sidenav-cta {
+    transition: none !important;
+  }
+}
 
 /* ===== Route transition feedback (instant on nav tap) ===== */
-.route-transition{
-  position:fixed;inset:0;z-index:var(--z-header);
-  pointer-events:none;
+
+.route-transition {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-header);
+  pointer-events: none;
 }
-.route-transition-bar{
-  position:absolute;top:0;left:0;right:0;height:2.5px;
-  background: var(--sh-accent);
-  animation: rt-slide 700ms cubic-bezier(.4,0,.2,1) infinite;
+
+.route-transition-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: var(--color-accent);
+  animation: rt-slide 700ms var(--ease-calm) infinite;
 }
-@keyframes rt-slide{
-  0%{transform:scaleX(0);transform-origin:left}
-  50%{transform:scaleX(1);transform-origin:left}
-  51%{transform-origin:right}
-  100%{transform:scaleX(0);transform-origin:right}
+
+@keyframes rt-slide {
+  0% {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  50% {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  51% {
+    transform-origin: right;
+  }
+
+  100% {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
 }
-@media(prefers-reduced-motion:reduce){
-  .route-transition-bar{animation:rt-blink 900ms ease-in-out infinite}
-  @keyframes rt-blink{0%,100%{opacity:.2}50%{opacity:1}}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-transition-bar {
+    animation: rt-blink 900ms ease-in-out infinite;
+  }
+
+  @keyframes rt-blink {
+    0%,
+    100% {
+      opacity: 0.2;
+    }
+
+    50% {
+      opacity: 1;
+    }
+  }
 }
 
 /* ===== Pull-to-refresh (in-app, browse pages only — never the video feed) ===== */
-.ptr{
-  position:fixed;
-  top:0;left:0;right:0;
-  height:0;
-  z-index:var(--z-nav);
-  pointer-events:none;
+
+.ptr {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  z-index: var(--z-nav);
+  pointer-events: none;
 }
-.ptr-spinner{
-  position:absolute;
-  top:0;left:50%;
-  width:36px;height:36px;
-  margin-top:-44px;
-  display:flex;align-items:center;justify-content:center;
-  border-radius:50%;
-  background:var(--sh-surface,#17171B);
-  border:1px solid var(--sh-line,rgba(245,243,239,.08));
-  color:var(--sh-ink,#F5F3EF);
-  box-shadow:0 4px 16px rgba(0,0,0,.5);
-  opacity:0;
-  transition:opacity 120ms ease;
+
+.ptr-spinner {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  margin-top: -44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--sh-surface, var(--color-surface));
+  border: 1px solid var(--sh-line, var(--color-line));
+  color: var(--sh-ink, var(--color-ink));
+  box-shadow: var(--shadow-card);
+  opacity: 0;
+  transition: opacity var(--dur-micro) var(--ease-calm);
 }
-.ptr-spin{animation:ptr-rotate .8s linear infinite}
-@keyframes ptr-rotate{to{transform:rotate(360deg)}}
-@media(min-width:1024px){.ptr{display:none}}
-@media(prefers-reduced-motion:reduce){.ptr-spin{animation:ptr-blink 1s ease-in-out infinite}@keyframes ptr-blink{0%,100%{opacity:.4}50%{opacity:1}}}
+
+.ptr-spin {
+  animation: ptr-rotate 0.8s linear infinite;
+}
+
+@keyframes ptr-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (min-width: 1024px) {
+  .ptr {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptr-spin {
+    animation: ptr-blink 1s ease-in-out infinite;
+  }
+
+  @keyframes ptr-blink {
+    0%,
+    100% {
+      opacity: 0.4;
+    }
+
+    50% {
+      opacity: 1;
+    }
+  }
+}

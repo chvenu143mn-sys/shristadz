@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Clock, FileText, ShieldCheck } from "lucide-react";
@@ -10,6 +10,7 @@ import { mapSubmitError, validateBrandApplication } from "@/lib/applications";
 import { CATEGORIES_FALLBACK } from "@/constants";
 import { MinorConfirmation } from "@/components/MinorConfirmation";
 import "@/features/auth/auth.css";
+import "@/features/brand/application.css";
 
 export type BrandApplicationView =
   | "intro"
@@ -68,10 +69,6 @@ const INTRO_POINTS = [
   { icon: ShieldCheck, text: MODERATION_LINE },
   { icon: FileText, text: COLLECTED_LINE },
 ];
-
-const fieldLabel: CSSProperties = { fontSize: 13, fontWeight: 600, color: "var(--au-ink-2)" };
-const rowLabel: CSSProperties = { fontSize: 12, color: "var(--au-ink-3)" };
-const rowValue: CSSProperties = { fontSize: 14, fontWeight: 600, color: "var(--au-ink)" };
 
 function formatDate(value?: string | null): string | null {
   if (!value) return null;
@@ -311,7 +308,7 @@ export function BrandApplicationClient({
   const formView = view === "form" || view === "needs-changes";
 
   return (
-    <main className="au-root">
+    <main className="au-root ba-root">
       <div className="au-backRow">
         <button type="button" onClick={goBack} aria-label="Back" className="au-backBtn">
           <ChevronLeft size={22} strokeWidth={2} />
@@ -328,27 +325,12 @@ export function BrandApplicationClient({
                   Bring your products to Getnayi and let creators show them in videos.
                 </p>
               </div>
-              <div className="au-card" style={{ padding: 16, marginBottom: 20, textAlign: "left" }}>
-                <ul
-                  style={{
-                    listStyle: "none",
-                    margin: 0,
-                    padding: 0,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 14,
-                  }}
-                >
+              <div className="au-card ba-card">
+                <ul className="ba-points">
                   {INTRO_POINTS.map((point) => (
-                    <li key={point.text} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                      <point.icon
-                        size={16}
-                        aria-hidden="true"
-                        style={{ color: "var(--au-ink-3)", marginTop: 3, flex: "none" }}
-                      />
-                      <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--au-ink-2)" }}>
-                        {point.text}
-                      </span>
+                    <li key={point.text} className="ba-point">
+                      <point.icon size={16} aria-hidden="true" className="ba-point__icon" />
+                      <span className="ba-point__text">{point.text}</span>
                     </li>
                   ))}
                 </ul>
@@ -373,13 +355,9 @@ export function BrandApplicationClient({
               </div>
 
               {view === "needs-changes" && (
-                <div
-                  className="au-card"
-                  style={{ padding: 16, marginBottom: 16, textAlign: "left" }}
-                  role="status"
-                >
-                  <p style={{ margin: "0 0 6px", ...rowLabel, fontWeight: 600 }}>What to fix</p>
-                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "var(--au-ink)" }}>
+                <div className="au-card ba-card ba-note" role="status">
+                  <p className="ba-note__t">What to fix</p>
+                  <p className="ba-note__b">
                     {application?.rejectionReason || initial?.rejectionReason || MODERATION_LINE}
                   </p>
                 </div>
@@ -393,7 +371,7 @@ export function BrandApplicationClient({
                 )}
 
                 <div className="au-field">
-                  <label htmlFor="ba-brand" style={fieldLabel}>
+                  <label htmlFor="ba-brand" className="ba-label">
                     Brand name
                   </label>
                   <div className="au-fieldBox">
@@ -410,7 +388,7 @@ export function BrandApplicationClient({
                 </div>
 
                 <div className="au-field">
-                  <label htmlFor="ba-website" style={fieldLabel}>
+                  <label htmlFor="ba-website" className="ba-label">
                     Website
                   </label>
                   <div className="au-fieldBox">
@@ -427,7 +405,7 @@ export function BrandApplicationClient({
                 </div>
 
                 <div className="au-field">
-                  <label htmlFor="ba-category" style={fieldLabel}>
+                  <label htmlFor="ba-category" className="ba-label">
                     Category
                   </label>
                   <div className="au-fieldBox">
@@ -448,7 +426,7 @@ export function BrandApplicationClient({
                 </div>
 
                 <div className="au-field">
-                  <label htmlFor="ba-email" style={fieldLabel}>
+                  <label htmlFor="ba-email" className="ba-label">
                     Contact email
                   </label>
                   <div className="au-fieldBox">
@@ -466,30 +444,20 @@ export function BrandApplicationClient({
                 </div>
 
                 <div className="au-field">
-                  <label htmlFor="ba-pitch" style={fieldLabel}>
+                  <label htmlFor="ba-pitch" className="ba-label">
                     Pitch
                   </label>
-                  <div
-                    className="au-fieldBox"
-                    style={{
-                      height: "auto",
-                      flexDirection: "column",
-                      alignItems: "stretch",
-                      gap: 4,
-                      padding: "10px 14px",
-                    }}
-                  >
+                  <div className="au-fieldBox ba-fieldBox">
                     <textarea
                       id="ba-pitch"
-                      className="au-input"
-                      style={{ height: 112, flex: "none", lineHeight: 1.5, resize: "vertical" }}
+                      className="au-input ba-textarea"
                       rows={4}
                       maxLength={240}
                       value={form.pitch}
                       onChange={(event) => update("pitch", event.target.value)}
                       placeholder="What does your brand sell, and what are you looking for?"
                     />
-                    <span style={{ fontSize: 11, color: "var(--au-ink-3)", textAlign: "right" }}>
+                    <span className="ba-count">
                       {form.pitch.length}/240
                     </span>
                   </div>
@@ -511,27 +479,18 @@ export function BrandApplicationClient({
                 <h1 className="au-title">Pending review</h1>
                 <p className="au-sub">Your application is with our review team.</p>
               </div>
-              <div className="au-card" style={{ padding: 16, marginBottom: 16, textAlign: "left" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div className="au-card ba-card">
+                <div className="ba-rows">
                   {summaryRows.map((row) =>
                     row.value ? (
-                      <div key={row.label} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                        <span style={rowLabel}>{row.label}</span>
-                        <span style={rowValue}>{row.value}</span>
+                      <div key={row.label} className="ba-row">
+                        <span className="ba-row__l">{row.label}</span>
+                        <span className="ba-row__v">{row.value}</span>
                       </div>
                     ) : null
                   )}
                 </div>
-                <p
-                  style={{
-                    margin: "16px 0 0",
-                    fontSize: 13,
-                    lineHeight: 1.5,
-                    color: "var(--au-ink-2)",
-                  }}
-                >
-                  {TIMING_LINE}
-                </p>
+                <p className="ba-note__b ba-note__b--gap">{TIMING_LINE}</p>
               </div>
               <Link href="/settings" className="au-btn au-btn--ghost">
                 Back to Settings
@@ -549,9 +508,9 @@ export function BrandApplicationClient({
               </div>
 
               {!initial?.brandProfileComplete && (
-                <div className="au-card" style={{ padding: 16, marginBottom: 16, textAlign: "left" }}>
-                  <h2 className="au-title" style={{ fontSize: 18, marginBottom: 16 }}>Complete your brand profile</h2>
-                  <p className="au-sub" style={{ marginBottom: 16 }}>
+                <div className="au-card ba-card">
+                  <h2 className="au-title ba-title-sm">Complete your brand profile</h2>
+                  <p className="au-sub ba-sub-sm">
                     This helps creators find your products and verify your brand.
                   </p>
 
@@ -563,7 +522,7 @@ export function BrandApplicationClient({
                     )}
 
                     <div className="au-field">
-                      <label htmlFor="pp-brandName" style={fieldLabel}>
+                      <label htmlFor="pp-brandName" className="ba-label">
                         Brand name *
                       </label>
                       <div className="au-fieldBox">
@@ -581,7 +540,7 @@ export function BrandApplicationClient({
                     </div>
 
                     <div className="au-field">
-                      <label htmlFor="pp-category" style={fieldLabel}>
+                      <label htmlFor="pp-category" className="ba-label">
                         Category *
                       </label>
                       <div className="au-fieldBox">
@@ -602,7 +561,7 @@ export function BrandApplicationClient({
                     </div>
 
                     <div className="au-field">
-                      <label htmlFor="pp-website" style={fieldLabel}>
+                      <label htmlFor="pp-website" className="ba-label">
                         Website
                       </label>
                       <div className="au-fieldBox">
@@ -619,30 +578,20 @@ export function BrandApplicationClient({
                     </div>
 
                     <div className="au-field">
-                      <label htmlFor="pp-description" style={fieldLabel}>
+                      <label htmlFor="pp-description" className="ba-label">
                         Description
                       </label>
-                      <div
-                        className="au-fieldBox"
-                        style={{
-                          height: "auto",
-                          flexDirection: "column",
-                          alignItems: "stretch",
-                          gap: 4,
-                          padding: "10px 14px",
-                        }}
-                      >
+                      <div className="au-fieldBox ba-fieldBox">
                         <textarea
                           id="pp-description"
-                          className="au-input"
-                          style={{ height: 112, flex: "none", lineHeight: 1.5, resize: "vertical" }}
+                          className="au-input ba-textarea"
                           rows={4}
                           maxLength={500}
                           value={profileForm.description}
                           onChange={(event) => updateProfile("description", event.target.value)}
                           placeholder="Briefly describe your brand"
                         />
-                        <span style={{ fontSize: 11, color: "var(--au-ink-3)", textAlign: "right" }}>
+                        <span className="ba-count">
                           {profileForm.description.length}/500
                         </span>
                       </div>

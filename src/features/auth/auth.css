@@ -11,7 +11,10 @@
   --au-ink: var(--color-ink);
   --au-ink-2: var(--color-ink2);
   --au-ink-3: var(--color-ink3);
+  --au-ink-4: var(--color-ink4);
   --au-line: var(--color-line);
+  /* Inherited alias: historically mapped to the glass fill, not the line token.
+     Printed rules read var(--color-line-strong) directly. */
   --au-line-strong: var(--color-glass-fill);
   --au-accent: var(--color-accent);
   --au-accent-cta: var(--color-accent-cta);
@@ -20,6 +23,7 @@
   --au-danger: var(--color-error);
   --au-success: var(--color-success);
   --au-radius: var(--radius-rmd);
+  --au-radius-sm: var(--radius-rsm);
   --au-radius-lg: var(--radius-rlg);
   --au-radius-pill: var(--radius-full);
   --au-font: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
@@ -34,6 +38,7 @@
   --au-ink: var(--color-ink);
   --au-ink-2: var(--color-ink2);
   --au-ink-3: var(--color-ink3);
+  --au-ink-4: var(--color-ink4);
   --au-line: var(--color-line);
   --au-line-strong: var(--color-glass-fill);
   --au-accent: var(--color-accent);
@@ -43,6 +48,7 @@
   --au-danger: var(--color-error);
   --au-success: var(--color-success);
   --au-radius: var(--radius-rmd);
+  --au-radius-sm: var(--radius-rsm);
   --au-radius-lg: var(--radius-rlg);
   --au-radius-pill: var(--radius-full);
   --au-font: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
@@ -70,13 +76,16 @@
   outline-offset: 2px;
 }
 
+/* Masthead — 62px printed bar; the button sits optically flush with the
+   form column below it. */
 .au-backRow {
   display: flex;
   align-items: center;
-  padding-left: 8px;
-  padding-right: 8px;
-  padding-top: calc(10px + env(safe-area-inset-top));
-  min-height: 44px;
+  width: 100%;
+  max-width: 504px;
+  margin: 0 auto;
+  min-height: 62px;
+  padding: env(safe-area-inset-top) 22px 0;
 }
 
 .au-backBtn {
@@ -85,12 +94,13 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  margin-left: -12px;
   border: 0;
+  border-radius: var(--au-radius);
   background: transparent;
   color: var(--au-ink-2);
   cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
+  transition: background var(--dur-state) var(--ease-calm), color var(--dur-state) var(--ease-calm);
 }
 
 .au-backBtn:hover {
@@ -98,63 +108,92 @@
   color: var(--au-ink);
 }
 
+.au-backBtn:active {
+  background: var(--au-surface-3);
+}
+
 .au-outer {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-left: 24px;
-  padding-right: 24px;
+  width: 100%;
+  padding-left: 22px;
+  padding-right: 22px;
 }
 
 .au-shell {
   width: 100%;
-  max-width: 400px;
+  max-width: 460px;
   display: flex;
   flex-direction: column;
   flex: 1;
-  align-items: center;
+  align-items: stretch;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
 }
 
 .au-header {
-  margin-bottom: 32px;
-  text-align: center;
   width: 100%;
+  margin-bottom: 26px;
+  text-align: left;
+}
+
+.au-brandWordmark {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 20px;
+}
+
+/* Height is set inline by AuthBrand, so only the stack spacing is CSS-owned. */
+.au-header .au-brandWordmark {
+  margin-bottom: 22px;
+}
+
+.au-centerStack .au-brandWordmark {
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .au-eyebrow {
-  margin: 0 0 8px;
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 9px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--au-ink-2);
-  text-align: center;
+  letter-spacing: 0.02em;
+  color: var(--au-ink-3);
+  text-align: left;
 }
 
 .au-title {
   margin: 0;
   font-family: var(--au-font-display);
-  font-size: clamp(26px, 7vw, 32px);
-  line-height: 0.98;
+  font-size: clamp(28px, 8vw, 34px);
+  line-height: 0.95;
   font-weight: 800;
   font-variation-settings: "wdth" 92, "opsz" 32;
   letter-spacing: -0.035em;
   color: var(--au-ink);
-  text-align: center;
+  text-align: left;
   text-wrap: balance;
 }
 
 .au-sub {
-  margin: 8px 0 0;
-  font-size: 15px;
+  margin: 12px 0 0;
+  max-width: 34ch;
+  font-size: 14px;
   line-height: 1.5;
-  color: var(--au-ink-2);
-  text-align: center;
+  color: var(--au-ink-3);
+  text-align: left;
+  text-wrap: pretty;
 }
 
 .au-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   width: 100%;
 }
 
@@ -165,48 +204,77 @@
   width: 100%;
 }
 
+/* Consecutive ruled rows sit close together so the form reads as one printed
+   table; every other child keeps the open rhythm. */
+.au-field + .au-field {
+  margin-top: -12px;
+}
+
+/* The rule colour rides a custom property so :focus-within and the error state
+   repaint the row without repeating the border declaration. */
 .au-fieldBox {
+  --au-rule: var(--color-line-strong);
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: var(--au-radius);
-  border: 1px solid var(--au-line);
-  background: var(--au-surface);
-  transition: border-color 150ms ease, background 150ms ease;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1.4px solid var(--au-rule);
+  border-radius: 0;
+  background: transparent;
+  transition: border-color var(--dur-state) var(--ease-calm);
+}
+
+.au-field:first-child .au-fieldBox,
+.au-form > .au-fieldBox {
+  border-top: 1.4px solid var(--au-rule);
 }
 
 .au-fieldBox:focus-within {
-  border-color: var(--au-line-strong);
+  --au-rule: var(--au-accent);
 }
 
 .au-fieldBox--error {
-  border-color: var(--au-danger);
+  --au-rule: var(--au-danger);
 }
 
 .au-fieldIcon {
   flex: none;
   display: flex;
   align-items: center;
-  color: var(--au-ink-3);
+  color: var(--au-ink-4);
 }
 
 .au-input {
   flex: 1;
   min-width: 0;
+  height: 46px;
   background: transparent;
   border: 0;
   outline: none;
   color: var(--au-ink);
   font-size: 16px;
-  line-height: 1;
+  line-height: 1.2;
   font-family: inherit;
-  height: 44px;
 }
 
 .au-input::placeholder {
-  color: var(--au-ink-3);
+  color: var(--au-ink-4);
+}
+
+select.au-input {
+  height: 46px;
+  padding-right: 4px;
+  border: 0;
+  border-bottom: 1.4px solid var(--color-line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--au-ink);
+  font-size: 16px;
+  line-height: 1.2;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 /* Dark-theme autofill: override the browser's default yellow/white fill so
@@ -233,22 +301,22 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  margin-right: -6px;
+  margin-right: -12px;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--au-radius);
   background: transparent;
   color: var(--au-ink-3);
   cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
+  transition: background var(--dur-state) var(--ease-calm), color var(--dur-state) var(--ease-calm);
 }
 
 .au-iconBtn:hover {
-  background: rgba(245,243,239,0.08);
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
   color: var(--au-ink);
 }
 
 .au-iconBtn:active {
-  background: rgba(245,243,239,0.12);
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
 }
 
 .au-linkRow {
@@ -261,13 +329,16 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 4px 6px;
-  border-radius: var(--radius-rsm);
-  font-size: 12px;
-  font-weight: 600;
+  gap: 6px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 550;
   color: var(--au-ink);
-  text-decoration: none;
-  transition: opacity 150ms ease;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--dur-state) var(--ease-calm), color var(--dur-state) var(--ease-calm);
 }
 
 .au-link::after {
@@ -277,7 +348,7 @@
 }
 
 .au-link:hover {
-  opacity: 0.7;
+  text-decoration-color: var(--au-ink);
 }
 
 .au-linkMuted {
@@ -286,28 +357,23 @@
 
 .au-linkMuted:hover {
   color: var(--au-ink);
-  opacity: 1;
 }
 
-.au-error {
-  padding: 0 4px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--au-danger);
-}
-
+/* Error text is a printed marginal note: a danger rule on the leading edge. */
+.au-error,
 .au-fieldError {
-  padding: 0 4px;
-  font-size: 12px;
-  line-height: 1.4;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--au-danger);
+  font-size: 12.5px;
+  line-height: 1.45;
   color: var(--au-danger);
 }
 
 .au-fieldHelper {
-  padding: 0 4px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--color-ink3);
+  padding: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--au-ink-3);
 }
 
 .au-fieldHelper--ok {
@@ -322,24 +388,25 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 6px 4px 0;
+  padding: 2px 0 0;
 }
 
 .au-sugChip {
-  border: 1px solid var(--au-line);
-  background: var(--au-surface-2);
+  padding: 6px 11px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-rsm);
+  background: transparent;
   color: var(--au-ink-2);
-  border-radius: var(--au-radius-pill);
-  padding: 5px 10px;
   font-size: 12px;
   line-height: 1.2;
+  font-family: inherit;
   cursor: pointer;
-  transition: color 150ms ease, border-color 150ms ease;
+  transition: color var(--dur-state) var(--ease-calm), border-color var(--dur-state) var(--ease-calm);
 }
 
 .au-sugChip:hover {
   color: var(--au-ink);
-  border-color: var(--au-line-strong);
+  border-color: var(--au-ink-2);
 }
 
 .au-btn {
@@ -347,19 +414,19 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 20px;
-  border-radius: var(--au-radius);
-  border: 0;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 150ms ease, transform 120ms ease, opacity 150ms ease;
-  font-family: inherit;
-  text-decoration: none;
   width: 100%;
+  height: 54px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--au-radius);
+  font-family: var(--au-font);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--dur-state) var(--ease-calm), border-color var(--dur-state) var(--ease-calm), box-shadow var(--dur-micro) var(--ease-calm), transform var(--dur-micro) var(--ease-calm), opacity var(--dur-state) var(--ease-calm);
 }
 
 .au-btn:active {
@@ -372,9 +439,17 @@
   transform: none;
 }
 
+/* Stamped CTA: an offset rule shadow instead of the black --shadow-hard, which
+   is invisible on the near-black canvas. */
 .au-btn--primary {
   background: var(--au-accent-cta);
   color: var(--color-accent-ink);
+  font-family: var(--au-font-display);
+  font-size: 16px;
+  font-weight: 750;
+  font-variation-settings: "wdth" 94;
+  letter-spacing: -0.012em;
+  box-shadow: 3px 3px 0 var(--au-accent-soft);
 }
 
 .au-btn--primary:hover {
@@ -383,87 +458,95 @@
 
 .au-btn--primary:active {
   background: var(--au-accent-press);
+  box-shadow: 1px 1px 0 var(--au-accent-soft);
+  transform: translate(2px, 2px);
 }
 
 .au-btn--secondary {
-  background: var(--au-surface);
-  border: 1px solid var(--au-line);
+  border: 1.4px solid var(--color-line-strong);
+  background: transparent;
   color: var(--au-ink);
 }
 
 .au-btn--secondary:hover {
-  background: var(--au-surface-2);
+  border-color: var(--au-ink-2);
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
 }
 
 .au-btn--ghost {
+  border: 1.4px solid transparent;
   background: transparent;
-  border: 1px solid var(--au-line);
   color: var(--au-ink-2);
 }
 
+.au-btn--ghost:hover {
+  border-color: var(--color-line-strong);
+  color: var(--au-ink);
+}
+
 .au-btn--danger {
-  background: var(--au-danger);
-  color: var(--color-ink);
+  border: 1.4px solid var(--au-danger);
+  background: transparent;
+  color: var(--au-danger);
 }
 
 .au-btn--danger:hover {
-  opacity: 0.9;
+  background: var(--au-accent-soft);
 }
 
 .au-btn--danger:active {
-  opacity: 0.85;
-}
-
-.au-btn--ghost:hover {
-  background: var(--au-surface);
-  color: var(--au-ink);
+  background: var(--au-accent-soft);
+  transform: translate(2px, 2px);
 }
 
 .au-btnCenter {
   width: 100%;
-  max-width: 288px;
+  max-width: 100%;
   margin-left: auto;
   margin-right: auto;
 }
 
+/* Tear line between the password path and the OAuth path. */
 .au-divider {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  margin: 20px 0;
+  margin: 22px 0;
 }
 
 .au-dividerLine {
   flex: 1;
-  height: 1px;
-  background: var(--au-line);
+  height: 0;
+  border-top: 1.5px dashed var(--color-line-strong);
+  background: none;
 }
 
 .au-dividerText {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   color: var(--au-ink-3);
 }
 
 .au-footer {
   margin-top: auto;
-  padding-top: 32px;
-  padding-bottom: calc(32px + env(safe-area-inset-bottom));
-  text-align: center;
   width: 100%;
+  padding-top: 18px;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  border-top: 1.4px solid var(--au-line);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  text-align: center;
 }
 
 .au-footerText {
   font-size: 12px;
+  line-height: 1.5;
   color: var(--au-ink-3);
   text-align: center;
-  line-height: 1.5;
 }
 
 .au-legalRow {
@@ -473,15 +556,17 @@
   justify-content: center;
   gap: 8px;
   font-size: 11px;
-  color: var(--au-ink-3);
+  color: var(--au-ink-4);
 }
 
 .au-legalRow a {
   position: relative;
-  padding: 4px 6px;
-  border-radius: var(--radius-rsm);
+  padding: 2px 4px;
   color: var(--au-ink-3);
-  transition: color 150ms ease;
+  text-decoration: underline;
+  text-decoration-color: var(--au-line);
+  text-underline-offset: 3px;
+  transition: color var(--dur-state) var(--ease-calm);
 }
 
 .au-legalRow a::after {
@@ -495,20 +580,22 @@
 }
 
 .au-legalDot {
-  color: var(--au-ink-3);
+  color: var(--au-ink-4);
   font-size: 11px;
 }
 
+/* Printed sheet: a ruled block, not a floating filled card. */
 .au-card {
   width: 100%;
-  padding: 20px;
-  border-radius: var(--au-radius-lg);
-  border: 1px solid var(--au-line);
-  background: var(--au-surface);
+  padding: 18px 0;
+  border: 0;
+  border-top: 1.5px solid var(--color-line-strong);
+  border-radius: 0;
+  background: transparent;
 }
 
 .au-strength {
-  padding: 0 4px;
+  padding: 8px 0 0;
 }
 
 .au-strengthBar {
@@ -518,29 +605,29 @@
 
 .au-strengthSeg {
   flex: 1;
-  height: 4px;
-  border-radius: var(--radius-full);
+  height: 3px;
+  border-radius: var(--radius-rsm);
   background: var(--au-surface-3);
-  transition: background 150ms ease;
+  transition: background var(--dur-state) var(--ease-calm);
 }
 
 .au-strengthLabel {
-  margin: 6px 0 0;
-  font-size: 11px;
-  color: var(--au-ink-3);
+  margin: 7px 0 0;
+  font-size: 11.5px;
   line-height: 1.4;
+  color: var(--au-ink-3);
 }
 
 .au-strengthLabel strong {
-  color: var(--au-ink-2);
   font-weight: 600;
+  color: var(--au-ink-2);
 }
 
 .au-checkboxRow {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 4px;
+  gap: 10px;
+  padding: 2px 0;
   cursor: pointer;
 }
 
@@ -549,19 +636,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  margin-top: 2px;
-  border-radius: var(--radius-rsm);
-  border: 1px solid var(--au-line-strong);
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 1.4px solid var(--color-line-strong);
+  border-radius: var(--au-radius-sm);
   background: transparent;
-  transition: background 150ms ease, border-color 150ms ease;
+  transition: background var(--dur-state) var(--ease-calm), border-color var(--dur-state) var(--ease-calm);
 }
 
 .au-checkboxBox--checked {
-  background: var(--au-ink);
-  border-color: var(--au-ink);
-  color: var(--au-bg);
+  background: var(--au-accent);
+  border-color: var(--au-accent);
+  color: var(--color-accent-ink);
 }
 
 .au-checkboxBox--error {
@@ -569,7 +656,7 @@
 }
 
 .au-checkboxText {
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--au-ink-2);
 }
@@ -577,35 +664,39 @@
 .au-checkboxText a {
   font-weight: 600;
   color: var(--au-ink);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--au-line);
+  text-underline-offset: 2px;
 }
 
 .au-checkboxText a:hover {
-  opacity: 0.7;
+  text-decoration-color: var(--au-ink);
 }
 
 .au-termsNotice {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--au-ink-2);
+  color: var(--au-ink-3);
 }
 
 .au-termsNotice a {
   font-weight: 600;
   color: var(--au-ink);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--au-line);
+  text-underline-offset: 2px;
 }
 
 .au-termsNotice a:hover {
-  opacity: 0.7;
+  text-decoration-color: var(--au-ink);
 }
 
 .au-chipRow {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 .au-chip {
@@ -613,18 +704,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 32px;
+  height: 34px;
   padding: 0 14px;
+  border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-full);
-  border: 1px solid var(--au-line);
-  background: var(--au-surface);
+  background: transparent;
   color: var(--au-ink-2);
   font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
   font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-state) var(--ease-calm), color var(--dur-state) var(--ease-calm), border-color var(--dur-state) var(--ease-calm);
 }
 
 .au-chip::after {
@@ -634,7 +725,7 @@
 }
 
 .au-chip:hover {
-  border-color: var(--au-line-strong);
+  border-color: var(--au-ink-2);
   color: var(--au-ink);
 }
 
@@ -646,9 +737,9 @@
 
 .au-onboardingBodyText {
   margin: 12px 0 0;
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.6;
-  color: var(--au-ink-2);
+  color: var(--au-ink-3);
 }
 
 .au-onboardingFooter {
@@ -670,8 +761,8 @@
   width: 6px;
   height: 6px;
   border-radius: var(--radius-full);
-  background: var(--au-ink-3);
-  transition: background 200ms ease, width 200ms ease;
+  background: var(--au-ink-4);
+  transition: background var(--dur-state) var(--ease-calm), width var(--dur-sheet) var(--ease-spring);
 }
 
 .au-dot--active {
@@ -688,6 +779,8 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Verify screens are the same printed sheet: an outlined stamp, a display
+   headline and raw ruled blocks instead of filled cards. */
 .au-verifyRoot {
   min-height: 100dvh;
   display: flex;
@@ -696,12 +789,12 @@
   background: var(--au-bg);
   color: var(--au-ink);
   font-family: var(--au-font);
-  padding: 64px 24px;
+  padding: 56px 22px calc(40px + env(safe-area-inset-bottom));
 }
 
 .au-verifyShell {
   width: 100%;
-  max-width: 400px;
+  max-width: 440px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -711,9 +804,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
+  width: 58px;
+  height: 58px;
+  border-radius: var(--au-radius-lg);
   background: var(--au-accent-soft);
   color: var(--au-accent);
 }
@@ -721,43 +814,49 @@
 .au-verifyTitle {
   margin: 20px 0 0;
   font-family: var(--au-font-display);
-  font-size: 22px;
+  font-size: clamp(24px, 6.5vw, 30px);
   font-weight: 800;
+  line-height: 0.98;
   font-variation-settings: "wdth" 92, "opsz" 32;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-  text-align: center;
+  letter-spacing: -0.035em;
   color: var(--au-ink);
+  text-align: center;
   text-wrap: balance;
 }
 
 .au-verifySub {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
+  max-width: 34ch;
   font-size: 14px;
-  line-height: 1.6;
-  color: var(--au-ink-2);
+  line-height: 1.55;
+  color: var(--au-ink-3);
   text-align: center;
+  text-wrap: pretty;
 }
 
-.au-verifyCard {
+.au-verifyCard,
+.au-verifySupport {
   width: 100%;
-  margin-top: 32px;
-  padding: 20px;
-  border-radius: var(--au-radius-lg);
-  border: 1px solid var(--au-line);
-  background: var(--au-surface);
+  margin-top: 30px;
+  padding: 18px 0;
+  border: 0;
+  border-top: 1.5px solid var(--color-line-strong);
+  border-radius: 0;
+  background: transparent;
 }
 
-.au-verifyCardHead {
+.au-verifyCardHead,
+.au-verifySupportHead {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--au-ink);
 }
 
-.au-verifyCardHead svg {
+.au-verifyCardHead svg,
+.au-verifySupportHead svg {
   color: var(--au-accent);
 }
 
@@ -773,7 +872,7 @@
 .au-verifyList li {
   font-size: 13px;
   line-height: 1.5;
-  color: var(--au-ink-2);
+  color: var(--au-ink-3);
 }
 
 .au-verifyActions {
@@ -784,43 +883,23 @@
   margin-top: 24px;
 }
 
-.au-verifySupport {
-  width: 100%;
-  margin-top: 32px;
-  padding: 20px;
-  border-radius: var(--au-radius-lg);
-  border: 1px solid var(--au-line);
-  background: var(--au-surface);
-}
-
-.au-verifySupportHead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--au-ink);
-}
-
-.au-verifySupportHead svg {
-  color: var(--au-accent);
-}
-
 .au-verifySupportText {
   margin: 8px 0 0;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--au-ink-2);
+  color: var(--au-ink-3);
 }
 
 .au-verifySupportText a {
   font-weight: 600;
   color: var(--au-accent);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-underline-offset: 3px;
 }
 
 .au-verifySupportText a:hover {
-  text-decoration: underline;
+  text-decoration-color: var(--au-accent);
 }
 
 .au-centerStack {
@@ -828,8 +907,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  flex: 1;
   min-height: 100dvh;
-  padding: 24px;
+  padding: 40px 24px calc(32px + env(safe-area-inset-bottom));
   background: var(--au-bg);
   color: var(--au-ink);
   font-family: var(--au-font);
@@ -839,39 +919,42 @@
 .au-centerTitle {
   margin: 0;
   font-family: var(--au-font-display);
-  font-size: 22px;
+  font-size: clamp(24px, 6.5vw, 30px);
   font-weight: 800;
+  line-height: 0.98;
   font-variation-settings: "wdth" 92, "opsz" 32;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  letter-spacing: -0.035em;
   color: var(--au-ink);
   text-wrap: balance;
 }
 
 .au-centerSub {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
+  max-width: 34ch;
   font-size: 14px;
-  line-height: 1.5;
-  color: var(--au-ink-2);
-  max-width: 400px;
+  line-height: 1.55;
+  color: var(--au-ink-3);
+  text-wrap: pretty;
 }
 
 .au-sentIcon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--au-surface-2);
+  width: 62px;
+  height: 62px;
+  border: 1.4px solid var(--color-line-strong);
+  border-radius: 0;
+  background: transparent;
   color: var(--au-ink);
 }
 
 .au-sentText {
   margin: 20px 0 0;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--au-ink-2);
+  max-width: 34ch;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--au-ink-3);
 }
 
 .au-sentText strong {
@@ -882,7 +965,8 @@
 .au-caption {
   margin: 12px 0 0;
   font-size: 12px;
-  color: var(--au-ink-3);
+  line-height: 1.5;
+  color: var(--au-ink-4);
 }
 
 .sr-only {
@@ -917,31 +1001,33 @@
 .au-otpCell {
   flex: 1;
   min-width: 0;
-  height: 52px;
+  height: 56px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--au-radius);
-  border: 1px solid var(--au-line);
-  background: var(--au-surface);
+  border: 1.4px solid var(--color-line-strong);
+  border-radius: var(--au-radius-sm);
+  background: transparent;
   color: var(--au-ink);
-  font-size: 22px;
-  font-weight: 700;
+  font-family: var(--au-font-display);
+  font-size: 24px;
+  font-weight: 750;
+  font-variation-settings: "wdth" 94;
   font-variant-numeric: tabular-nums;
-  transition: border-color 150ms ease;
+  transition: border-color var(--dur-state) var(--ease-calm), background var(--dur-state) var(--ease-calm);
 }
 
 .au-otpCell--filled {
-  border-color: rgba(245,243,239,0.24);
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
 }
 
 .au-otpCell--active {
-  border-color: rgba(245,243,239,0.38);
-  box-shadow: 0 0 0 2px rgba(245,243,239,0.28);
+  border-color: var(--au-accent);
+  box-shadow: none;
 }
 
 .au-otpShell .au-fieldBox:focus-within {
-  border-color: rgba(245,243,239,0.38);
+  --au-rule: var(--au-accent);
 }
 
 .au-otpInput {
@@ -979,13 +1065,13 @@
 .au-otpMeta {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 14px;
   font-size: 13px;
   line-height: 1.4;
-  color: var(--au-ink-2);
+  color: var(--au-ink-3);
 }
 
 .au-otpCount {
@@ -998,23 +1084,23 @@
   border: 0;
   padding: 14px 10px;
   margin: -14px -10px;
+  border-radius: var(--radius-rsm);
   background: transparent;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: var(--au-ink);
+  color: var(--au-accent);
   cursor: pointer;
-  transition: opacity 150ms ease;
+  transition: opacity var(--dur-state) var(--ease-calm);
 }
 
 .au-otpResend:hover {
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
 .au-otpResend:focus-visible {
-  outline: 2px solid rgba(245,243,239,0.9);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
-  border-radius: var(--radius-rsm);
 }
 
 .au-otpShell {
@@ -1041,10 +1127,10 @@
 
 /* Windows High Contrast (forced-colors): the orange CTA background is stripped
    and .au-btn ships border: 0, so primary buttons collapse to bare text, the
-   disabled state washes out via opacity, and the focused OTP cell's white
-   glow ring is invisible on the white canvas. Re-anchor to system colors -
-   only system colors survive the forced palette, and living inside the media
-   query they leave normal rendering (and the visual baselines) untouched. */
+   disabled state washes out via opacity, and the focused OTP cell's border
+   colour is flattened. Re-anchor to system colors - only system colors survive
+   the forced palette, and living inside the media query they leave normal
+   rendering (and the visual baselines) untouched. */
 @media (forced-colors: active) {
   .au-btn--primary {
     border: 1px solid ButtonBorder;
@@ -1066,7 +1152,13 @@
   }
 }
 
-.au-verifyResend{display:flex;flex-direction:column;gap:8px;width:min(320px,100%);margin:16px auto 0}
+.au-verifyResend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(320px, 100%);
+  margin: 16px auto 0;
+}
 
 /* ===========================================================================
    Onboarding 2.0 — ScreenShell chrome (au-onb*)
@@ -2044,99 +2136,4 @@
   background: var(--au-accent);
   border-color: var(--au-accent);
   color: var(--color-accent-ink);
-}
-
-/* ==========================================================================
-   AUTH V2 — ported from /temp-login preview (2026-11-04)
-   Removes flagged slop patterns from the shared au-* primitives:
-   no pill radii on controls, no negative tracking, no letter-spaced
-   uppercase labels, no focus glow shadows, accent border instead.
-   ========================================================================== */
-
-.au-dividerText {
-  letter-spacing: 0;
-  font-size: 12px;
-}
-
-.au-link {
-  font-size: 13px;
-}
-
-.au-backBtn,
-.au-iconBtn,
-.au-otpLanePlay {
-  border-radius: var(--radius-rmd);
-}
-
-.au-strengthSeg {
-  border-radius: var(--radius-rsm);
-}
-
-.au-sugChip {
-  border-radius: var(--radius-rmd);
-}
-
-.au-otpCell--active {
-  border-color: var(--au-accent);
-  box-shadow: none;
-}
-
-.au-otpShell .au-fieldBox:focus-within {
-  border-color: var(--au-accent);
-}
-
-.au-otpResend {
-  color: var(--au-accent);
-}
-
-.au-fieldBox:focus-within {
-  border-color: var(--au-accent);
-}
-
-.au-fieldBox--error {
-  border-color: var(--au-danger);
-}
-
-.au-btn--primary,
-.au-btn--secondary,
-.au-btn--danger,
-.au-btn--ghost {
-  border-radius: var(--radius-rmd);
-}
-
-.au-checkboxBox {
-  border-radius: var(--radius-rsm);
-}
-
-.au-verifyBadge {
-  border-radius: var(--radius-rlg);
-}
-
-.au-verifyCard {
-  border-radius: var(--radius-rmd);
-  border-color: var(--au-line);
-}
-
-.au-card {
-  border-radius: var(--radius-rmd);
-}
-
-.au-centerStack {
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 24px;
-  text-align: center;
-}
-
-.au-brandWordmark {
-  display: block;
-  margin: 0 auto 20px;
-  max-width: 100%;
-}
-
-.au-header .au-brandWordmark {
-  margin-bottom: 22px;
 }

@@ -25,7 +25,7 @@ export function EditAvatarPicker({ photoInputRef, image, name, photoUploading, o
       />
       <div className="pf-edit-avatarRow">
         <div className="pf-edit-avatarWrap">
-          <Avatar src={image ?? undefined} alt={name} size={72} />
+          <Avatar src={image ?? undefined} alt={name} size={96} />
           <button
             type="button"
             aria-label="Change photo"

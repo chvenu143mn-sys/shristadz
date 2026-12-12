@@ -5,16 +5,15 @@ import { useEffect, useState } from "react";
 import { enqueueEvent } from "@/lib/batch-events";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { ChevronLeft, Clapperboard, Grid3x3, Heart, Lock, Share2 } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Clapperboard, Grid3x3, Lock, Share2, UserX } from "lucide-react";
 import { apiCreator, apiVideo, type RawVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
-import { formatCount } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 import { optimizedImageUrl } from "@/lib/image";
 import { useShare } from "@/hooks/useShare";
 import { useFollow } from "@/hooks/useFollow";
 import { Avatar } from "@/lib/ui/Avatar";
 import { OptimizedImage } from "@/lib/ui/OptimizedImage";
-import { VerifiedBadge } from "@/lib/ui/Badge";
 import { userShareUrl } from "@/lib/share";
 import { ReportButton } from "@/components/ReportButton";
 import { useContent } from "@/lib/use-content";
@@ -142,9 +141,12 @@ export function PublicProfilePage({
   if (!user) {
     return (
       <main className="pf-public-root">
-        <div className="pf-public-center">
-          <p className="pf-public-centerTitle">User not found</p>
-          <button type="button" onClick={() => router.push("/feed")} className="pf-public-centerBtn">
+        <div className="pf-empty">
+          <span className="pf-emptyIcon" aria-hidden>
+            <UserX size={24} strokeWidth={1.75} />
+          </span>
+          <p className="pf-emptyTitle">User not found</p>
+          <button type="button" onClick={() => router.push("/feed")} className="pf-emptyCta">
             Go to feed
           </button>
         </div>
@@ -152,12 +154,14 @@ export function PublicProfilePage({
     );
   }
 
+  const postCount = user.postCount ?? videos.length;
+
   return (
     <main className="pf-public-root">
       <div className="pf-topbar">
         <div className="pf-topbar-left">
           <button type="button" aria-label="Back" onClick={goBack} className="pf-backbtn">
-            <ChevronLeft size={22} strokeWidth={2} />
+            <ArrowLeft size={22} strokeWidth={2} />
           </button>
           <span className="pf-topbar-title">{user.displayName}</span>
         </div>
@@ -166,9 +170,9 @@ export function PublicProfilePage({
             type="button"
             aria-label="Share profile"
             onClick={() => share({ title: `${user.displayName} on Getnayi`, url: userShareUrl(user.username) })}
-            className="pf-shareBtn"
+            className="pf-iconbtn"
           >
-            <Share2 size={18} strokeWidth={1.75} />
+            <Share2 size={21} strokeWidth={1.9} />
           </button>
           {!isOwn && (
             <ReportButton
@@ -179,114 +183,139 @@ export function PublicProfilePage({
       </div>
 
       <div className="pf-public-shell">
-        <div className="pf-public-head">
-          <span className="pf-public-avatarRing">
-            <Avatar src={user.avatarUrl} alt={user.displayName} size={80} />
-          </span>
-          <div className="pf-public-headText">
-            <div className="pf-public-nameRow">
-              <h1 className="pf-public-name">{user.displayName}</h1>
-              {user.verified && <VerifiedBadge size={15} />}
+        <section className="pf-head">
+          <div className="pf-head__top">
+            <Avatar src={user.avatarUrl} alt={user.displayName} size={88} />
+            <div className="pf-stats">
+              <div>
+                <b>{formatCount(Number(user.followers) || 0)}</b>
+                <span>followers</span>
+              </div>
+              <div>
+                <b>{formatCount(Number(user.following) || 0)}</b>
+                <span>following</span>
+              </div>
+              <div>
+                <b>{formatCount(postCount)}</b>
+                <span>posts</span>
+              </div>
             </div>
-            <p className="pf-public-handle">@{user.username}</p>
-            {user.bio && <p className="pf-public-bio">{user.bio}</p>}
           </div>
-        </div>
 
-        <div className="pf-public-stats">
-          <div className="pf-public-stat">
-            <strong>{user.postCount ?? videos.length}</strong>
-            <span>Videos</span>
+          <h1 className="pf-name">
+            <span className="pf-name__text">{user.displayName}</span>
+            {user.verified && (
+              <span className="pf-verified" title="Verified">
+                <BadgeCheck aria-hidden />
+                <span className="sr-only">Verified</span>
+              </span>
+            )}
+          </h1>
+          {user.bio && <p className="pf-bio">{user.bio}</p>}
+
+          <div className="pf-actions">
+            {isOwn ? (
+              <>
+                <button
+                  type="button"
+                  className="pf-cta pf-actions__main"
+                  onClick={() => router.push("/profile/edit")}
+                >
+                  Edit profile
+                </button>
+                <button type="button" className="pf-cta" onClick={() => router.push("/saved")}>
+                  Saved
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => toggle(user.displayName)}
+                aria-pressed={following}
+                disabled={busy}
+                className={`pf-cta pf-actions__main ${following ? "pf-cta--following" : "pf-cta--follow"}`}
+              >
+                {following ? "Following" : "Follow"}
+              </button>
+            )}
           </div>
-          <div className="pf-public-stat">
-            <strong>{formatCount(Number(user.followers) || 0)}</strong>
-            <span>Followers</span>
+
+          {!isOwn && user.isPrivateAccount && !following && (
+            <p className="pf-public-privateNote" role="status">
+              <Lock size={14} strokeWidth={2} aria-hidden />
+              This account is private  -  follow to see their profile and videos.
+            </p>
+          )}
+        </section>
+
+        <nav className="pf-tabs" aria-label="Profile posts">
+          <span className="pf-tab is-on" aria-current="page">
+            <Grid3x3 aria-hidden />
+            Videos{postCount > 0 ? ` · ${postCount}` : ""}
+          </span>
+        </nav>
+
+        {videosLoading ? (
+          <div className="pf-public-skel" aria-label="Loading videos">
+            <div className="pf-public-skelGrid" aria-hidden>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="pf-public-skelTile" />
+              ))}
+            </div>
           </div>
-          <div className="pf-public-stat">
-            <strong>{formatCount(Number(user.following) || 0)}</strong>
-            <span>Following</span>
-          </div>
-        </div>
-
-        {!isOwn && (
-          <button
-            type="button"
-            onClick={() => toggle(user.displayName)}
-            aria-pressed={following}
-            disabled={busy}
-            className={following ? "pf-public-cta pf-public-cta--following" : "pf-public-cta pf-public-cta--follow"}
-          >
-            {following ? "Following" : "Follow"}
-          </button>
-        )}
-        {!isOwn && user.isPrivateAccount && !following && (
-          <p className="pf-public-privateNote" role="status">
-            <Lock size={14} strokeWidth={2} aria-hidden />
-            This account is private  -  follow to see their profile and videos.
-          </p>
-        )}
-      </div>
-
-      <div className="pf-public-tabs">
-        <Grid3x3 size={15} strokeWidth={1.75} style={{ color: "var(--pf-ink2)" }} aria-hidden />
-        <span className="pf-public-tabsLabel">Videos{(user.postCount ?? videos.length) > 0 ? ` · ${user.postCount ?? videos.length}` : ""}</span>
-      </div>
-
-      {videosLoading ? (
-        <div className="pf-public-skel" aria-label="Loading videos">
-          <div className="pf-public-skelGrid" aria-hidden>
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="pf-public-skelTile" />
+        ) : (
+          <div className="pf-grid">
+            {videos.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => router.push(`/feed?v=${v.id}`)}
+                className="pf-cell"
+                aria-label={`Open video: ${v.caption || v.product?.title || "untitled"}`}
+              >
+                <span className="pf-poster">
+                  <OptimizedImage src={optimizedImageUrl(v.posterUrl, { width: 320 })} alt="" width={320} />
+                </span>
+                <span className="pf-cell__meta">
+                  <span>{formatCount(v.likes)}</span>
+                  <b>{formatPrice(v.product.price)}</b>
+                </span>
+              </button>
             ))}
           </div>
-        </div>
-      ) : (
-        <div className="pf-public-grid">
-          {videos.map((v) => (
+        )}
+
+        {!videosLoading && videos.length === 0 && (
+          <div className="pf-empty">
+            <span className="pf-emptyIcon" aria-hidden>
+              <Clapperboard size={24} strokeWidth={1.75} />
+            </span>
+            <p className="pf-emptyTitle">{t["states.profile_empty_title"]}</p>
+            <p className="pf-emptySub">
+              {isOwn
+                ? canUpload
+                  ? t["states.profile_empty_sub_upload"]
+                  : t["states.profile_empty_sub_follow"]
+                : t["states.profile_empty_sub_check"]}
+            </p>
             <button
-              key={v.id}
               type="button"
-              onClick={() => router.push(`/feed?v=${v.id}`)}
-              className="pf-public-tile"
-              aria-label={`Open video: ${v.caption || v.product?.title || "untitled"}`}
+              className="pf-emptyCta"
+              onClick={() => {
+                // Only an owner the upload route would admit gets the upload
+                // action; everyone else is pointed at content, never at a
+                // redirect to /become-creator.
+                if (isOwn && canUpload) router.push("/upload");
+                else router.push(isOwn ? "/discover" : "/feed");
+              }}
             >
-              <OptimizedImage src={optimizedImageUrl(v.posterUrl, { width: 320 })} alt="" width={320} />
-              <span className="pf-public-tileScrim">
-                <Heart size={11} strokeWidth={2} fill="currentColor" style={{ color: "var(--pf-like)" }} />
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(v.likes)}</span>
-              </span>
+              {isOwn && canUpload ? t["states.profile_empty_btn_upload"] : isOwn ? t["states.profile_empty_btn_discover"] : t["states.profile_empty_btn_feed"]}
             </button>
-          ))}
-        </div>
-      )}
+          </div>
+        )}
 
-      {!videosLoading && videos.length === 0 && (
-        <div className="pf-public-center">
-          <Clapperboard size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <p className="pf-public-centerTitle">{t["states.profile_empty_title"]}</p>
-          <p className="pf-public-centerSub">
-            {isOwn
-              ? canUpload
-                ? t["states.profile_empty_sub_upload"]
-                : t["states.profile_empty_sub_follow"]
-              : t["states.profile_empty_sub_check"]}
-          </p>
-          <button
-            type="button"
-            className="pf-public-centerBtn"
-            onClick={() => {
-              // Only an owner the upload route would admit gets the upload
-              // action; everyone else is pointed at content, never at a
-              // redirect to /become-creator.
-              if (isOwn && canUpload) router.push("/upload");
-              else router.push(isOwn ? "/discover" : "/feed");
-            }}
-          >
-            {isOwn && canUpload ? t["states.profile_empty_btn_upload"] : isOwn ? t["states.profile_empty_btn_discover"] : t["states.profile_empty_btn_feed"]}
-          </button>
-        </div>
-      )}
-
+        <p className="pf-foot">Posts are reviews. Tap one for the product and the creator&rsquo;s notes.</p>
+      </div>
     </main>
   );
 }

@@ -2,7 +2,7 @@
 import { Bookmark, Heart, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { OptimizedImage } from "@/lib/ui/OptimizedImage";
-import { formatCount } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 import type { VideoPost } from "@/types";
 
 type ProfileGridProps = {
@@ -36,20 +36,14 @@ export function ProfileGrid({ activeVideos, tab, onOpenVideo, canUpload }: Profi
     return (
       <div className="pf-grid">
         {activeVideos.map((v) => (
-          <button key={v.id} type="button" className="pf-card" aria-label="Open video" onClick={() => onOpenVideo(v.id)}>
-            <OptimizedImage
-              src={v.posterUrl}
-              alt=""
-              width={240}
-              height={320}
-              className="h-full w-full object-cover"
-            />
-            {typeof v.likes === "number" && v.likes > 0 && (
-              <span className="pf-cardScrim">
-                <Heart size={11} strokeWidth={2} fill="currentColor" style={{ color: "var(--pf-like)" }} />
-                {formatCount(v.likes)}
-              </span>
-            )}
+          <button key={v.id} type="button" className="pf-cell" aria-label="Open video" onClick={() => onOpenVideo(v.id)}>
+            <span className="pf-poster">
+              <OptimizedImage src={v.posterUrl} alt="" width={240} height={320} />
+            </span>
+            <span className="pf-cell__meta">
+              <span>{formatCount(v.likes)}</span>
+              <b>{formatPrice(v.product.price)}</b>
+            </span>
           </button>
         ))}
       </div>

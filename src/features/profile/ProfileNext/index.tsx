@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { BarChart3, Settings } from "lucide-react";
+import { BarChart3, Settings2 } from "lucide-react";
 import { ProfileHeader } from "./parts/ProfileHeader";
 import { ProfileCompletionCard } from "./parts/ProfileCompletionCard";
 import { ProfileTabs } from "./parts/ProfileTabs";
@@ -39,7 +39,7 @@ export function ProfileNext({ me, postVideos, likedVideos, savedVideos, canUploa
     <div className="pf-root">
       <header className="pf-topbar">
         <h1 className="pf-topbar-title">Profile</h1>
-        <span style={{ display: "flex", alignItems: "center", gap: 2 }}>
+        <div className="pf-topbar-right">
           {/* Video analytics is a creator surface: it opens /settings/media,
               which a non-creator cannot use and cannot see in Settings. */}
           {canUpload ? (
@@ -48,30 +48,33 @@ export function ProfileNext({ me, postVideos, likedVideos, savedVideos, canUploa
               aria-label="Video analytics"
               title="Video analytics"
               onClick={() => router.push("/settings/media")}
-              className="pf-backbtn"
+              className="pf-iconbtn"
             >
-              <BarChart3 size={20} strokeWidth={1.75} style={{ color: "var(--pf-ink)" }} />
+              <BarChart3 size={21} strokeWidth={1.9} />
             </button>
           ) : null}
           <button
             type="button"
             aria-label="Settings"
             onClick={() => router.push("/settings")}
-            className="pf-backbtn"
+            className="pf-iconbtn"
           >
-            <Settings size={20} strokeWidth={1.75} style={{ color: "var(--pf-ink)" }} />
+            <Settings2 size={21} strokeWidth={1.9} />
           </button>
-        </span>
+        </div>
       </header>
 
       <div className="pf-shell">
-        <ProfileHeader me={me} displayName={displayName} handle={handle} bio={bio} counts={counts} onStatSelect={setTab} />
-
-        <div className="pf-ctaRow">
-          <button type="button" className="pf-ctaEdit" onClick={() => router.push("/profile/edit")}>
-            Edit profile
-          </button>
-        </div>
+        <ProfileHeader me={me} displayName={displayName} handle={handle} bio={bio} counts={counts} onStatSelect={setTab}>
+          <div className="pf-actions">
+            <button type="button" className="pf-cta pf-actions__main" onClick={() => router.push("/profile/edit")}>
+              Edit profile
+            </button>
+            <button type="button" className="pf-cta" onClick={() => router.push("/saved")}>
+              Saved
+            </button>
+          </div>
+        </ProfileHeader>
 
         <ProfileCompletionCard
           hasAvatar={!!me?.image}
@@ -89,6 +92,10 @@ export function ProfileNext({ me, postVideos, likedVideos, savedVideos, canUploa
           onOpenVideo={(id) => router.push(`/video/${id}`)}
           canUpload={canUpload}
         />
+
+        <p className="pf-foot">
+          Posts are reviews. Tap one to reach the product, with your notes attached.
+        </p>
       </div>
     </div>
   );

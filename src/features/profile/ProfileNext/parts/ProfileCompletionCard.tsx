@@ -45,13 +45,13 @@ export function ProfileCompletionCard({
   };
 
   return (
-    <div className="pf-complete" role="status" aria-label={`Profile ${pct}% complete`}>
-      <div className="pf-complete-head">
-        <p className="pf-complete-title">Profile {pct}% complete</p>
+    <div className="pf-comp" role="status" aria-label={`Profile ${pct}% complete`}>
+      <div className="pf-comp__top">
+        <p className="pf-comp__t">Profile {pct}% complete</p>
         <button
           type="button"
           aria-label="Dismiss"
-          className="pf-complete-x"
+          className="pf-comp__x"
           onClick={() => {
             try {
               sessionStorage.setItem("getnayi:profile-complete-dismissed", "1");
@@ -64,13 +64,13 @@ export function ProfileCompletionCard({
           <X size={16} strokeWidth={2} />
         </button>
       </div>
-      <div className="pf-complete-bar" aria-hidden>
-        <div className="pf-complete-fill" style={{ transform: `scaleX(${pct / 100})`, width: "100%" }} />
+      <div className="pf-comp__bar" aria-hidden>
+        <div className="pf-comp__fill" style={{ transform: `scaleX(${pct / 100})`, width: "100%" }} />
       </div>
-      <p className="pf-complete-sub">
+      <p className="pf-comp__sub">
         {remaining.length === 1 ? `1 step left: ${remaining[0].label}.` : `${remaining.length} steps left: ${remaining.map((s) => s.label).join(", ")}.`}
       </p>
-      <button type="button" className="pf-complete-cta" onClick={go}>
+      <button type="button" className="pf-comp__cta" onClick={go}>
         {hasAvatar && hasName && hasBio ? "Create your first review" : "Complete profile"}
       </button>
     </div>

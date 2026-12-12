@@ -201,9 +201,6 @@ export function FollowListPage({ relationship }: { relationship: FollowRelations
           </button>
           <span className="pf-topbar-title">{cfg.title}</span>
         </div>
-        <div className="pf-topbar-right">
-          <span className="pf-topbar-count">{list.length}</span>
-        </div>
       </div>
 
       <div className="pf-searchWrap">

@@ -53,9 +53,14 @@
 }
 
 /* Terms, guidelines and cookies render their client inside the stc shell, so
-   the inner sheet must not add a second round of page padding. */
+   the inner sheet must not add a second round of page padding. Grievance sits
+   directly in the static root, which already owns the bottom clearance. */
 .stc-shell .lg-shell {
   padding: 0;
+}
+
+.stc-root > .lg-shell {
+  padding-bottom: 0;
 }
 
 .lg-h1 {

@@ -637,9 +637,7 @@ a.stc-row:active {
   .stc-head {
     margin-top: 32px;
   }
-}
 
-@media (min-width: 1024px) {
   .stc-shell--wide {
     max-width: 960px;
   }

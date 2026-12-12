@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { ChevronLeft, FileQuestion, LayoutGrid } from "lucide-react";
-import { Avatar } from "@/lib/ui/Avatar";
+import { ChevronLeft, LayoutGrid } from "lucide-react";
 import { LoadError } from "@/components/states/LoadError";
 import "@/features/category/category.css";
 
@@ -40,18 +39,19 @@ export default function CategoriesClient({
   const router = useRouter();
   const goBack = useBack();
 
+  const bar = (
+    <header className="ct-bar">
+      <button type="button" aria-label="Back" onClick={() => goBack()} className="ct-backbtn">
+        <ChevronLeft size={22} strokeWidth={2} />
+      </button>
+    </header>
+  );
+
   if (loadError) {
     return (
       <div className="ct-root" role="main">
         <h1 className="sr-only">Categories</h1>
-        <header className="ct-topbar">
-          <div className="ct-topbar-left">
-            <button type="button" aria-label="Back" onClick={() => goBack()} className="ct-backbtn">
-              <ChevronLeft size={22} strokeWidth={2} />
-            </button>
-            <span className="ct-topbar-title">Categories</span>
-          </div>
-        </header>
+        {bar}
         <LoadError
           title="Couldn't load categories"
           description="Something went wrong while fetching the category list. Check your connection and try again."
@@ -65,18 +65,13 @@ export default function CategoriesClient({
     return (
       <div className="ct-root" role="main">
         <h1 className="sr-only">Categories</h1>
-        <header className="ct-topbar">
-          <div className="ct-topbar-left">
-            <button type="button" aria-label="Back" onClick={() => goBack()} className="ct-backbtn">
-              <ChevronLeft size={22} strokeWidth={2} />
-            </button>
-            <span className="ct-topbar-title">Categories</span>
-          </div>
-        </header>
+        {bar}
         <div className="ct-empty">
-          <LayoutGrid size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <p className="ct-empty-title">No categories yet</p>
-          <p className="ct-empty-sub">Categories will appear here as creators tag their videos.</p>
+          <LayoutGrid size={38} strokeWidth={1.5} aria-hidden="true" />
+          <p className="ct-empty__t">No categories yet</p>
+          <p className="ct-empty__s">
+            Categories appear here as creators tag their videos.
+          </p>
         </div>
       </div>
     );
@@ -86,49 +81,46 @@ export default function CategoriesClient({
 
   return (
     <div className="ct-root" role="main">
-      <h1 className="sr-only">Categories</h1>
-      <header className="ct-topbar">
-        <div className="ct-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => goBack()} className="ct-backbtn">
-            <ChevronLeft size={22} strokeWidth={2} />
-          </button>
-          <span className="ct-topbar-title">Categories</span>
-        </div>
-      </header>
+      {bar}
+      <div className="ct-head">
+        <h1 className="ct-h">Categories</h1>
+        <p className="ct-sub">Every shelf creators tag into. Pick one to browse it.</p>
+      </div>
 
-      <div className="ct-grid" style={{ paddingTop: 12 }}>
+      <ul className="ct-grid">
         {sorted.map((c) => {
           const label = c.label ?? "";
           const icon = CATEGORY_ICONS[label.toLowerCase()] ?? "📹";
+          const count = c.videoCount ?? 0;
           return (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => router.push(`/category/${c.slug}`)}
-              className="ct-card"
-            >
-              {c.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.imageUrl} alt={label} loading="lazy" />
-              ) : (
-                <div
-                  className="flex h-full w-full items-center justify-center"
-                  style={{ background: "var(--ct-surface-2)" }}
-                >
-                  <span style={{ fontSize: 36 }}>{icon}</span>
-                </div>
-              )}
-              <span className="ct-card-scrim" />
-              <span className="ct-card-meta">
-                <span className="ct-card-title">{label || "Category"}</span>
-                <span className="ct-card-likes">
-                  {(c.videoCount ?? 0).toLocaleString("en-IN")} videos
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => router.push(`/category/${c.slug}`)}
+                className="ct-card"
+              >
+                <span className="ct-card__img">
+                  {c.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.imageUrl} alt="" loading="lazy" />
+                  ) : (
+                    <span className="ct-card__icon" aria-hidden="true">
+                      {icon}
+                    </span>
+                  )}
                 </span>
-              </span>
-            </button>
+                <span className="ct-card__n">
+                  {count.toLocaleString("en-IN")}
+                  <span className="sr-only"> videos</span>
+                </span>
+                <span className="ct-card__meta">
+                  <b>{label || "Category"}</b>
+                </span>
+              </button>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }

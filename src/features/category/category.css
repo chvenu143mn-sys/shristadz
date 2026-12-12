@@ -241,6 +241,102 @@
   color: var(--ct-ink);
 }
 
+/* ---------- category shelves (index) ----------
+   Prototype discovery.css .cat-grid / .cat: a two-up tile with a square
+   poster, the shelf name under it and the video count in tabular numerals
+   pinned to the poster's top-right corner. */
+
+.ct-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 20px 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ct-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-rmd);
+  background: var(--ct-surface-2);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-state) var(--ease-calm);
+}
+
+.ct-card:active {
+  background: var(--ct-surface-3);
+}
+
+.ct-card__img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--ct-line-strong);
+  border-radius: var(--radius-rsm);
+  background: var(--ct-surface-3);
+}
+
+.ct-card__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ct-card__icon {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.ct-card__n {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-bg) 72%, transparent);
+  font-family: var(--ct-display);
+  font-size: 11px;
+  font-weight: 750;
+  font-variation-settings: "wdth" 90;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--ct-ink);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.ct-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 0 2px 2px;
+}
+
+.ct-card__meta b {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ---------- empty / not found ---------- */
 
 .ct-empty {
@@ -297,6 +393,7 @@
   .ct-h { font-size: 32px; letter-spacing: -0.035em; }
   .ct-sub { font-size: 15px; }
   .ct-seg { max-width: 380px; }
+  .ct-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
 }
 
 @media (min-width: 1024px) {
@@ -309,5 +406,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ct-backbtn,
   .ct-seg__t,
+  .ct-card,
   .ct-chip { transition: none; }
 }

@@ -149,7 +149,7 @@ describe("BillingClient dunning recovery (F1)", () => {
     >);
     const cta = screen
       .getAllByRole("link")
-      .find((el) => el.className.includes("st-btn"));
+      .find((el) => el.className.includes("bl-btn"));
     expect(cta).toBeDefined();
     expect(cta).toHaveAttribute("href", "mailto:support@getnayi.com");
     expect(cta).not.toHaveAttribute("target");

@@ -134,7 +134,7 @@ describe("creator application gating", () => {
   it("does not mount for an approved creator", async () => {
     renderBilling({ isCreator: true, approved: true });
     await waitFor(() =>
-      expect(document.querySelector(".st-priceGrid")).not.toBeNull()
+      expect(document.querySelector(".bl-plans")).not.toBeNull()
     );
     expect(screen.queryByTestId("become-creator")).not.toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalledWith("/api/creator/application");
@@ -143,7 +143,7 @@ describe("creator application gating", () => {
   it("does not mount without the creator intent", async () => {
     renderBilling({ intent: null, approved: true });
     await waitFor(() =>
-      expect(document.querySelector(".st-priceGrid")).not.toBeNull()
+      expect(document.querySelector(".bl-plans")).not.toBeNull()
     );
     expect(screen.queryByTestId("become-creator")).not.toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalledWith("/api/creator/application");
@@ -162,16 +162,16 @@ describe("creator application gating", () => {
   it("renders exactly one plan list under the creator intent", async () => {
     renderBilling();
     await screen.findByTestId("become-creator");
-    expect(document.querySelector(".st-priceGrid")).toBeNull();
-    expect(document.querySelector(".st-cmp")).toBeNull();
-    expect(document.querySelector(".st-priceCurrent")).toBeNull();
+    expect(document.querySelector(".bl-plans")).toBeNull();
+    expect(document.querySelector(".bl-cmp")).toBeNull();
+    expect(document.querySelector(".bl-plate")).toBeNull();
   });
 
   it("keeps the general pricing surfaces for an approved account without the intent", async () => {
     renderBilling({ intent: null, approved: true });
     await waitFor(() => {
-      expect(document.querySelector(".st-priceGrid")).not.toBeNull();
-      expect(document.querySelector(".st-cmp")).not.toBeNull();
+      expect(document.querySelector(".bl-plans")).not.toBeNull();
+      expect(document.querySelector(".bl-cmp")).not.toBeNull();
     });
   });
 
@@ -183,7 +183,7 @@ describe("creator application gating", () => {
   it("gives an unapproved account without the intent the funnel, not a storefront", async () => {
     renderBilling({ intent: null, approved: false });
     expect(await screen.findByText("Getting started")).toBeInTheDocument();
-    expect(document.querySelector(".st-priceGrid")).toBeNull();
+    expect(document.querySelector(".bl-plans")).toBeNull();
     // "Continue" is this suite's ctaLabel, so none can appear while checkout
     // is locked  -  the unapproved visitor only gets application links.
     expect(screen.queryAllByRole("button", { name: /continue/i })).toHaveLength(0);
@@ -252,8 +252,8 @@ describe("creator application gating", () => {
   it("restores the pricing surfaces for an approved creator on the same URL", async () => {
     renderBilling({ intent: "creator", isCreator: true, approved: true });
     await waitFor(() => {
-      expect(document.querySelector(".st-priceGrid")).not.toBeNull();
-      expect(document.querySelector(".st-cmp")).not.toBeNull();
+      expect(document.querySelector(".bl-plans")).not.toBeNull();
+      expect(document.querySelector(".bl-cmp")).not.toBeNull();
     });
     expect(screen.queryByTestId("become-creator")).not.toBeInTheDocument();
   });

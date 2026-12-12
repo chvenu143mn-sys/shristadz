@@ -78,7 +78,7 @@ export function PlanGrid({
   });
 
   return (
-    <div className="st-priceGrid">
+    <div className="bl-plans">
       {displayPlans.map((card) => {
         const isCurrent = card.id === plan;
         const isTarget = card.id === selectedPlan;
@@ -112,59 +112,54 @@ export function PlanGrid({
         return (
           <article
             key={card.id}
-            className={`st-priceTier ${isTarget && !isCurrent ? "st-priceTier--target" : ""} ${
-              isCurrent ? "st-priceTier--current" : ""
-            }`}
+            className={`bl-plan ${isTarget && !isCurrent ? "bl-plan--target" : ""} ${
+              isCurrent ? "bl-plan--current" : ""
+            } ${canAct ? "bl-plan--pickable" : ""}`}
             onClick={() => {
               if (canAct) {
                 onSelectPlan(card.id);
               }
             }}
-            style={{ cursor: canAct ? "pointer" : "default" }}
           >
             {isTarget && !isCurrent && card.badge && (
-              <span className="st-priceTierBadge">{card.badge}</span>
+              <span className="bl-planFlag">{card.badge}</span>
             )}
 
-            <div className="st-priceTierHead">
-              <h3 className="st-priceTierName">{card.nameOverride ?? card.name}</h3>
-              {isCurrent && (
-                <span className="st-planStatus st-planStatus--ok" style={{ fontSize: 11, height: 22 }}>
-                  {t["billing.current"]}
-                </span>
-              )}
+            <div className="bl-planHead">
+              <h3 className="bl-planName">{card.nameOverride ?? card.name}</h3>
+              {isCurrent && <span className="bl-planCurrent">{t["billing.current"]}</span>}
             </div>
-            <p className="st-priceTierFor">{card.summary ?? TIER_FOR[card.id as keyof typeof TIER_FOR]}</p>
+            <p className="bl-planFor">{card.summary ?? TIER_FOR[card.id as keyof typeof TIER_FOR]}</p>
 
-            <div className="st-priceAmount">
+            <div className="bl-price">
               {card.wasPrice && (
-                <span className="st-priceWas">{card.wasPrice}</span>
+                <span className="bl-priceWas">{card.wasPrice}</span>
               )}
-              <span className="st-priceNum">{amount}</span>
-              <span className="st-pricePer">{per}</span>
+              <span className="bl-priceNum">{amount}</span>
+              <span className="bl-pricePer">{per}</span>
             </div>
-            {perMonthHint && <p className="st-pricePerMonth">{perMonthHint}</p>}
+            {perMonthHint && <p className="bl-priceNote">{perMonthHint}</p>}
             {!showAnnual && !isCurrent && introHints[card.id] && (
-              <p className="st-priceIntro" style={{ margin: "9px 0 0" }}>
+              <p className="bl-priceNote">
                 {t["billing.intro_hint"]
                   .replace("{first}", rupees(introHints[card.id]!.firstPaise))
                   .replace("{then}", rupees(introHints[card.id]!.thenPaise))}
               </p>
             )}
             {saveLabel && (
-              <span className="st-priceSave">
-                <span>↓</span> {saveLabel}
+              <span className="bl-planSave">
+                <span aria-hidden>↓</span> {saveLabel}
               </span>
             )}
             {showAnnual && card.annualSavePercent !== null && !isCurrent && (
-              <span className="st-priceSave st-priceSave--annual">
+              <span className="bl-planSave bl-planSave--quiet">
                 {t["billing.annual_discount"].replace("{percent}", String(card.annualSavePercent))}
               </span>
             )}
 
-            <ul className="st-priceList">
+            <ul className="bl-planList">
               {card.features.map((f) => (
-                <li key={f} className="st-priceItem">
+                <li key={f} className="bl-planItem">
                   <Check size={15} strokeWidth={2.5} aria-hidden />
                   <span>{f}</span>
                 </li>
@@ -172,7 +167,7 @@ export function PlanGrid({
             </ul>
 
             {canAct ? (
-              <div className="st-priceTierCta">
+              <div className="bl-planCta">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -180,7 +175,7 @@ export function PlanGrid({
                     onCheckout(card.id);
                   }}
                   disabled={purchaseInFlight || planChangePlan === card.id}
-                  className="st-btn st-btn--primary"
+                  className="bl-btn bl-btn--primary bl-btn--full"
                 >
                   {isCheckingOut
                     ? t["billing.starting"]
@@ -190,15 +185,11 @@ export function PlanGrid({
                         ? t["billing.switch_to"].replace("{plan}", card.nameOverride ?? card.name)
                         : config.ctaLabel}
                 </button>
-                {isTarget && (
-                  <p className="st-priceTierHint" style={{ textAlign: "center" }}>
-                    {config.ctaReassurance}
-                  </p>
-                )}
+                {isTarget && <p className="bl-planHint">{config.ctaReassurance}</p>}
               </div>
             ) : (
               !isCurrent && (
-                <p className="st-priceTierNote" style={{ marginTop: "auto", paddingTop: 22 }}>
+                <p className="bl-planFoot">
                   {card.id === "ELITE"
                     ? t["billing.invite_only"]
                     : card.id === "FREE"

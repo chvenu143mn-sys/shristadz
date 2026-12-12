@@ -39,11 +39,11 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
 
   if (purchaseState.kind === "success") {
     return (
-      <section className="st-priceCurrent" role="status">
-        <div className="st-priceCurrentTop">
+      <section className="bl-plate" role="status">
+        <div className="bl-plateTop">
           <div>
-            <h2 className="st-priceCurrentName">{t["billing.success_title"]}</h2>
-            <p className="st-priceCurrentMeta">
+            <h2 className="bl-plateTitle">{t["billing.success_title"]}</h2>
+            <p className="bl-plateMeta">
               {purchaseState.status === "mandate"
                 ? t["billing.success_mandate"]
                 : t["billing.success_confirmed"]}
@@ -51,7 +51,7 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
           </div>
           <button
             type="button"
-            className="st-btn st-btn--secondary st-btn--sm"
+            className="bl-btn bl-btn--secondary bl-btn--sm"
             onClick={() => { window.location.reload(); }}
           >
             {t["billing.go_billing"]}
@@ -63,13 +63,13 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
 
   if (purchaseState.kind === "checkout_starting") {
     return (
-      <section className="st-processing" role="status" aria-live="polite">
-        <div className="st-processingIcon">
+      <section className="bl-notice" role="status" aria-live="polite">
+        <div className="bl-noticeIcon">
           <Sparkles size={18} strokeWidth={2} aria-hidden />
         </div>
-        <div className="st-processingBody">
-          <h2 className="st-processingTitle">{t["billing.checkout_starting"]}</h2>
-          <p className="st-processingText">
+        <div className="bl-noticeBody">
+          <h2 className="bl-noticeTitle">{t["billing.checkout_starting"]}</h2>
+          <p className="bl-noticeText">
             {t["billing.checkout_opening"]
               .replace("{plan}", planDisplayName(purchaseState.plan))
               .replace("{cycle}", effectiveCycle === "annual" ? t["billing.cycle_yearly"] : t["billing.cycle_monthly"])}
@@ -81,13 +81,13 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
 
   if (purchaseState.kind === "confirming") {
     return (
-      <section className="st-processing" role="status" aria-live="polite">
-        <div className="st-processingIcon">
+      <section className="bl-notice" role="status" aria-live="polite">
+        <div className="bl-noticeIcon">
           <Sparkles size={18} strokeWidth={2} aria-hidden />
         </div>
-        <div className="st-processingBody">
-          <h2 className="st-processingTitle">{t["billing.confirming_title"]}</h2>
-          <p className="st-processingText">{t["billing.confirming_text"]}</p>
+        <div className="bl-noticeBody">
+          <h2 className="bl-noticeTitle">{t["billing.confirming_title"]}</h2>
+          <p className="bl-noticeText">{t["billing.confirming_text"]}</p>
         </div>
       </section>
     );
@@ -95,13 +95,13 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
 
   if (purchaseState.kind === "payment_failed") {
     return (
-      <section className="st-dun" role="status" aria-live="polite">
-        <div className="st-dunIcon">
+      <section className="bl-notice bl-notice--warn" role="status" aria-live="polite">
+        <div className="bl-noticeIcon">
           <Sparkles size={20} strokeWidth={2} aria-hidden />
         </div>
-        <div className="st-dunBody">
-          <h2 className="st-dunTitle">{t["billing.failed_title"]}</h2>
-          <p className="st-dunText">{t["billing.failed_text"]}</p>
+        <div className="bl-noticeBody">
+          <h2 className="bl-noticeTitle">{t["billing.failed_title"]}</h2>
+          <p className="bl-noticeText">{t["billing.failed_text"]}</p>
         </div>
       </section>
     );

@@ -100,24 +100,24 @@ export function ApplicationChecklist({
   ];
 
   return (
-    <section className="st-appCheck" aria-labelledby="st-appCheck-title">
-      <h2 id="st-appCheck-title" className="st-appCheckTitle">
+    <section className="bl-appCheck" aria-labelledby="bl-appCheck-title">
+      <h2 id="bl-appCheck-title" className="bl-appCheckTitle">
         {t["billing.app_title"]}
       </h2>
 
-      <ol className="st-appSteps">
+      <ol className="bl-appSteps">
         {steps.map((step) => {
           const Icon = step.icon;
           return (
-            <li key={step.title} className="st-appStep" data-state={step.state}>
-              <span className="st-appStepIcon" aria-hidden>
+            <li key={step.title} className="bl-appStep" data-state={step.state}>
+              <span className="bl-appStepIcon" aria-hidden>
                 <Icon size={16} strokeWidth={2} />
               </span>
-              <span className="st-appStepBody">
-                <span className="st-appStepTitle">{step.title}</span>
-                <span className="st-appStepDetail">{step.detail}</span>
+              <span className="bl-appStepBody">
+                <span className="bl-appStepTitle">{step.title}</span>
+                <span className="bl-appStepDetail">{step.detail}</span>
               </span>
-              <span className="st-appStepTag">
+              <span className="bl-appStepTag">
                 {step.state === "done"
                   ? t["billing.app_tag_done"]
                   : step.state === "current"
@@ -132,15 +132,15 @@ export function ApplicationChecklist({
       {/* On the ?intent=creator funnel the real form is directly below, so a
           second pair of buttons here would just compete with it. */}
       {intent !== "creator" && (
-        <div className="st-appCheckActions">
+        <div className="bl-appCheckActions">
           <Link
-            className="st-appCheckBtn st-appCheckBtn--primary"
+            className="bl-appCheckBtn bl-appCheckBtn--primary"
             href="/settings/billing?intent=creator"
           >
             {t["billing.app_cta_creator"]} <ArrowRight size={16} aria-hidden />
           </Link>
           {!brandHidden && (
-            <Link className="st-appCheckBtn" href="/brand/application">
+            <Link className="bl-appCheckBtn" href="/brand/application">
               {t["billing.app_cta_brand"]} <ArrowRight size={16} aria-hidden />
             </Link>
           )}

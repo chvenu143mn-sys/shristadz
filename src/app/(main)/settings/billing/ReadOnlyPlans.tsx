@@ -24,28 +24,28 @@ export function ReadOnlyPlans({ plans }: { plans: PlanOffer[] }) {
   if (paid.length === 0) return null;
 
   return (
-    <section className="st-roPlans" aria-labelledby="st-roPlans-title">
-      <h2 id="st-roPlans-title" className="st-roPlansTitle">
+    <section className="bl-roPlans" aria-labelledby="bl-roPlans-title">
+      <h2 id="bl-roPlans-title" className="bl-roPlansTitle">
         {t["billing.ro_title"]}
       </h2>
 
-      <div className="st-roPlansList">
+      <div className="bl-roPlansList">
         {paid.map((plan) => (
-          <article key={plan.id} className="st-roPlan">
-            <h3 className="st-roPlanName">{plan.nameOverride ?? plan.name}</h3>
-            {plan.badge && <span className="st-roPlanBadge">{plan.badge}</span>}
+          <article key={plan.id} className="bl-roPlan">
+            <h3 className="bl-roPlanName">{plan.nameOverride ?? plan.name}</h3>
+            {plan.badge && <span className="bl-roPlanBadge">{plan.badge}</span>}
 
-            <p className="st-roPlanPrice">
-              <span className="st-roPlanAmount">{plan.price}</span>
-              <span className="st-roPlanCadence">/{plan.cadence}</span>
+            <p className="bl-roPlanPrice">
+              <span className="bl-roPlanAmount">{plan.price}</span>
+              <span className="bl-roPlanCadence">/{plan.cadence}</span>
             </p>
 
-            {plan.wasPrice && <p className="st-roPlanWas">{plan.wasPrice} {t["billing.ro_standard"]}</p>}
-            {plan.summary && <p className="st-roPlanSummary">{plan.summary}</p>}
+            {plan.wasPrice && <p className="bl-roPlanWas">{plan.wasPrice} {t["billing.ro_standard"]}</p>}
+            {plan.summary && <p className="bl-roPlanSummary">{plan.summary}</p>}
 
-            <ul className="st-roPlanFeatures">
+            <ul className="bl-roPlanFeatures">
               {plan.features.slice(0, 6).map((feature) => (
-                <li key={feature} className="st-roPlanFeature">
+                <li key={feature} className="bl-roPlanFeature">
                   <CircleCheck size={14} strokeWidth={2} aria-hidden />
                   <span>{feature}</span>
                 </li>
@@ -55,7 +55,7 @@ export function ReadOnlyPlans({ plans }: { plans: PlanOffer[] }) {
         ))}
       </div>
 
-      <p className="st-roPlansNote">{t["billing.ro_note"]}</p>
+      <p className="bl-roPlansNote">{t["billing.ro_note"]}</p>
     </section>
   );
 }

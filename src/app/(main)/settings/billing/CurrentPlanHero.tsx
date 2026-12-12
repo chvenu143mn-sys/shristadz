@@ -95,16 +95,16 @@ export function CurrentPlanHero({
           : "₹799/month";
 
   return (
-    <section className="st-priceCurrent">
-      <div className="st-priceCurrentTop">
+    <section className="bl-plate">
+      <div className="bl-plateTop">
         <div>
-          <h2 className="st-priceCurrentName">
+          <h2 className="bl-plateTitle">
             {planDisplayName(plan)}
           </h2>
-          <p className="st-priceCurrentMeta">
-            <span style={{ fontWeight: 700, color: "var(--st-ink)" }}>{priceDisplay}</span>{" "}
+          <p className="bl-plateMeta">
+            <span className="bl-platePrice">{priceDisplay}</span>{" "}
             •{" "}
-            <span className={`st-planStatus ${status === "ACTIVE" ? "st-planStatus--ok" : "st-planStatus--bad"}`}>
+            <span className={`bl-status ${status === "ACTIVE" ? "bl-status--ok" : "bl-status--bad"}`}>
               {STATUS_LABELS[status]}
             </span>
             {renewsAt && status === "ACTIVE" ? ` · Renews ${formatDate(renewsAt)}` : null}
@@ -115,7 +115,7 @@ export function CurrentPlanHero({
           <button
             type="button"
             onClick={() => setCancelState("confirming")}
-            className="st-btn st-btn--secondary st-btn--sm"
+            className="bl-btn bl-btn--secondary bl-btn--sm"
           >
             {t["billing.cancel_subscription"]}
           </button>
@@ -123,15 +123,15 @@ export function CurrentPlanHero({
       </div>
 
       {/* Quota meter */}
-      <div className="st-planQuota">
-        <div className="st-planQuotaTop">
-          <span className="st-planQuotaLabel">{t["billing.quota_label"].replace("{resolution}", entitlements.maxResolution)}</span>
-          <span className="st-planQuotaValue">
+      <div className="bl-quota">
+        <div className="bl-quotaTop">
+          <span className="bl-quotaLabel">{t["billing.quota_label"].replace("{resolution}", entitlements.maxResolution)}</span>
+          <span className="bl-quotaValue">
             {quota.used} / {quota.limit}
           </span>
         </div>
         <div
-          className="st-planQuotaTrack"
+          className="bl-quotaTrack"
           role="progressbar"
           aria-valuenow={quota.used}
           aria-valuemin={0}
@@ -139,11 +139,11 @@ export function CurrentPlanHero({
           aria-label={t["billing.quota_aria"]}
         >
           <div
-            className={`st-planQuotaFill${exhausted ? " st-planQuotaFill--full" : ""}`}
-            style={{ transform: `scaleX(${usedPct / 100})`, width: "100%" }}
+            className={`bl-quotaFill${exhausted ? " bl-quotaFill--full" : ""}`}
+            style={{ transform: `scaleX(${usedPct / 100})` }}
           />
         </div>
-        <p className="st-planQuotaHint">
+        <p className="bl-quotaHint">
           {exhausted
             ? t["billing.quota_exhausted"]
             : t["billing.quota_left"]
@@ -159,29 +159,29 @@ export function CurrentPlanHero({
 
       {/* Cancel flow */}
       {cancelState === "confirming" && (
-        <div className="st-cancelConfirm">
-          <p className="st-cancelText">
+        <div className="bl-cancelConfirm">
+          <p className="bl-cancelText">
             {t["billing.cancel_confirm"]}
           </p>
-          <div className="st-cancelActions">
+          <div className="bl-cancelActions">
             <button
               type="button"
               onClick={handleCancel}
               disabled={cancelProcessing}
-              className="st-btn st-btn--destructive"
+              className="bl-btn bl-btn--destructive"
             >
               {cancelProcessing ? t["billing.cancelling"] : t["billing.confirm_cancel"]}
             </button>
             <button
               type="button"
               onClick={() => setCancelState("idle")}
-              className="st-btn st-btn--secondary"
+              className="bl-btn bl-btn--secondary"
             >
               {t["billing.keep_subscription"]}
             </button>
           </div>
           {cancelError && (
-            <p className="st-error" role="alert">
+            <p className="bl-error" role="alert">
               {cancelError}
             </p>
           )}
@@ -189,7 +189,7 @@ export function CurrentPlanHero({
       )}
 
       {cancelState === "done" && (
-        <div className="st-cancelDone">
+        <div className="bl-cancelDone">
           <Check size={16} strokeWidth={2.5} aria-hidden />
           <span>{t["billing.cancel_done"]}</span>
         </div>

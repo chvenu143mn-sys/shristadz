@@ -165,13 +165,13 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
   };
 
   return (
-    <section className="st-priceCurrent" aria-label={t["billing.elite_aria"]} aria-live="polite">
-      <div className="st-priceCurrentTop">
+    <section className="bl-plate bl-plate--elite" aria-label={t["billing.elite_aria"]} aria-live="polite">
+      <div className="bl-plateTop">
         <div>
-          <h3 className="st-priceCurrentName" style={{ fontSize: 18 }}>
+          <h3 className="bl-plateTitle bl-eliteName">
             {name}
           </h3>
-          <p className="st-priceCurrentMeta">
+          <p className="bl-plateMeta">
             {state === "REQUESTED" && t["billing.elite_requested"]}
             {state === "OFFERED" && t["billing.elite_offered"].replace("{summary}", summary)}
             {state === "ACTIVE" && t["billing.elite_active"].replace("{summary}", summary)}
@@ -188,9 +188,9 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
           </p>
         </div>
 
-        <div className="st-eliteAction">
+        <div className="bl-eliteAction">
           {state === "REQUESTED" && (
-            <span className="st-elitePending" role="status">
+            <span className="bl-elitePending" role="status">
               {t["billing.elite_under_review"]}
             </span>
           )}
@@ -199,8 +199,7 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
             <>
               <button
                 type="button"
-                className="st-btn st-btn--primary st-btn--sm"
-                style={{ flexShrink: 0 }}
+                className="bl-btn bl-btn--primary bl-btn--sm"
                 onClick={handleAccept}
                 disabled={busy !== null}
               >
@@ -208,7 +207,7 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
               </button>
               <button
                 type="button"
-                className="st-btn st-btn--ghost st-btn--sm"
+                className="bl-btn bl-btn--ghost bl-btn--sm"
                 onClick={() => void run("decline", { id: grant?.id })}
                 disabled={busy !== null}
               >
@@ -218,7 +217,7 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
           )}
 
           {state === "ACTIVE" && (
-            <span className="st-eliteActive" role="status">
+            <span className="bl-eliteActive" role="status">
               {t["billing.elite_active_tag"]}
             </span>
           )}
@@ -226,8 +225,7 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
           {canRequest && (
             <button
               type="button"
-              className="st-btn st-btn--primary st-btn--sm"
-              style={{ flexShrink: 0 }}
+              className="bl-btn bl-btn--primary bl-btn--sm"
               onClick={() => void run("request")}
               disabled={busy !== null}
             >
@@ -242,7 +240,7 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
       </div>
 
       {error && (
-        <p className="st-eliteError" role="alert">
+        <p className="bl-eliteError" role="alert">
           {error}
         </p>
       )}

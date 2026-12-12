@@ -63,7 +63,7 @@ export default function SecurityPage() {
               <div key={r.title} className="stc-row">
                 <div className="stc-rowBody">
                   <p className="stc-rowTitle">{r.title}</p>
-                  <p className="stc-rowDesc">{r.body}</p>
+                  <p className="stc-rowText">{r.body}</p>
                 </div>
               </div>
             ))}

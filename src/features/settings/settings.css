@@ -416,7 +416,26 @@
   .st-searchWrap{max-width:720px;margin:0 auto;width:100%}
 }
 
-/* â”€â”€ Account ownership & control (lifecycle) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* faq disclosures (help, creator trust) */
+.st-faq{display:flex;flex-direction:column;margin-top:18px;border-top:1.5px solid var(--st-line-strong)}
+.st-faqItem{border-bottom:1px solid var(--st-line)}
+.st-faqQ{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:56px;padding:16px 0;cursor:pointer;list-style:none;
+  font-family:var(--st-font-display);font-size:15px;font-weight:750;
+  font-variation-settings:"wdth" 94,"opsz" 24;letter-spacing:-0.02em;
+  color:var(--st-ink);
+}
+.st-faqQ::-webkit-details-marker{display:none}
+.st-faqQ::after{
+  content:"";flex:none;width:8px;height:8px;
+  border-right:1.5px solid var(--st-ink-3);border-bottom:1.5px solid var(--st-ink-3);
+  transform:rotate(45deg) translateY(-2px);transition:transform var(--dur-state) var(--ease-calm);
+}
+.st-faqItem[open] .st-faqQ::after{transform:rotate(-135deg) translateY(-2px)}
+.st-faqA{margin:0;padding:0 0 18px;font-size:13.5px;line-height:1.62;color:var(--st-ink-2);max-width:60ch;text-wrap:pretty}
+
+/* ── Account ownership & control (lifecycle) ───────────────────────────── */
 .st-list{display:flex;flex-direction:column;gap:6px;padding-top:8px}
 .st-list li{position:relative;padding-left:18px;font-size:14px;line-height:1.55;color:var(--st-ink-2)}
 .st-list li::before{content:"";position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:var(--radius-full);background:var(--st-ink-3)}

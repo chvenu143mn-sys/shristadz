@@ -277,6 +277,15 @@ a.stc-row:active {
   color: var(--stc-ink-3);
 }
 
+.stc-rowText {
+  max-width: 60ch;
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--stc-ink-2);
+  text-wrap: pretty;
+}
+
 .stc-chev {
   flex: none;
   width: 16px;

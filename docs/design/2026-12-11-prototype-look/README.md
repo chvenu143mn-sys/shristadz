@@ -364,6 +364,15 @@ page at once):
 | 9 | `fed2f069` | `/categories` | `.cat-grid` / `.cat` | 2-up `ct-*` shelf (3-up ≥768), 1:1 poster with a count pill pinned top-right on a blurred `color-mix` plate |
 | 10 | `ef1796e1` | `/brand/application` | `application flow` | `ba-*` sibling sheet aliased to app tokens: numbered points, ruled requirement rows, character-counted textarea |
 | 11 | `fa3841f6` | `/activity`, `/activity/[id]`, `/saved`, follow list | `activity.css`, `saved.css` | `ac-*` / `ad-*` / `op-*`: day groups opened by a strong rule, 40px avatars with kind badges, underlined "Mark all read", 3:4 saved grid with a blurred count scrim |
+| 12 | `6ea51caa` | `/h/[tag]`, `/best/[slug]`, `/search/results` | `hashtags-explore`, best-of sheet, results list | `hn-*` sticky masthead at the 960 measure with a 44px back control; `bs-*` ranked `<ol>` with display numerals; results re-based on `sr-*` at 960 plus a 16px pad the bar's negative bleed needs |
+| 13 | `5b4b4b21` | `/product/[id]`, `/deals` | `product.css`, offers sheet | `pd-*` poster-led gallery, hairline fact strip, one filled coral CTA, sticky mobile buy box clearing the nav; `dl-*` / `dd-*` share one offer sheet with neutral coupons and `::after` hit areas restoring 44px taps |
+| — | `27951f7f` | `/about`, `/contact`, `/privacy`, `/security`, `/legal`, `/legal/[slug]`, `/maintenance`, `/offline` | `static` prose sheet | `stc-*` printed sheet: hairline 1.5px section rules, numbered clauses, one type column, no card chrome; 720 default, 960 ≥1024 with the text column capped at 680 |
+| — | `228df5ca` | `/creator` workspace | studio dashboard | `wk-*` untouched as a prefix (`st-*` collides with `settings.css`); display type on headings and KPI figures only |
+| — | `7a7f3494` | `/login`, `/signup`, `/forgot-password`, `/reset-password` | auth sheet | display titles, `--color-focus-ring` on every focus target, dead letter-spacing override dropped |
+| — | `421ae0ed` | `/h/[tag]` legacy block, `/login/mfa` baseline | — | removed the 132-line dormant `.sr-*` hashtag block from `search.css` (845 → 713), regenerated the MFA baseline, added `scripts/provision-visual-fixture.mjs` |
+| — | `7c9b729c`, `c49f3d54` | `/settings`, `/settings/billing` | `pricing` / billing sheet | billing fully migrated to `bl-*` (46 classes, zero `st-*` in the page tree) with the full sheet restored for the child components; `settings.css` pruned 1004 → 454 lines, keeping only the two blocks still in use |
+| — | `6d448bd2`, `27613e56` | `/pricing` | `pricing.css` `.pr-*` | four plates on solid charcoal, hairline capability matrix with short column heads over an `sr`-only full name, three answers, one fine line; no shadows, no card chrome |
+| — | `eebbd7e6` | static/legal polish | — | grievance drops its doubled bottom padding, a redundant nested media query merges into the 768 block |
 
 ### The rule that made this safe
 

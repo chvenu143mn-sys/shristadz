@@ -26,6 +26,7 @@ import { CreatorApplication } from "@/features/settings/CreatorApplication";
 import { MinorConfirmation } from "@/components/MinorConfirmation";
 import "@/features/settings/settings.css";
 import "@/features/auth/auth.css";
+import "@/features/settings/billing.css";
 
 export interface BillingClientProps {
   subscription: Subscription;
@@ -427,30 +428,30 @@ export default function BillingClient(props: BillingClientProps) {
   };
 
   return (
-    <div className="st-root">
-      <header className="st-topbar">
-        <div className="st-topbar-left">
-          <button type="button" onClick={goBack} aria-label={t["billing.back_settings"]} className="st-backbtn">
+    <div className="bl-root">
+      <header className="bl-topbar">
+        <div className="bl-topbar-left">
+          <button type="button" onClick={goBack} aria-label={t["billing.back_settings"]} className="bl-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <h1 className="st-topbar-title">{title}</h1>
+          <h1 className="bl-topbar-title">{title}</h1>
         </div>
       </header>
 
-      <div className="st-shell st-price">
+      <div className="bl-shell">
         <PurchaseStateBanner purchaseState={purchaseState} effectiveCycle={effectiveCycle} />
 
         {/* A live pending row makes /api/billing/checkout answer 409. Say so
             here, before the customer clicks Buy and meets an unexplained
             error. The checkout page itself expires in 30 minutes. */}
         {props.pendingCheckout && !purchaseInFlight && (
-          <section className="st-processing" role="status" aria-live="polite">
-            <div className="st-processingIcon">
+          <section className="bl-notice" role="status" aria-live="polite">
+            <div className="bl-noticeIcon">
               <Clock size={18} strokeWidth={2} aria-hidden />
             </div>
-            <div className="st-processingBody">
-              <h2 className="st-processingTitle">{t["billing.pending_title"]}</h2>
-              <p className="st-processingText">
+            <div className="bl-noticeBody">
+              <h2 className="bl-noticeTitle">{t["billing.pending_title"]}</h2>
+              <p className="bl-noticeText">
                 {t["billing.pending_text"].replace(
                   "{plan}",
                   props.pendingCheckout.planId
@@ -466,13 +467,13 @@ export default function BillingClient(props: BillingClientProps) {
             server-side and reported by /api/billing/status. Say so until the
             webhook lands the new plan, so the CTA can't be mistaken for a no-op. */}
         {pendingPlanChange && isEntitled && !purchaseInFlight && (
-          <section className="st-processing" role="status" aria-live="polite">
-            <div className="st-processingIcon">
+          <section className="bl-notice" role="status" aria-live="polite">
+            <div className="bl-noticeIcon">
               <Clock size={18} strokeWidth={2} aria-hidden />
             </div>
-            <div className="st-processingBody">
-              <h2 className="st-processingTitle">{t["billing.planchange_title"]}</h2>
-              <p className="st-processingText">
+            <div className="bl-noticeBody">
+              <h2 className="bl-noticeTitle">{t["billing.planchange_title"]}</h2>
+              <p className="bl-noticeText">
                 {t["billing.planchange_text"]
                   .replace(
                     "{plan}",
@@ -492,29 +493,29 @@ export default function BillingClient(props: BillingClientProps) {
         )}
 
         {exhausted ? (
-          <section className="st-priceHero">
-            <span className="st-priceEyebrow">{t["billing.exhausted_eyebrow"]}</span>
-            <h2 className="st-priceH1">{t["billing.exhausted_title"]}</h2>
-            <p className="st-priceSub">
+          <section className="bl-hero">
+            <span className="bl-eyebrow">{t["billing.exhausted_eyebrow"]}</span>
+            <h2 className="bl-h1">{t["billing.exhausted_title"]}</h2>
+            <p className="bl-sub">
               {t["billing.exhausted_sub"]
                 .replace("{plan}", planDisplayName(props.config.targetPlan))
                 .replace("{limit}", String(props.entitlements.videoLimit))}
             </p>
           </section>
         ) : isPaidLapsed ? (
-          <section className="st-priceHero">
-            <span className="st-priceEyebrow">{t["billing.lapsed_eyebrow"]}</span>
-            <h2 className="st-priceH1">{t["billing.lapsed_title"]}</h2>
-            <p className="st-priceSub">{t["billing.lapsed_sub"]}</p>
+          <section className="bl-hero">
+            <span className="bl-eyebrow">{t["billing.lapsed_eyebrow"]}</span>
+            <h2 className="bl-h1">{t["billing.lapsed_title"]}</h2>
+            <p className="bl-sub">{t["billing.lapsed_sub"]}</p>
           </section>
         ) : isEntitled ? (
           null
         ) : (
-          <section className="st-priceHero">
-            <span className="st-priceEyebrow">{props.config.eyebrow}</span>
-            <h2 className="st-priceH1">{props.config.headline}</h2>
-            <p className="st-priceSub">{props.config.subhead}</p>
-            <div className="st-priceHeroRule" />
+          <section className="bl-hero">
+            <span className="bl-eyebrow">{props.config.eyebrow}</span>
+            <h2 className="bl-h1">{props.config.headline}</h2>
+            <p className="bl-sub">{props.config.subhead}</p>
+            <div className="bl-heroRule" />
           </section>
         )}
 
@@ -523,21 +524,21 @@ export default function BillingClient(props: BillingClientProps) {
             Suppressed while a checkout is in flight  -  that customer has not
             failed a payment, and telling them so would be wrong. */}
         {dunning && dunningHref && !props.pendingCheckout && (
-          <section className="st-dun" role="status">
-            <div className="st-dunIcon">
+          <section className="bl-notice bl-notice--warn" role="status">
+            <div className="bl-noticeIcon">
               <CreditCard size={20} strokeWidth={2} aria-hidden />
             </div>
-            <div className="st-dunBody">
-              <h2 className="st-dunTitle">{t["billing.dunning_title"]}</h2>
-              <p className="st-dunText">
+            <div className="bl-noticeBody">
+              <h2 className="bl-noticeTitle">{t["billing.dunning_title"]}</h2>
+              <p className="bl-noticeText">
                 {t["billing.dunning_text_prefix"]}
                 <a href={`mailto:${dunning.supportEmail}`}>{dunning.supportEmail}</a>
                 {t["billing.dunning_text_suffix"]}
               </p>
-              <div className="st-dunActions">
+              <div className="bl-noticeActions">
                 <a
                   href={dunningHref}
-                  className="st-btn st-btn--primary"
+                  className="bl-btn bl-btn--primary"
                   {...(dunning.retryUrl
                     ? { target: "_blank", rel: "noopener noreferrer" }
                     : {})}
@@ -577,36 +578,33 @@ export default function BillingClient(props: BillingClientProps) {
             approved buyers with pending required policies; ticking accepts
             each document via source=CHECKOUT and records the ledger rows. */}
         {!purchaseInFlight && props.approved && commercialReqs.length > 0 && (
-          <section className="st-card" style={{ marginTop: 24 }}>
-            <h2 className="st-section-head">{t["billing.commercial_head"]}</h2>
-            <p className="st-help" style={{ padding: "0 0 12px" }}>
-              {t["billing.commercial_sub"]}
-            </p>
-            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+          <section className="bl-card">
+            <h2 className="bl-sectionHead">{t["billing.commercial_head"]}</h2>
+            <p className="bl-help">{t["billing.commercial_sub"]}</p>
+            <ul className="bl-docList">
               {commercialReqs.map((doc) => (
                 <li key={doc.documentId}>
-                  <Link href={`/legal/${doc.slug}`} target="_blank" rel="noreferrer" className="st-linkBtn">
+                  <Link href={`/legal/${doc.slug}`} target="_blank" rel="noreferrer" className="bl-docLink">
                     {doc.title} · v{doc.latestVersion.replace("v", "")} ↗
                   </Link>
                 </li>
               ))}
             </ul>
-            <label className="st-checkboxRow" style={{ marginTop: 16 }}>
+            <label className="bl-checkboxRow">
               <input
                 type="checkbox"
                 checked={commercialAccepted}
                 disabled={acceptingCommercial}
                 onChange={(e) => setCommercialAccepted(e.target.checked)}
               />
-              <span className="st-checkboxText">{t["billing.commercial_accept_label"]}</span>
+              <span className="bl-checkboxText">{t["billing.commercial_accept_label"]}</span>
             </label>
             {!commercialAccepted && (
               <button
                 type="button"
                 onClick={() => void acceptCommercial()}
                 disabled={acceptingCommercial}
-                className="st-btn st-btn--secondary"
-                style={{ width: "100%", marginTop: 12 }}
+                className="bl-btn bl-btn--secondary bl-btn--full"
               >
                 {acceptingCommercial ? t["billing.commercial_accepting"] : t["billing.commercial_accept"]}
               </button>
@@ -617,31 +615,31 @@ export default function BillingClient(props: BillingClientProps) {
         {/* Cycle switcher for non-entitled users browsing upgrades. Approved
             only  -  there is no cycle to pick while checkout is still locked. */}
         {!purchaseInFlight && props.approved && !isEntitled && annualSellable && (
-          <div className="st-cycleWrap">
-            <div className="st-cycle">
-              <div className="st-cyclePill" data-annual={cycle === "annual"} />
+          <div className="bl-cycleWrap">
+            <div className="bl-cycle">
+              <div className="bl-cyclePill" data-annual={cycle === "annual"} />
               <button
                 type="button"
-                className={`st-cycleBtn ${cycle === "monthly" ? "st-cycleBtn--on" : ""}`}
+                className={`bl-cycleBtn ${cycle === "monthly" ? "bl-cycleBtn--on" : ""}`}
                 onClick={() => setCycle("monthly")}
               >
                 {t["billing.monthly"]}
               </button>
               <button
                 type="button"
-                className={`st-cycleBtn ${cycle === "annual" ? "st-cycleBtn--on" : ""}`}
+                className={`bl-cycleBtn ${cycle === "annual" ? "bl-cycleBtn--on" : ""}`}
                 onClick={() => setCycle("annual")}
               >
                 {t["billing.yearly"]}
                 {props.plans.find((p) => p.id === props.config.targetPlan)?.annualSavePercent && (
-                  <span className="st-cycleSave">
+                  <span className="bl-cycleSave">
                     −{props.plans.find((p) => p.id === props.config.targetPlan)?.annualSavePercent ?? 0}%
                   </span>
                 )}
               </button>
             </div>
             {cycle === "annual" && props.config.annualNote && (
-              <p className="st-cycleNote">{props.config.annualNote}</p>
+              <p className="bl-cycleNote">{props.config.annualNote}</p>
             )}
           </div>
         )}
@@ -656,8 +654,10 @@ export default function BillingClient(props: BillingClientProps) {
           (props.intent !== "creator" || props.isCreator) && (
           <>
             {consentPendingCard && !guardianConsent && (
-              <div className="st-planNote" style={{ marginTop: 16 }}>
-                <p>Guardian confirmation is required before purchasing a paid plan.</p>
+              <div className="bl-guardianNote">
+                <p className="bl-guardianText">
+                  Guardian confirmation is required before purchasing a paid plan.
+                </p>
                 <MinorConfirmation
                   value={guardianConsent}
                   onChange={(v) => {
@@ -691,9 +691,7 @@ export default function BillingClient(props: BillingClientProps) {
               onSelectPlan={setSelectedPlan}
             />
 
-            <div className="st-planNote" style={{ marginTop: 16 }}></div>
-
-            <div className="st-eliteWrap">
+            <div className="bl-eliteWrap">
               <EliteStrip
                 plans={props.plans}
                 currentPlanName={props.plans.find((p) => p.id === plan)?.name}
@@ -706,9 +704,9 @@ export default function BillingClient(props: BillingClientProps) {
         )}
 
         {/* Trust strip - highlighted box */}
-        <div className="st-offerTrust">
+        <div className="bl-trust">
           {TRUST_ITEMS.map((item) => (
-            <span key={item.label} className="st-offerTrustItem">
+            <span key={item.label} className="bl-trustItem">
               {item.icon} {t[`billing.trust_${item.key}`] ?? item.label}
             </span>
           ))}
@@ -732,14 +730,14 @@ export default function BillingClient(props: BillingClientProps) {
             material rather than an invitation to check out. */}
         {!purchaseInFlight && !props.approved && <ReadOnlyPlans plans={props.plans} />}
 
-        <p className="st-footnote">{t["billing.footnote"]}</p>
+        <p className="bl-footnote">{t["billing.footnote"]}</p>
 
         {/* FAQ */}
-        <section className="st-faq">
+        <section className="bl-faq">
           {FALLBACK_FAQ.map((item, i) => (
-            <details key={item.q} className="st-faqItem">
-              <summary className="st-faqQ">{t[`billing.faq.${i + 1}.q`]}</summary>
-              <p className="st-faqA">{t[`billing.faq.${i + 1}.a`]}</p>
+            <details key={item.q} className="bl-faqItem">
+              <summary className="bl-faqQ">{t[`billing.faq.${i + 1}.q`]}</summary>
+              <p className="bl-faqA">{t[`billing.faq.${i + 1}.a`]}</p>
             </details>
           ))}
         </section>

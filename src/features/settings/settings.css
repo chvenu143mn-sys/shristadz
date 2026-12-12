@@ -19,6 +19,7 @@
   --st-radius-lg:var(--radius-rlg);
   --st-radius-pill:var(--radius-full);
   --st-font:var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Helvetica Neue",Arial,sans-serif;
+  --st-font-display:var(--font-display), ui-sans-serif, system-ui, sans-serif;
   background:var(--st-bg);
   color:var(--st-ink);
   font-family:var(--st-font);
@@ -29,7 +30,7 @@
 .st-root *{box-sizing:border-box}
 .st-root button{font-family:inherit}
 .st-root a{color:inherit;text-decoration:none}
-.st-root :focus-visible{outline:2px solid rgba(245,243,239,0.9);outline-offset:2px}
+.st-root :focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px}
 
 /* topbar 56px + back 44px */
 .st-topbar{
@@ -43,7 +44,7 @@
   border-bottom:1px solid var(--st-line);
 }
 .st-topbar-left{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
-.st-topbar-title{font-size:17px;font-weight:700;letter-spacing:-0.02em;color:var(--st-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+.st-topbar-title{font-family:var(--st-font-display);font-size:19px;font-weight:750;font-variation-settings:"wdth" 94,"opsz" 24;letter-spacing:-0.025em;color:var(--st-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
 .st-topbar-right{display:flex;align-items:center;gap:4px;flex-shrink:0}
 .st-backbtn{
   display:flex;align-items:center;justify-content:center;
@@ -67,7 +68,9 @@
 .st-section:first-child{margin-top:0}
 .st-section-head{
   padding:0 16px 8px;
-  font-size:12px;font-weight:500;color:var(--st-ink-3);
+  font-family:var(--st-font-display);
+  font-size:12.5px;font-weight:700;font-variation-settings:"wdth" 94,"opsz" 24;
+  color:var(--st-ink-3);
   letter-spacing:0.01em;
 }
 .st-section-head--tight{padding-bottom:6px}
@@ -323,7 +326,7 @@
   background:var(--st-surface-2);color:var(--st-ink-3);
 }
 .st-emptyIcon--lg{width:64px;height:64px}
-.st-emptyTitle{margin-top:12px;font-size:16px;font-weight:700;color:var(--st-ink);line-height:1.3}
+.st-emptyTitle{margin-top:12px;font-family:var(--st-font-display);font-size:17px;font-weight:750;font-variation-settings:"wdth" 94,"opsz" 24;letter-spacing:-0.025em;color:var(--st-ink);line-height:1.2;text-wrap:balance}
 .st-emptySub{margin-top:6px;max-width:320px;font-size:13px;line-height:1.5;color:var(--st-ink-3)}
 .st-emptySub--narrow{max-width:260px}
 
@@ -358,7 +361,7 @@
 
 /* sheet inner */
 .st-sheetBody{padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
-.st-sheetTitle{font-size:17px;font-weight:700;color:var(--st-ink);line-height:1.3;margin:0}
+.st-sheetTitle{font-family:var(--st-font-display);font-size:18px;font-weight:750;font-variation-settings:"wdth" 94,"opsz" 24;letter-spacing:-0.025em;color:var(--st-ink);line-height:1.15;margin:0;text-wrap:balance}
 .st-sheetText{font-size:13px;line-height:1.5;color:var(--st-ink-2)}
 .st-sheetActions{display:flex;gap:8px;margin-top:4px}
 .st-sheetActions .st-btn{flex:1}
@@ -520,7 +523,9 @@
 }
 .st-priceH1{
   margin:16px 0 0;
-  font-size:34px;font-weight:700;letter-spacing:-0.02em;line-height:1.06;
+  font-family:var(--st-font-display);
+  font-size:clamp(29px,8vw,38px);font-weight:800;font-variation-settings:"wdth" 92,"opsz" 32;
+  letter-spacing:-0.035em;line-height:0.98;
   color:var(--st-ink);text-wrap:balance;
 }
 .st-priceSub{
@@ -801,7 +806,7 @@
   background:var(--st-surface-3);color:var(--st-error);
 }
 .st-dunBody{flex:1;min-width:0}
-.st-dunTitle{margin:0;font-size:15px;font-weight:700;color:var(--st-ink);line-height:1.3}
+.st-dunTitle{margin:0;font-family:var(--st-font-display);font-size:16px;font-weight:750;font-variation-settings:"wdth" 94,"opsz" 24;letter-spacing:-0.025em;color:var(--st-ink);line-height:1.2}
 .st-dunText{margin:7px 0 0;font-size:13px;line-height:1.55;color:var(--st-ink-2);max-width:52ch}
 .st-dunActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
 .st-dunActions .st-btn{flex:1 1 auto;min-width:140px}
@@ -860,7 +865,7 @@
   background:var(--st-surface-2);color:var(--st-accent-cta);
 }
 .st-processingBody{flex:1;min-width:0}
-.st-processingTitle{margin:0;font-size:15px;font-weight:700;color:var(--st-ink);line-height:1.3}
+.st-processingTitle{margin:0;font-family:var(--st-font-display);font-size:16px;font-weight:750;font-variation-settings:"wdth" 94,"opsz" 24;letter-spacing:-0.025em;color:var(--st-ink);line-height:1.2}
 .st-processingText{margin:7px 0 0;font-size:13px;line-height:1.55;color:var(--st-ink-2);max-width:52ch}
 
 /* ── Cancel subscription ─────────────────────────────────────────────────── */

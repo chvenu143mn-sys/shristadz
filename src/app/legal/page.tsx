@@ -51,13 +51,13 @@ export default async function LegalIndexPage() {
           {documents.length === 0 ? (
             <p className="stc-lead" style={{ marginTop: 32 }}>No legal documents are available right now.</p>
           ) : (
-            <div style={{ marginTop: 24, borderTop: "1px solid var(--stc-line)", borderBottom: "1px solid var(--stc-line)", background: "var(--stc-surface)" }}>
+            <div style={{ marginTop: 28, borderTop: "1.5px solid var(--stc-line-strong)" }}>
               <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
                 {documents.map((doc) => (
                   <li key={doc.id} style={{ borderBottom: "1px solid var(--stc-line)" }}>
                     <Link
                       href={`/legal/${doc.slug}`}
-                      style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px", textDecoration: "none", color: "var(--stc-ink)" }}
+                      style={{ display: "flex", alignItems: "center", gap: 16, padding: "15px 0", textDecoration: "none", color: "var(--stc-ink)" }}
                       className="stc-legalRow"
                     >
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -74,7 +74,7 @@ export default async function LegalIndexPage() {
                   <li key={policy.slug} style={{ borderBottom: "1px solid var(--stc-line)" }}>
                     <Link
                       href={`/legal/${policy.slug}`}
-                      style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px", textDecoration: "none", color: "var(--stc-ink)" }}
+                      style={{ display: "flex", alignItems: "center", gap: 16, padding: "15px 0", textDecoration: "none", color: "var(--stc-ink)" }}
                       className="stc-legalRow"
                     >
                       <div style={{ flex: 1, minWidth: 0 }}>

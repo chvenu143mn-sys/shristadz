@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
 import { Sheet } from "@/lib/ui/Sheet";
 import { storageService } from "@/services/storage";
 import { BEAUTY_PROFILE_KEY, type BeautyProfile } from "@/lib/constants";
 import { UploadTopbar } from "./parts/UploadTopbar";
 import { VideoSection } from "./parts/VideoSection";
-import { CoverSection } from "./parts/CoverSection";
 import { CategorySection } from "./parts/CategorySection";
 import { AudiencePicker } from "./parts/AudiencePicker";
 import { AudienceSection } from "./parts/AudienceSection";
@@ -22,6 +22,8 @@ import { usePublish } from "./hooks/usePublish";
 import { useCategories } from "./hooks/useCategories";
 import type { Disclosure, ProductData } from "./types";
 import "../upload.css";
+
+const STEP_NAMES = ["Video", "Products", "Details"] as const;
 
 export function UploadNext() {
   const [caption, setCaption] = useState("");
@@ -210,6 +212,10 @@ export function UploadNext() {
     setProductSheetOpen(true);
   };
 
+  const removeProduct = (idx: number) => {
+    setProducts((prev) => prev.filter((_, i) => i !== idx));
+  };
+
   const ctaLabel =
     phase === "uploading"
       ? progress != null
@@ -226,130 +232,113 @@ export function UploadNext() {
     products.length > 0 && !productsIncomplete ? "done" : videoFile ? "current" : "todo";
   const stepDetails: "done" | "current" | "todo" =
     caption.trim().length > 0 && category ? "done" : products.length > 0 ? "current" : "todo";
+  const stepStates = [stepVideo, stepProduct, stepDetails];
+  const stepIndex = Math.max(0, stepStates.findIndex((s) => s !== "done"));
 
   return (
     <div className="up-root" role="main">
       <h1 className="sr-only">Upload</h1>
-      <input ref={videoInputRef} type="file" accept="video/*" className="hidden" onChange={pickVideo} aria-label="Choose video" style={{ display: "none" }} />
-      <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={pickCover} aria-label="Choose cover image" style={{ display: "none" }} />
+      <input ref={videoInputRef} type="file" accept="video/*" hidden onChange={pickVideo} aria-label="Choose video" />
+      <input ref={coverInputRef} type="file" accept="image/*" hidden onChange={pickCover} aria-label="Choose cover image" />
 
-      <UploadTopbar onDiscard={discard} />
+      <UploadTopbar
+        onDiscard={discard}
+        onPublish={handlePublishAttempt}
+        publishing={publishing}
+        canPublish={canPublish}
+      />
 
-      {phase === "done" && (
-        <PublishSuccess onDone={() => router.push("/feed")} />
-      )}
-
-      <ol className="up-steps" aria-label="Upload progress">
-        <li className="up-step" data-state={stepVideo} aria-current={stepVideo === "current" ? "step" : undefined}>
-          <button type="button" className="up-step-btn" onClick={() => scrollToAnchor("video")} aria-label="Go to video step">
-            <span className="up-step-dot" aria-hidden>{stepVideo === "done" ? "✓" : "1"}</span>
-            <span className="up-step-label">Video</span>
-          </button>
-          <span className="up-step-line" aria-hidden />
-        </li>
-        <li className="up-step" data-state={stepProduct} aria-current={stepProduct === "current" ? "step" : undefined}>
-          <button type="button" className="up-step-btn" onClick={() => scrollToAnchor("products")} aria-label="Go to product step">
-            <span className="up-step-dot" aria-hidden>{stepProduct === "done" ? "✓" : "2"}</span>
-            <span className="up-step-label">Product</span>
-          </button>
-          <span className="up-step-line" aria-hidden />
-        </li>
-        <li className="up-step" data-state={stepDetails} aria-current={stepDetails === "current" ? "step" : undefined}>
-          <button type="button" className="up-step-btn" onClick={() => scrollToAnchor("caption")} aria-label="Go to details step">
-            <span className="up-step-dot" aria-hidden>{stepDetails === "done" ? "✓" : "3"}</span>
-            <span className="up-step-label">Details</span>
-          </button>
-        </li>
-      </ol>
+      {phase === "done" && <PublishSuccess onDone={() => router.push("/feed")} />}
 
       <div className="up-shell">
-        <div className="up-pagePad">
-          <div data-up-anchor="video">
-            <VideoSection
-              videoFile={videoFile}
-              videoPreview={videoPreview}
-              coverPreview={coverPreview}
-              videoDuration={videoDuration}
-              phase={phase}
-              progress={progress}
-              onPickVideo={() => videoInputRef.current?.click()}
-              onPickFile={acceptVideoFile}
-            />
-          </div>
+        <div className="up-progress" aria-hidden>
+          {stepStates.map((state, i) => (
+            <i key={i} className={i === stepIndex ? "is-on" : state === "done" ? "is-done" : undefined} />
+          ))}
+        </div>
+        <p className="up-progress__label">
+          Step {stepIndex + 1} of 3 — <b>{STEP_NAMES[stepIndex]}</b>
+        </p>
 
-          <div className="up-divider" />
-
-          <CoverSection
+        <div className="up-clip" data-up-anchor="video">
+          <VideoSection
+            videoFile={videoFile}
+            videoPreview={videoPreview}
             coverPreview={coverPreview}
-            onPickCover={() => coverInputRef.current?.click()}
-          />
-
-          <div className="up-divider" />
-
-          <div data-up-anchor="category">
-            <CategorySection
-              categories={adminCategories}
-              loading={categoriesLoading}
-              category={category}
-              onCategoryChange={setCategory}
-            />
-          </div>
-
-          <div className="up-divider" />
-
-          <div data-up-anchor="products">
-            <ProductsSection
-              products={products}
-              onAddProduct={openAddProduct}
-              onEditProduct={openEditProduct}
-            />
-          </div>
-
-          <div className="up-divider" />
-          <div data-up-anchor="caption">
-            <CaptionSection
-              caption={caption}
-              onCaptionChange={setCaption}
-              hashtags={hashtags}
-              onHashtagsChange={setHashtags}
-            />
-          </div>
-
-          {products.length > 0 && (
-            <>
-              <div className="up-divider" />
-              <DisclosureSection disclosure={disclosure} onDisclosureChange={setDisclosure} />
-
-              <div className="up-divider" />
-              <AudienceSection
-                contentType={contentType}
-                onContentTypeChange={setContentType}
-                skinTypes={skinTypes}
-                onToggleSkinType={(id) => setSkinTypes((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].slice(0, 3)))}
-                concerns={concerns}
-                onToggleConcern={(id) => setConcerns((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].slice(0, 3)))}
-                priceBand={priceBand}
-                onPriceBandChange={(id) => setPriceBand((prev) => (prev === id ? null : id))}
-              />
-            </>
-          )}
-
-          <div className="up-divider" />
-
-          <AudiencePicker audience={audience} onAudienceChange={setAudience} />
-
-          <PublishFooter
-            error={error}
-            canPublish={canPublish}
-            publishing={publishing}
-            ctaLabel={ctaLabel}
-            productCount={products.length}
+            videoDuration={videoDuration}
             phase={phase}
             progress={progress}
-            blocker={publishBlocker}
-            onPublish={handlePublishAttempt}
+            onPickVideo={() => videoInputRef.current?.click()}
+            onPickCover={() => coverInputRef.current?.click()}
+            onPickFile={acceptVideoFile}
           />
         </div>
+
+        <div data-up-anchor="category">
+          <CategorySection
+            categories={adminCategories}
+            loading={categoriesLoading}
+            category={category}
+            onCategoryChange={setCategory}
+          />
+        </div>
+
+        <div data-up-anchor="products">
+          <ProductsSection
+            products={products}
+            onAddProduct={openAddProduct}
+            onEditProduct={openEditProduct}
+            onRemoveProduct={removeProduct}
+          />
+        </div>
+
+        <div data-up-anchor="caption">
+          <CaptionSection
+            caption={caption}
+            onCaptionChange={setCaption}
+            hashtags={hashtags}
+            onHashtagsChange={setHashtags}
+          />
+        </div>
+
+        {products.length > 0 && (
+          <>
+            <DisclosureSection disclosure={disclosure} onDisclosureChange={setDisclosure} />
+            <AudienceSection
+              contentType={contentType}
+              onContentTypeChange={setContentType}
+              skinTypes={skinTypes}
+              onToggleSkinType={(id) => setSkinTypes((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].slice(0, 3)))}
+              concerns={concerns}
+              onToggleConcern={(id) => setConcerns((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].slice(0, 3)))}
+              priceBand={priceBand}
+              onPriceBandChange={(id) => setPriceBand((prev) => (prev === id ? null : id))}
+            />
+          </>
+        )}
+
+        <AudiencePicker audience={audience} onAudienceChange={setAudience} />
+
+        <div className="up-tip">
+          <Sparkles aria-hidden />
+          <p>Tag the exact shade or size you tested. Reviews with your own photo and a clear price save far more.</p>
+        </div>
+
+        <PublishFooter
+          error={error}
+          canPublish={canPublish}
+          publishing={publishing}
+          ctaLabel={ctaLabel}
+          productCount={products.length}
+          phase={phase}
+          progress={progress}
+          blocker={publishBlocker}
+          onPublish={handlePublishAttempt}
+        />
+
+        <p className="up-fine">
+          Posting means this review follows the community guidelines. Paid or gifted products must be disclosed.
+        </p>
       </div>
 
       {productSheetOpen && (
@@ -381,22 +370,22 @@ export function UploadNext() {
       )}
 
       <Sheet open={confirmDiscard} onOpenChange={setConfirmDiscard}>
-        <div style={{ padding: 20 }}>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Discard this post?</h2>
-          <p className="up-section-hint">Your video, products and caption will be removed from this draft.</p>
-          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
-            <button type="button" className="up-btn up-btn--secondary up-btn--full" onClick={() => setConfirmDiscard(false)}>
-              Keep editing
-            </button>
+        <div className="up-confirm">
+          <h2 className="up-confirm__title">Discard this post?</h2>
+          <p className="up-confirm__body">Your video, products and caption will be removed from this draft.</p>
+          <div className="up-confirm__actions">
             <button
               type="button"
-              className="up-btn up-btn--destructive up-btn--full"
+              className="up-btn up-btn--danger up-btn--block"
               onClick={() => {
                 setConfirmDiscard(false);
                 router.back();
               }}
             >
               Discard
+            </button>
+            <button type="button" className="up-btn up-btn--ghost up-btn--block" onClick={() => setConfirmDiscard(false)}>
+              Keep editing
             </button>
           </div>
         </div>

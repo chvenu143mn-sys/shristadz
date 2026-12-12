@@ -2,7 +2,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { X } from "lucide-react";
 import { extractHashtags, validateHashtag, normalizeHashtag, suggestHashtags } from "@/lib/hashtags";
-import Link from "next/link";
 
 // A small set of recent / suggested tags for autocomplete.
 // In production this could come from user's recent tags or the trending API.
@@ -73,141 +72,106 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
 
   return (
     <section className="up-section">
-      <h2 className="up-section-label">Your verdict · Caption</h2>
-      <p className="up-section-hint">What is the video about? The per-product Good for / Skip if is inside each product.</p>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div className="up-field">
-          <label className="up-label" htmlFor="up-caption">Caption  -  what is this video?</label>
-          <textarea
-            id="up-caption"
-            value={caption}
-            onChange={(e) => onCaptionChange(e.target.value)}
-            placeholder="Name it plainly  -  what did you test, and what should viewers know?"
-            maxLength={280}
-            rows={3}
-            aria-label="Caption"
-            className="up-textarea"
-          />
-          <div className="up-counter">{caption.length}/280</div>
-        </div>
+      <h2 className="up-section-label">Your verdict</h2>
+      <p className="up-section-hint">What did you test, and what should viewers know? Good for / Skip if lives inside each product.</p>
+      <div className="up-field">
+        <label className="up-field__label" htmlFor="up-caption">Caption</label>
+        <textarea
+          id="up-caption"
+          value={caption}
+          onChange={(e) => onCaptionChange(e.target.value)}
+          placeholder="Name it plainly — what did you test, and what should viewers know?"
+          maxLength={280}
+          rows={3}
+          aria-label="Caption"
+          className="up-caption-input"
+        />
+        <span className="up-field__count">{caption.length}/280</span>
+      </div>
 
-        {onHashtagsChange && (
-          <div className="up-field">
-            <label className="up-label" htmlFor="up-hashtags">Hashtags</label>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-              {(hashtags ?? []).map((tag) => (
-                <span key={tag} className="up-hashtag-chip" style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", background: "var(--up-surface-2)", borderRadius: "var(--radius-full)", fontSize: 13 }}>
-                  #{tag}
-                  <button
-                    type="button"
-                    onClick={() => removeHashtag(tag)}
-                    aria-label={`Remove #${tag}`}
-                    style={{ background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", padding: 0, color: "inherit", opacity: 0.6 }}
-                  >
-                    <X size={12} />
-                  </button>
-                </span>
-              ))}
-              <div style={{ position: "relative" }}>
-                <input
-                  id="up-hashtags"
-                  type="text"
-                  value={inputValue}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setInputValue(v);
-                    // Show suggestions when typing after "#"
-                    const afterHash = v.match(/^#([\w\u00C0-\u024F\u1E00-\u1EFF]*)$/i);
-                    if (afterHash && afterHash[1].length > 0) {
-                      setShowSuggestions(true);
-                    } else {
-                      setShowSuggestions(false);
+      {onHashtagsChange && (
+        <div className="up-field up-field--static">
+          <label className="up-field__label" htmlFor="up-hashtags">Hashtags</label>
+          <div className="up-hashtags">
+            {(hashtags ?? []).map((tag) => (
+              <span key={tag} className="up-hashtag-chip">
+                #{tag}
+                <button type="button" onClick={() => removeHashtag(tag)} aria-label={`Remove #${tag}`}>
+                  <X size={11} strokeWidth={2.4} aria-hidden />
+                </button>
+              </span>
+            ))}
+            <div className="up-hashtag-wrap">
+              <input
+                id="up-hashtags"
+                type="text"
+                value={inputValue}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setInputValue(v);
+                  const afterHash = v.match(/^#([\w\u00C0-\u024F\u1E00-\u1EFF]*)$/i);
+                  setShowSuggestions(Boolean(afterHash && afterHash[1].length > 0));
+                }}
+                onKeyDown={handleInputKeyDown}
+                onFocus={() => {
+                  const afterHash = inputValue.match(/^#([\w\u00C0-\u024F\u1E00-\u1EFF]*)$/i);
+                  setShowSuggestions(Boolean(afterHash && afterHash[1].length > 0));
+                }}
+                onBlur={() => {
+                  setTimeout(() => setShowSuggestions(false), 150);
+                }}
+                placeholder="Type # and tag name..."
+                maxLength={100}
+                aria-label="Add hashtag"
+                aria-autocomplete="list"
+                className="up-hashtag-input"
+              />
+              {showSuggestions && (
+                <div ref={suggestionsRef} className="up-hashtag-menu">
+                  {(() => {
+                    const afterHash = inputValue.match(/^#([\w\u00C0-\u024F\u1E00-\u1EFF]*)$/i);
+                    const q = afterHash ? afterHash[1] : "";
+                    const suggestions = suggestHashtags(q, LOCAL_SUGGESTIONS, 6).filter(
+                      (t) => !(hashtags ?? []).includes(t),
+                    );
+                    if (!q) {
+                      return <div className="up-hashtag-menu__empty">Type # followed by a tag name</div>;
                     }
-                  }}
-                  onKeyDown={handleInputKeyDown}
-                  onFocus={() => {
-                    const v = inputValue;
-                    const afterHash = v.match(/^#([\w\u00C0-\u024F\u1E00-\u1EFF]*)$/i);
-                    setShowSuggestions(!!afterHash && afterHash[1].length > 0);
-                  }}
-                  onBlur={() => {
-                    // Delay hiding so clicks on suggestions register
-                    setTimeout(() => setShowSuggestions(false), 150);
-                  }}
-                  placeholder="Type # and tag name..."
-                  maxLength={100}
-                  aria-label="Add hashtag"
-                  aria-autocomplete="list"
-                  className="up-input"
-                  style={{ flex: 1, minWidth: 120, border: "1px solid var(--up-line)", borderRadius: "var(--radius-rmd)", padding: "6px 10px", fontSize: 13, background: "transparent", color: "inherit" }}
-                />
-                {showSuggestions && (
-                  <div
-                    ref={suggestionsRef}
-                    className="up-hashtag-suggestions"
-                    style={{
-                      position: "absolute", top: "100%", left: 0, right: 0,
-                      zIndex: 10, maxHeight: 240, overflowY: "auto",
-                      background: "var(--up-surface)", border: "1px solid var(--up-line)",
-                      borderRadius: "var(--radius-rmd)", boxShadow: "0 4px 24px color-mix(in srgb, var(--color-bg) 40%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 5%, transparent)",
-                    }}
-                  >
-                    {(() => {
-                      const afterHash = inputValue.match(/^#([\w\u00C0-\u024F\u1E00-\u1EFF]*)$/i);
-                      const q = afterHash ? afterHash[1] : "";
-                      const suggestions = suggestHashtags(q, LOCAL_SUGGESTIONS, 6).filter(
-                        t => !(hashtags ?? []).includes(t)
-                      );
-                      if (!q) {
-                        return <div style={{ padding: "8px 12px", fontSize: 12, color: "var(--up-ink-3)" }}>Type # followed by a tag name</div>;
-                      }
-                      if (suggestions.length === 0) {
-                        return <div style={{ padding: "8px 12px", fontSize: 12, color: "var(--up-ink-3)" }}>No matching hashtags</div>;
-                      }
-                      return suggestions.map((tag) => (
-                        <button
-                          key={tag}
-                          type="button"
-                          className="up-hashtag-suggestion-item"
-                          onClick={() => {
-                            const fullInput = inputValue;
-                            // Insert the selected tag at the cursor position
-                            const afterHashIdx = fullInput.lastIndexOf("#");
-                            const before = fullInput.slice(0, afterHashIdx);
-                            const newValue = caption.replace(
-                              new RegExp(`(^|\\s)#${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
-                              `$1#${tag}`
-                            );
-                            setInputValue(newValue);
-                            onCaptionChange(newValue);
-                            setShowSuggestions(false);
-                            // Also add to hashtags list if not already there
-                            if (!hashtags?.includes(tag)) {
-                              addHashtag(tag);
-                            }
-                          }}
-                          style={{
-                            width: "100%", padding: "8px 12px", textAlign: "left",
-                            border: "none", background: "transparent",
-                            color: "inherit", cursor: "pointer", fontSize: 13,
-                            display: "flex", alignItems: "center", gap: 8,
-                          }}
-                        >
-                          <span style={{ color: "var(--brand)", fontWeight: 600 }}>#</span>
-                          <span>{tag}</span>
-                        </button>
-                      ));
-                    })()}
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="up-hint" style={{ fontSize: 12, color: "var(--up-ink-3)", marginTop: 4 }}>
-              Hashtags from your caption are detected automatically. Add more by typing and pressing space.
+                    if (suggestions.length === 0) {
+                      return <div className="up-hashtag-menu__empty">No matching hashtags</div>;
+                    }
+                    return suggestions.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        className="up-hashtag-menu__item"
+                        onClick={() => {
+                          const newValue = caption.replace(
+                            new RegExp(`(^|\\s)#${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+                            `$1#${tag}`,
+                          );
+                          setInputValue(newValue);
+                          onCaptionChange(newValue);
+                          setShowSuggestions(false);
+                          if (!hashtags?.includes(tag)) {
+                            addHashtag(tag);
+                          }
+                        }}
+                      >
+                        <b>#</b>
+                        <span>{tag}</span>
+                      </button>
+                    ));
+                  })()}
+                </div>
+              )}
             </div>
           </div>
-        )}
-      </div>
+          <p className="up-hint">
+            Hashtags from your caption are detected automatically. Add more by typing and pressing space.
+          </p>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { Globe, Users } from "lucide-react";
+import { Check, Globe, Users } from "lucide-react";
 
 export function AudiencePicker({
   audience,
@@ -11,7 +11,7 @@ export function AudiencePicker({
   return (
     <section className="up-section">
       <h2 className="up-section-label">Audience</h2>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+      <div className="up-rows" role="radiogroup" aria-label="Audience">
         {(
           [
             { id: "public", label: "Public", desc: "Anyone on Getnayi", icon: Globe },
@@ -24,22 +24,21 @@ export function AudiencePicker({
             <button
               key={o.id}
               type="button"
+              role="radio"
+              aria-checked={active}
               onClick={() => onAudienceChange(o.id)}
-              aria-pressed={active}
-              className={active ? "up-cardRow up-cardRow--active" : "up-cardRow"}
+              className="up-toggle-row"
             >
-              <span className="up-cardRow-left">
-                <span className={active ? "up-iconCircle up-iconCircle--active" : "up-iconCircle"}>
-                  <Icon size={18} strokeWidth={1.75} />
+              <span className="up-toggle-row__id">
+                <span className="up-toggle-row__icon">
+                  <Icon size={15} strokeWidth={1.9} aria-hidden />
                 </span>
-                <span style={{ display: "flex", flexDirection: "column" }}>
-                  <span className="up-cardTitle">{o.label}</span>
-                  <span className="up-cardSub">{o.desc}</span>
+                <span className="up-toggle-row__text">
+                  <span className="up-toggle-row__name">{o.label}</span>
+                  <span className="up-toggle-row__desc">{o.desc}</span>
                 </span>
               </span>
-              <span className={active ? "up-radioCircle up-radioCircle--on" : "up-radioCircle"}>
-                {active && <span className="up-radioDot" />}
-              </span>
+              <span className="up-toggle-row__check">{active ? <Check size={11} aria-hidden /> : null}</span>
             </button>
           );
         })}

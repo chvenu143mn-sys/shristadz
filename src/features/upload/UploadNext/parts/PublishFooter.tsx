@@ -24,22 +24,21 @@ export function PublishFooter({
 }) {
   const blocked = !canPublish && !publishing;
   return (
-    <div style={{ paddingTop: 24, paddingBottom: 8 }}>
-      {error && (
-        <p className="up-error" role="alert" style={{ marginBottom: 8 }}>
+    <div className="up-submit">
+      {error ? (
+        <p className="up-error" role="alert">
           {error}
         </p>
-      )}
+      ) : null}
       <button
         type="button"
         disabled={publishing}
         aria-disabled={blocked}
         title={blocked && blocker ? blocker : undefined}
         onClick={onPublish}
-        className="up-btn up-btn--primary up-btn--full"
-        style={{ height: 44, minHeight: 44, opacity: blocked ? 0.55 : undefined }}
+        className="up-btn up-btn--primary up-btn--block"
       >
-        {publishing && <Loader2 size={16} strokeWidth={1.75} className="animate-spin" style={{ animation: "spin 0.9s linear infinite" }} />}
+        {publishing ? <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden /> : null}
         {ctaLabel}
       </button>
       {blocked && blocker ? (
@@ -49,16 +48,16 @@ export function PublishFooter({
       ) : productCount === 0 ? (
         <p className="up-hint">Add at least 1 product with your photo to post.</p>
       ) : null}
-      {phase === "uploading" && progress != null && (
-        <div className="up-progress" aria-label={`Upload ${progress}%`}>
-          <div className="up-progressFill" style={{ transform: `scaleX(${progress / 100})`, width: "100%" }} />
+      {phase === "uploading" && progress != null ? (
+        <div className="up-uploadbar" aria-label={`Upload ${progress}%`}>
+          <i style={{ transform: `scaleX(${progress / 100})` }} />
         </div>
-      )}
-      {phase === "uploading" && (
+      ) : null}
+      {phase === "uploading" ? (
         <p className="up-hint" role="status">
           Upload resumes automatically if your connection drops. Keep this screen open.
         </p>
-      )}
+      ) : null}
     </div>
   );
 }

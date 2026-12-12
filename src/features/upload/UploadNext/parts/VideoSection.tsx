@@ -1,7 +1,12 @@
 "use client";
 import { useState } from "react";
-import { Video as VideoIcon, Upload } from "lucide-react";
-import { colors } from "@/design-system";
+import { Upload } from "lucide-react";
+import { CoverSection } from "./CoverSection";
+
+function fileSize(bytes: number) {
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1 ? `${mb.toFixed(mb >= 10 ? 0 : 1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 export function VideoSection({
   videoFile,
@@ -11,6 +16,7 @@ export function VideoSection({
   phase,
   progress,
   onPickVideo,
+  onPickCover,
   onPickFile,
 }: {
   videoFile: File | null;
@@ -20,36 +26,40 @@ export function VideoSection({
   phase: string;
   progress: number | null;
   onPickVideo: () => void;
+  onPickCover: () => void;
   onPickFile?: (file: File) => void;
 }) {
   const [dragging, setDragging] = useState(false);
   return (
-    <section className="up-section" style={{ paddingTop: 0 }}>
-      <h2 className="up-section-label">Video</h2>
+    <section className="up-clip">
+      <h2 className="sr-only">Video</h2>
       {videoFile && videoPreview ? (
         <>
-          <div className="up-previewWrap" style={{ background: colors.surface }}>
+          <div className="up-clip__frame">
             {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-            <video src={videoPreview} controls playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            {videoDuration && <span className="up-durationBadge">{videoDuration}</span>}
-          </div>
-          <div className="up-replaceRow">
-            <button type="button" onClick={onPickVideo} className="up-btn up-btn--secondary up-btn--pill">
-              <VideoIcon size={14} strokeWidth={1.75} />
-              Replace video
+            <video src={videoPreview} controls playsInline />
+            {videoDuration ? <span className="up-clip__dur">{videoDuration}</span> : null}
+            <button type="button" onClick={onPickVideo} className="up-clip__swap">
+              <Upload size={13} strokeWidth={2} aria-hidden />
+              Swap
             </button>
           </div>
-          {phase === "uploading" && progress != null && (
-            <div className="up-progress" aria-label={`Upload ${progress}%`}>
-              <div className="up-progressFill" style={{ transform: `scaleX(${progress / 100})`, width: "100%" }} />
+          <div className="up-clip__meta">
+            <span>{videoDuration || "—"} runtime</span>
+            <span>{fileSize(videoFile.size)} · ready</span>
+          </div>
+          {phase === "uploading" && progress != null ? (
+            <div className="up-uploadbar" aria-label={`Upload ${progress}%`}>
+              <i style={{ transform: `scaleX(${progress / 100})` }} />
             </div>
-          )}
+          ) : null}
+          <CoverSection coverPreview={coverPreview} onPickCover={onPickCover} />
         </>
       ) : (
         <div
           role="button"
           tabIndex={0}
-          aria-label="Choose your video  -  or drag and drop a video file"
+          aria-label="Choose your video – or drag and drop a video file"
           onClick={onPickVideo}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
@@ -72,9 +82,11 @@ export function VideoSection({
           }}
           className={dragging ? "up-dropzone up-dropzone--drag" : "up-dropzone"}
         >
-          <div style={{width:60,height:60,borderRadius:"var(--radius-rmd)",display:'grid',placeItems:'center',background:colors.surface,border:'1px solid var(--color-line)'}} aria-hidden><Upload size={27} strokeWidth={1.75} style={{color:'var(--color-ink3)'}} /></div>
-          <span className="up-dropzone-title">Choose your video</span>
-          <span className="up-dropzone-sub">MP4 or MOV · or drag and drop a file here</span>
+          <span className="up-dropzone__icon" aria-hidden>
+            <Upload size={24} strokeWidth={1.75} />
+          </span>
+          <span className="up-dropzone__title">Choose your video</span>
+          <span className="up-dropzone__sub">MP4, MOV or WebM · up to 2 GB · drag a file here</span>
         </div>
       )}
     </section>

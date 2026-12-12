@@ -24,9 +24,9 @@ export function AudienceSection({
     <section className="up-section">
       <h2 className="up-section-label">Who is this for?</h2>
       <p className="up-section-hint">Helps shoppers filter by skin, concern, and budget.</p>
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div className="up-stack">
         <div>
-          <p className="up-label" style={{ marginBottom: 8 }}>Video type</p>
+          <p className="up-label">Video type</p>
           <div className="up-chipRow">
             {VIDEO_CONTENT_TYPES.map((t) => (
               <button
@@ -42,7 +42,7 @@ export function AudienceSection({
           </div>
         </div>
         <div>
-          <p className="up-label" style={{ marginBottom: 8 }}>Skin type shown</p>
+          <p className="up-label">Skin type shown</p>
           <div className="up-chipRow">
             {SKIN_TYPES.map((s) => {
               const active = skinTypes.includes(s.id);
@@ -61,7 +61,7 @@ export function AudienceSection({
           </div>
         </div>
         <div>
-          <p className="up-label" style={{ marginBottom: 8 }}>Skin concerns (up to 3 total)</p>
+          <p className="up-label">Skin concerns (up to 3 total)</p>
           <div className="up-chipRow">
             {SKIN_CONCERNS.map((c) => {
               const active = concerns.includes(c.id);
@@ -80,7 +80,7 @@ export function AudienceSection({
           </div>
         </div>
         <div>
-          <p className="up-label" style={{ marginBottom: 8 }}>Hair concerns</p>
+          <p className="up-label">Hair concerns</p>
           <div className="up-chipRow">
             {HAIR_CONCERNS.map((c) => {
               const active = concerns.includes(c.id);
@@ -99,7 +99,7 @@ export function AudienceSection({
           </div>
         </div>
         <div>
-          <p className="up-label" style={{ marginBottom: 8 }}>Price band</p>
+          <p className="up-label">Price band</p>
           <div className="up-chipRow">
             {PRICE_BANDS.map((b) => (
               <button

@@ -4,7 +4,6 @@ import { ChevronLeft, X, Trash2 } from "lucide-react";
 import type { ProductData, LinkCheckResult } from "../types";
 import { ProductFormFields } from "./ProductFormFields";
 import { parsePriceInput } from "../hooks/pricing";
-import { colors } from "@/design-system";
 
 export function ProductSheet({
   open,
@@ -175,11 +174,11 @@ export function ProductSheet({
     <div className="up-sheetOverlay" role="dialog" aria-modal="true" aria-label={isEdit ? "Edit product" : "Link product"} onClick={onClose}>
       <div className="up-sheetPanel" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <div className="up-sheetHeader">
-          <button type="button" onClick={onClose} aria-label="Close" className="up-backbtn">
+          <button type="button" onClick={onClose} aria-label="Close" className="up-sheetIcon">
             <ChevronLeft size={18} strokeWidth={1.75} />
           </button>
           <span className="up-sheetTitle">{isEdit ? "Edit product" : "Link product"}</span>
-          <button type="button" onClick={onClose} aria-label="Close" className="up-backbtn">
+          <button type="button" onClick={onClose} aria-label="Close" className="up-sheetIcon">
             <X size={18} strokeWidth={1.75} />
           </button>
         </div>
@@ -259,13 +258,13 @@ export function ProductSheet({
                 storeName: check.store?.name ?? undefined,
               });
             }}
-            className="up-btn up-btn--primary up-btn--full"
+            className="up-btn up-btn--primary up-btn--block"
           >
-            {isEdit ? "Save Changes" : "Add Product"}
+            {isEdit ? "Save changes" : "Add product"}
           </button>
 
           {isEdit && (
-            <button type="button" onClick={onRemove} className="up-btn up-btn--ghost up-btn--full" style={{ color: colors.error }}>
+            <button type="button" onClick={onRemove} className="up-btn up-btn--danger up-btn--block">
               <Trash2 size={16} strokeWidth={1.75} />
               Remove product
             </button>

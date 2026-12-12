@@ -134,19 +134,19 @@ export function SavedClient({
               <img src={v.posterUrl} alt="" loading="lazy" />
               <span className="op-saved-scrim">
                 <Heart size={10} strokeWidth={2} fill="currentColor" className="op-saved-like" />
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(v.likes)}</span>
+                <span className="op-num">{formatCount(v.likes)}</span>
               </span>
             </button>
           ))}
         </div>
       )}
       {!loading && error && saved.length > 0 && (
-        <p className="op-empty-sub" role="alert" style={{ textAlign: "center", padding: "12px 0" }}>
+        <p className="op-inline-error" role="alert">
           {error}
         </p>
       )}
       {!loading && !error && nextCursor && (
-        <div style={{ display: "flex", justifyContent: "center", padding: "16px 0 32px" }}>
+        <div className="op-loadmore">
           <button type="button" onClick={loadMore} disabled={loadingMore} className="op-btn-accent">
             {loadingMore ? "Loading…" : "Load more"}
           </button>

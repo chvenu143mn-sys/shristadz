@@ -236,7 +236,7 @@ export function FollowListPage({ relationship }: { relationship: FollowRelations
           <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="op-empty-title">Something went wrong</p>
           <p className="op-empty-sub">{error}</p>
-          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="op-btn-accent" style={{ marginTop: 16 }}>
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="op-btn-accent">
             Retry
           </button>
         </div>
@@ -253,7 +253,7 @@ export function FollowListPage({ relationship }: { relationship: FollowRelations
             />
           </div>
           {nextCursor && (
-            <div style={{ display: "flex", justifyContent: "center", padding: "12px 0 16px" }}>
+            <div className="op-loadmore">
               <button type="button" onClick={loadMore} disabled={loadingMore} className="op-btn-accent">
                 {moreError ? "Couldn't load more. Retry" : loadingMore ? "Loading…" : "Load more"}
               </button>

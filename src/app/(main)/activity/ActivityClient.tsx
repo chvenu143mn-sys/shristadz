@@ -208,7 +208,7 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
             Mark all read
           </button>
         ) : (
-          <span style={{ width: 44 }} aria-hidden />
+          <span className="ac-topbar-spacer" aria-hidden />
         )}
       </header>
 
@@ -235,9 +235,9 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
             {[0, 1, 2].map((i) => (
               <div key={i} className="ac-skeleton">
                 <div className="ac-avatar-fallback" />
-                <div className="ac-body" style={{ gap: 6 }}>
-                  <div className="ac-line" style={{ width: "60%" }} />
-                  <div className="ac-line" style={{ width: "30%" }} />
+                <div className="ac-body ac-body--skeleton">
+                  <div className="ac-line ac-line--lg" />
+                  <div className="ac-line ac-line--sm" />
                 </div>
                 <div className="ac-thumb-fallback" />
               </div>
@@ -257,7 +257,7 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
 
         {nextCursor && !loading && !error && <div ref={sentinelRef} className="ac-sentinel">Loading more…</div>}
         {!nextCursor && items.length > 0 && (
-          <div className="ac-sentinel" style={{ height: 40 }}>
+          <div className="ac-sentinel ac-sentinel--done">
             <span className="ac-sentinel-done">
               <CheckCheck size={14} strokeWidth={2} aria-hidden />
               You&apos;re all caught up

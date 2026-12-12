@@ -5,20 +5,15 @@
 
 .pr-root {
   --pr-bg: var(--color-bg);
-  --pr-surface: var(--color-surface);
   --pr-surface-2: var(--color-surface2);
-  --pr-surface-3: var(--color-surface3);
   --pr-ink: var(--color-ink);
   --pr-ink-2: var(--color-ink2);
   --pr-ink-3: var(--color-ink3);
   --pr-ink-4: var(--color-ink4);
-  --pr-line: var(--color-line);
-  --pr-line-strong: var(--color-line-strong);
   --pr-accent: var(--color-accent);
   --pr-accent-cta: var(--color-accent-cta);
   --pr-accent-press: var(--color-accent-press);
   --pr-accent-ink: var(--color-accent-ink);
-  --pr-accent-on-dark: var(--color-accent-on-dark);
   --pr-success: var(--color-success);
   --pr-rule: color-mix(in srgb, var(--color-ink) 12%, transparent);
   --pr-rule-mid: color-mix(in srgb, var(--color-ink) 20%, transparent);
@@ -26,7 +21,6 @@
   --pr-radius-xs: var(--radius-rsm);
   --pr-radius-md: var(--radius-rmd);
   --pr-radius-lg: var(--radius-rlg);
-  --pr-pill: var(--radius-full);
   --pr-mx-col: 52px;
   --pr-font: var(--font-body), ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari",
@@ -107,7 +101,7 @@
   padding: 18px 16px 16px;
   border: 1px solid var(--pr-rule-mid);
   border-radius: var(--pr-radius-lg);
-  background: var(--pr-surface);
+  background: var(--pr-surface-2);
 }
 
 .pr-plan--feat {
@@ -295,7 +289,7 @@
 }
 
 .pr-cta--accent:hover {
-  background: var(--color-accent-hover);
+  background: var(--pr-accent-press);
 }
 
 .pr-cta--ink {
@@ -465,11 +459,11 @@
 
 @media (min-width: 768px) {
   .pr-root {
-    max-width: 960px;
     padding-bottom: 64px;
   }
 
   .pr-shell {
+    max-width: 960px;
     padding: 0 20px;
   }
 

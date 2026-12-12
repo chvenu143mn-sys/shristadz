@@ -94,9 +94,13 @@ export default async function PricingPage() {
     const canBuyMonthly = id === "FREE" ? false : resolveRazorpayPlan(id, "monthly") !== null;
     const canBuyAnnual = resolveRazorpayPlan(id, "annual") !== null;
 
+    const name =
+      cfg?.name ?? DEFAULT_PRICING_CONFIG.plans.find((p) => p.id === id)?.name ?? id;
+
     return {
       id,
-      name: cfg?.name ?? DEFAULT_PRICING_CONFIG.plans.find((p) => p.id === id)?.name ?? id,
+      name,
+      shortName: name.replace(/^Creator\s+/, ""),
       priceDisplay,
       priceIsText: isFree || isElite,
       unit: isFree || isElite ? null : "per month",
@@ -252,7 +256,8 @@ export default async function PricingPage() {
                 <th scope="col">Feature</th>
                 {plans.map((plan) => (
                   <th key={plan.id} scope="col">
-                    {plan.name}
+                    <span aria-hidden="true">{plan.shortName}</span>
+                    <span className="pr-mxSr">{plan.name}</span>
                   </th>
                 ))}
               </tr>

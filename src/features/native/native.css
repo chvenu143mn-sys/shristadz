@@ -1,3 +1,8 @@
+/* ===== Native-feel behaviours + global consent dialogs =====
+   Motion primitives (press, sheet, menu, reveal, page-in) and the two
+   consent surfaces that mount above every route. Motion runs on the
+   shared easing/duration ladder; colour comes from tokens only. */
+
 .ntv-root {
   --kb-h: 0px;
 }
@@ -24,18 +29,23 @@
 /* Viewport-fixed chrome clears the 232px SideNav from 768px up, matching
    .fn-sheet-scrim and .ui-sheet-overlay, so an open menu never swallows the nav. */
 @media (min-width: 768px) {
-  .ntv-menu-backdrop { left: 232px; }
+  .ntv-menu-backdrop {
+    left: 232px;
+  }
 }
+
+/* ---------- press feedback ---------- */
 
 .ntv-pressable {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
-  transition: transform 90ms cubic-bezier(0.32, 0.72, 0, 1), opacity 150ms cubic-bezier(0.2, 0.8, 0.2, 1), background 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform var(--dur-micro) var(--ease-spring),
+    opacity var(--dur-state) var(--ease-calm),
+    background-color var(--dur-state) var(--ease-calm);
 }
 
 .ntv-pressable:active {
@@ -46,50 +56,80 @@
   transform: scale(0.98);
 }
 
+/* ---------- pop / sheet / overlay motion ---------- */
+
 .ntv-pop {
-  animation: ntv-pop 150ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: ntv-pop var(--dur-state) var(--ease-spring);
 }
 
 @keyframes ntv-pop {
-  0% { transform: scale(0.9); }
-  100% { transform: scale(1); }
+  from {
+    transform: scale(0.9);
+  }
+
+  to {
+    transform: scale(1);
+  }
 }
 
 .ntv-sheet-enter {
-  animation: ntv-sheet-in 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: ntv-sheet-in var(--dur-sheet) var(--ease-spring);
 }
 
 @keyframes ntv-sheet-in {
-  0% { transform: translateY(100%); opacity: 0.4; }
-  100% { transform: translateY(0); opacity: 1; }
+  from {
+    transform: translateY(100%);
+    opacity: 0.4;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 .ntv-sheet-exit {
-  animation: ntv-sheet-out 200ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: ntv-sheet-out var(--dur-sheet-out) var(--ease-spring);
 }
 
 @keyframes ntv-sheet-out {
-  0% { transform: translateY(0); opacity: 1; }
-  100% { transform: translateY(100%); opacity: 0.4; }
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(100%);
+    opacity: 0.4;
+  }
 }
 
 .ntv-overlay-enter {
-  animation: ntv-fade-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: ntv-fade-in var(--dur-sheet-out) var(--ease-calm);
 }
 
 @keyframes ntv-fade-in {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .ntv-crossfade {
-  animation: ntv-fade-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: ntv-fade-in var(--dur-state) var(--ease-calm);
 }
 
 .ntv-toast-swipe {
   touch-action: pan-y;
-  transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform var(--dur-sheet-out) var(--ease-spring),
+    opacity var(--dur-sheet-out) var(--ease-calm);
 }
+
+/* ---------- context menu ---------- */
 
 .ntv-menu {
   background: var(--color-surface-elevated);
@@ -97,33 +137,44 @@
   border-radius: var(--radius-rlg);
   box-shadow: var(--shadow-sheet);
   padding-bottom: env(safe-area-inset-bottom);
-  animation: ntv-menu-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
   transform-origin: top center;
+  animation: ntv-menu-in var(--dur-sheet-out) var(--ease-spring);
 }
 
 @keyframes ntv-menu-in {
-  0% { transform: scale(0.95) translateY(-4px); opacity: 0; }
-  100% { transform: scale(1) translateY(0); opacity: 1; }
+  from {
+    transform: scale(0.95) translateY(-4px);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
 }
 
 .ntv-menu-item {
   touch-action: manipulation;
   -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
-  transition: background 150ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 90ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition:
+    background-color var(--dur-state) var(--ease-calm),
+    transform var(--dur-micro) var(--ease-spring);
 }
 
 .ntv-menu-item:active {
   transform: scale(0.98);
 }
 
+/* ---------- reveal / page enter ---------- */
+
 .ntv-reveal {
   opacity: 0;
   transform: translateY(12px);
-  transition: opacity 300ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition:
+    opacity var(--dur-sheet) var(--ease-calm),
+    transform var(--dur-sheet) var(--ease-spring);
   will-change: transform, opacity;
 }
 
@@ -145,17 +196,31 @@
 }
 
 @keyframes ntv-zoom-out {
-  0% { transform: scale(0.96); opacity: 0.6; }
-  100% { transform: scale(1); opacity: 1; }
+  from {
+    transform: scale(0.96);
+    opacity: 0.6;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .ntv-page-enter {
-  animation: ntv-page-in 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: ntv-page-in 250ms var(--ease-spring);
 }
 
 @keyframes ntv-page-in {
-  0% { transform: translateY(8px); opacity: 0; }
-  100% { transform: translateY(0); opacity: 1; }
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 .ntv-match {
@@ -165,8 +230,10 @@
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 250ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-timing-function: var(--ease-spring);
 }
+
+/* ---------- carousel + keyboard ---------- */
 
 .ntv-carousel {
   -webkit-overflow-scrolling: touch;
@@ -176,7 +243,7 @@
 
 .ntv-kb-rise {
   transform: translateY(calc(var(--kb-h, 0px) * -1));
-  transition: transform 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 250ms var(--ease-spring);
 }
 
 .ntv-input-scroll {
@@ -192,6 +259,7 @@
   .ntv-kb-rise {
     transition: none;
   }
+
   .ntv-pop,
   .ntv-sheet-enter,
   .ntv-sheet-exit,
@@ -202,83 +270,24 @@
   .ntv-scroll-zoom {
     animation: none;
   }
+
   .ntv-reveal {
     opacity: 1;
     transform: none;
   }
 }
 
-.lg-toggle {
-  flex: none;
-  position: relative;
-  width: 44px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-  transition: background 150ms ease;
-}
-.lg-toggle.on { background: var(--lg-accent); }
-.lg-toggle.off { background: rgba(245,243,239,0.15); }
-.lg-toggle:disabled { cursor: not-allowed; opacity: 0.5; }
-.lg-toggle::after { content: ""; position: absolute; inset: -8px 0; }
-.lg-toggleKnob {
-  position: absolute;
-  top: 3px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--color-ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: left 150ms ease;
-}
-.lg-toggle.on .lg-toggleKnob { left: 19px; color: var(--lg-accent); }
-.lg-toggle.off .lg-toggleKnob { left: 3px; }
+/* ===== Consent + preferences dialogs =====
+   One card grammar for both: charcoal surface, hairline border, rlg corners,
+   pill actions. Only the primary action carries the coral accent. */
 
-.lg-btnStack { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
-
-.lg-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 20px;
-  border-radius: var(--radius-full);
-  border: 0;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  font-family: inherit;
-  transition: background 150ms ease, opacity 150ms ease;
-  text-decoration: none;
-  width: 100%;
-}
-.lg-btn:disabled { opacity: 0.4; cursor: default; }
-.lg-btn--primary { background: var(--color-accent-cta); color: var(--color-accent-ink); }
-.lg-btn--primary:hover { background: var(--color-accent-press); }
-.lg-btn--secondary {
-  background: var(--lg-surface);
-  border: 1px solid var(--lg-line);
-  color: var(--lg-ink);
-}
-.lg-btn--secondary:hover { background: var(--lg-surface-2); }
-
-/* ---- Data-consent dialog (mounted globally by ConsentProvider) ---- */
-/* Native <dialog> renders in the top layer; ::backdrop provides the scrim. */
-.lg-consent::backdrop {
-  background: rgba(11,11,13,0.45);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
 .lg-consent {
   --lg-surface: var(--color-surface);
+  --lg-surface-2: var(--color-surface2);
   --lg-line: var(--color-line);
   --lg-ink: var(--color-ink);
   --lg-ink-2: var(--color-ink2);
+  --lg-ink-3: var(--color-ink3);
   --lg-accent: var(--color-accent);
   /* Bottom edge per breakpoint, as a variable so the height cap can subtract
      it. A modal <dialog> carries `inset-block-start: 0` from the UA stylesheet;
@@ -296,17 +305,25 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px;
-  border: 1px solid var(--lg-line);
-  border-radius: var(--radius-rlg);
-  background: rgba(23,23,27,0.97);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   width: min(400px, calc(100vw - 24px));
   max-width: 400px;
   max-height: calc(100dvh - 96px);
+  padding: 16px;
+  border: 1px solid var(--lg-line);
+  border-radius: var(--radius-rlg);
+  background: color-mix(in srgb, var(--lg-surface) 97%, transparent);
+  color: var(--lg-ink);
+  box-shadow: var(--shadow-toast);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   box-sizing: border-box;
+}
+
+/* Native <dialog> renders in the top layer; ::backdrop provides the scrim. */
+.lg-consent::backdrop {
+  background: color-mix(in srgb, var(--color-bg) 45%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 /* Mobile: prevent the card from owning the screen — cap at ~70% of viewport
@@ -369,6 +386,8 @@ body:has(.fn-sheet[open], .ui-sheet-panel[open]) .lg-consent {
   }
 }
 
+/* ---------- consent copy + actions ---------- */
+
 .lg-consentText {
   margin: 0;
   font-size: 13px;
@@ -383,10 +402,23 @@ body:has(.fn-sheet[open], .ui-sheet-panel[open]) .lg-consent {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.lg-consentLink::after { content: ""; position: absolute; inset: -14px -10px; }
-.lg-consentLink:hover { color: var(--color-ink); }
 
-.lg-consentActions { display: flex; gap: 8px; }
+.lg-consentLink::after {
+  content: "";
+  position: absolute;
+  inset: -14px -10px;
+}
+
+@media (hover: hover) {
+  .lg-consentLink:hover {
+    color: var(--color-accent);
+  }
+}
+
+.lg-consentActions {
+  display: flex;
+  gap: 8px;
+}
 
 .lg-consentBtn {
   flex: 1;
@@ -396,22 +428,157 @@ body:has(.fn-sheet[open], .ui-sheet-panel[open]) .lg-consent {
   font-size: 13px;
   white-space: nowrap;
 }
+
 .lg-consentBtn:focus-visible {
-  outline: 2px solid rgba(245,243,239,0.9);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lg-consent { animation: lg-consent-in 200ms ease both; }
-}
-@keyframes lg-consent-in {
-  from { opacity: 0; transform: translateY(8px); }
+  .lg-consent {
+    animation: lg-consent-in var(--dur-sheet-out) var(--ease-spring) both;
+  }
 }
 
-/* ---- Preferences dialog (one-time granular choices + policy acceptance) ---- */
+@keyframes lg-consent-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- preference toggle ---------- */
+
+.lg-toggle {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 27px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface3);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-state) var(--ease-calm),
+    border-color var(--dur-state) var(--ease-calm);
+}
+
+.lg-toggle.on {
+  background: var(--lg-accent);
+  border-color: var(--lg-accent);
+}
+
+.lg-toggle.off {
+  background: var(--color-surface3);
+  border-color: var(--color-line-strong);
+}
+
+.lg-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.lg-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+
+.lg-toggleKnob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  border-radius: var(--radius-full);
+  background: var(--color-ink3);
+  transition:
+    left var(--dur-sheet-out) var(--ease-spring),
+    background-color var(--dur-sheet-out) var(--ease-calm);
+}
+
+.lg-toggle.on .lg-toggleKnob {
+  left: 24px;
+  background: var(--lg-accent);
+  color: var(--color-accent-ink);
+}
+
+.lg-toggle.off .lg-toggleKnob {
+  left: 3px;
+}
+
+/* ---------- pill actions ---------- */
+
+.lg-btnStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.lg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 46px;
+  padding: 0 20px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-full);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-state) var(--ease-calm),
+    border-color var(--dur-state) var(--ease-calm),
+    transform var(--dur-micro) var(--ease-spring);
+}
+
+.lg-btn:active {
+  transform: scale(0.97);
+}
+
+.lg-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.lg-btn--primary {
+  background: var(--color-accent-cta);
+  border-color: var(--color-accent-cta);
+  color: var(--color-accent-ink);
+}
+
+@media (hover: hover) {
+  .lg-btn--primary:hover {
+    background: var(--color-accent-press);
+    border-color: var(--color-accent-press);
+  }
+}
+
+.lg-btn--secondary {
+  background: transparent;
+  border-color: var(--color-line-strong);
+  color: var(--lg-ink);
+}
+
+@media (hover: hover) {
+  .lg-btn--secondary:hover {
+    background: var(--lg-surface-2);
+  }
+}
+
+/* ---------- preferences dialog ---------- */
+
 .lg-dialog {
-  --lg-surface-2: var(--color-surface2);
-  --lg-ink-3: var(--color-ink3);
   --lg-ink-4: var(--color-ink4);
   --lg-error: var(--color-error);
   gap: 12px;
@@ -427,20 +594,30 @@ body:has(.fn-sheet[open], .ui-sheet-panel[open]) .lg-consent {
 
 .lg-dialogTitle {
   margin: 0;
+  font-family: var(--font-display), sans-serif;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 780;
+  font-variation-settings: "wdth" 94, "opsz" 28;
+  letter-spacing: -0.028em;
+  line-height: 1.06;
   color: var(--lg-ink);
 }
+
 @media (min-width: 768px) and (max-width: 1023px) {
-  .lg-dialogTitle { font-size: 19px; }
+  .lg-dialogTitle {
+    font-size: 19px;
+  }
 }
+
 @media (min-width: 1024px) {
-  .lg-dialogTitle { font-size: 20px; }
+  .lg-dialogTitle {
+    font-size: 20px;
+  }
 }
 
 .lg-dialogClose {
-  flex: none;
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 44px;
@@ -452,8 +629,17 @@ body:has(.fn-sheet[open], .ui-sheet-panel[open]) .lg-consent {
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
+  transition:
+    background-color var(--dur-state) var(--ease-calm),
+    color var(--dur-state) var(--ease-calm);
 }
-.lg-dialogClose:hover { background: rgba(245,243,239,0.08); color: var(--lg-ink); }
+
+@media (hover: hover) {
+  .lg-dialogClose:hover {
+    background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+    color: var(--lg-ink);
+  }
+}
 
 .lg-dialogIntro {
   margin: 0;
@@ -463,18 +649,18 @@ body:has(.fn-sheet[open], .ui-sheet-panel[open]) .lg-consent {
 }
 
 .lg-dialogBody {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
   /* The last switch used to sit half-clipped against the action bar with no
      cue that the body scrolls. A breathing pad + a slim scrollbar make the
      clipped state self-explanatory. */
   padding-bottom: 8px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(245,243,239,0.25) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-ink) 25%, transparent) transparent;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -483,11 +669,15 @@ body:has(.fn-sheet[open], .ui-sheet-panel[open]) .lg-consent {
 }
 
 .lg-dialogBody::-webkit-scrollbar-thumb {
-  background: rgba(245,243,239,0.25);
+  background: color-mix(in srgb, var(--color-ink) 25%, transparent);
   border-radius: var(--radius-full);
 }
 
-.lg-dialogSection { display: flex; flex-direction: column; gap: 8px; }
+.lg-dialogSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
 .lg-dialogSectionTitle {
   margin: 0;
@@ -496,30 +686,47 @@ body:has(.fn-sheet[open], .ui-sheet-panel[open]) .lg-consent {
   color: var(--lg-ink-3);
 }
 
+/* ---------- strictly-necessary list ---------- */
+
 .lg-necessary {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .lg-necessaryItem {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 6px 10px;
+  padding: 8px 10px;
   border: 1px solid var(--lg-line);
   border-radius: var(--radius-rmd);
   background: var(--lg-surface-2);
 }
 
-.lg-necessaryTitle { font-size: 12.5px; font-weight: 600; color: var(--lg-ink); }
-.lg-necessaryReason { font-size: 12px; line-height: 1.4; color: var(--lg-ink-3); }
+.lg-necessaryTitle {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--lg-ink);
+}
+
+.lg-necessaryReason {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--lg-ink-3);
+}
 
 /* --lg-ink-4 is DECORATIVE-ONLY (2.92:1 on --lg-surface-2); this is prose. */
-.lg-dialogLocked { margin: 0; font-size: 12px; color: var(--lg-ink-3); }
+.lg-dialogLocked {
+  margin: 0;
+  font-size: 12px;
+  color: var(--lg-ink-3);
+}
+
+/* ---------- tracking preference rows ---------- */
 
 .lg-prefRow {
   display: flex;
@@ -537,18 +744,35 @@ body:has(.fn-sheet[open], .ui-sheet-panel[open]) .lg-consent {
   min-width: 0;
 }
 
-.lg-prefLabel { font-size: 13.5px; font-weight: 600; color: var(--lg-ink); }
-.lg-prefDesc { font-size: 12px; line-height: 1.4; color: var(--lg-ink-3); }
+.lg-prefLabel {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--lg-ink);
+}
 
-.lg-dialogNote { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--lg-ink-3); }
+.lg-prefDesc {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--lg-ink-3);
+}
+
+.lg-dialogNote {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--lg-ink-3);
+}
+
+/* ---------- policies to accept ---------- */
 
 .lg-docList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .lg-docLabel {
@@ -570,15 +794,18 @@ body:has(.fn-sheet[open], .ui-sheet-panel[open]) .lg-consent {
   cursor: pointer;
 }
 
-.lg-docVer { color: var(--lg-ink-3); font-size: 12px; }
+.lg-docVer {
+  color: var(--lg-ink-3);
+  font-size: 12px;
+}
 
 .lg-docRequired {
   display: inline-block;
   margin-left: 2px;
-  padding: 1px 6px;
+  padding: 2px 7px;
+  border: 1px solid var(--lg-line);
   border-radius: var(--radius-full);
   background: var(--lg-surface-2);
-  border: 1px solid var(--lg-line);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -596,23 +823,45 @@ body:has(.fn-sheet[open], .ui-sheet-panel[open]) .lg-consent {
 }
 
 .lg-acceptedList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
   font-size: 12.5px;
   color: var(--lg-ink-2);
 }
 
-.lg-dialogError { margin: 0; font-size: 13px; line-height: 1.45; color: var(--lg-error); }
-.lg-dialogNotice { margin: 0; font-size: 13px; line-height: 1.45; color: var(--lg-ink-3); }
+.lg-dialogError {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--lg-error);
+}
 
-.lg-dialogActions { flex-wrap: wrap; }
-.lg-dialogActions .lg-consentBtn { flex: 1 1 auto; min-width: 92px; }
+.lg-dialogNotice {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--lg-ink-3);
+}
 
-.lg-dialogFine { margin: 0; text-align: center; font-size: 12px; color: var(--lg-ink-3); }
+.lg-dialogActions {
+  flex-wrap: wrap;
+}
+
+.lg-dialogActions .lg-consentBtn {
+  flex: 1 1 auto;
+  min-width: 92px;
+}
+
+.lg-dialogFine {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--lg-ink-3);
+}
 
 /* ---- Contract height cap (single governing value, all viewports) ----
    Only the head and the action bar are fixed chrome; the intro, the body and

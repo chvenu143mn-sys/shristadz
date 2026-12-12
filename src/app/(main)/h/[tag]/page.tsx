@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Tag } from "lucide-react";
+import { ArrowLeft, Tag } from "lucide-react";
 import { getFlowState } from "@/lib/flow/server";
 import { getContent } from "@/lib/content";
 import { siteUrl } from "@/lib/site";
@@ -9,7 +9,6 @@ import {
   HashtagVideoGrid,
   normalizeHashtagVideos,
 } from "@/features/hashtags/HashtagVideoGrid";
-import "@/features/search/search.css";
 import "@/features/hashtags/hashtags-explore.css";
 
 export const dynamic = "force-dynamic";
@@ -121,17 +120,19 @@ export default async function HashtagPage({
 
   if (error) {
     return (
-      <div className="sr-page hn-detail">
-        <div className="sr-header">
-          <Link href="/discover" className="sr-back">
-            ← Back
+      <div className="hn-detail">
+        <div className="hn-topbar">
+          <Link href="/discover" className="hn-backbtn" aria-label="Back">
+            <ArrowLeft size={20} strokeWidth={1.75} />
           </Link>
-          <h1 className="sr-tag-title">#{tag}</h1>
         </div>
-        <LoadError
-          title={errorTitle}
-          description={errorSub.replace("{tag}", tag)}
-        />
+        <div className="hn-dbody">
+          <h1 className="hn-detail-title">#{tag}</h1>
+          <LoadError
+            title={errorTitle}
+            description={errorSub.replace("{tag}", tag)}
+          />
+        </div>
       </div>
     );
   }
@@ -139,89 +140,91 @@ export default async function HashtagPage({
   const isEmpty = videos.length === 0 && !nextCursor;
 
   return (
-    <div className="sr-page hn-detail">
-      <div className="sr-header">
-        <Link href="/discover" className="sr-back">
-          ← Back
+    <div className="hn-detail">
+      <div className="hn-topbar">
+        <Link href="/discover" className="hn-backbtn" aria-label="Back">
+          <ArrowLeft size={20} strokeWidth={1.75} />
         </Link>
-        <h1 className="sr-tag-title">#{tag}</h1>
+      </div>
+      <div className="hn-dbody">
+        <h1 className="hn-detail-title">#{tag}</h1>
         {detail && detail.videoCount !== undefined && (
-          <span className="sr-tag-count">
+          <span className="hn-detail-count">
             {detail.videoCount} video{detail.videoCount !== 1 ? "s" : ""}
           </span>
         )}
-      </div>
 
-      {detail && (detail.viewCount > 0 || detail.topCreator) && (
-        <div className="hn-detail-row">
-          {detail.viewCount > 0 && (
-            <span className="hn-detail-sub">{detail.viewCount.toLocaleString()} views</span>
-          )}
-          {detail.topCreator && (
-            <span className="hn-detail-sub">
-              Top creator: {detail.topCreator.displayName || detail.topCreator.username}
-            </span>
-          )}
-        </div>
-      )}
-
-      <div className="sr-tabs" style={{ padding: "0 16px" }}>
-        <Link
-          href={`${tagHref}?sort=top`}
-          className={`sr-tab ${sort === "top" ? "active" : ""}`}
-          aria-current={sort === "top" ? "page" : undefined}
-        >
-          {topTab}
-        </Link>
-        <Link
-          href={`${tagHref}?sort=recent`}
-          className={`sr-tab ${sort === "recent" ? "active" : ""}`}
-          aria-current={sort === "recent" ? "page" : undefined}
-        >
-          {recentTab}
-        </Link>
-      </div>
-
-      {isEmpty ? (
-        <div className="sr-empty">
-          <Tag size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <h3 className="sr-empty-title">{emptyTitle}</h3>
-          <p className="sr-empty-sub">{emptySub.replace("{tag}", tag)}</p>
-          {flow.canUpload ? (
-            <Link href="/upload" className="sr-tab active" style={{ marginTop: 16, width: "fit-content" }}>
-              {createCta}
-            </Link>
-          ) : null}
-        </div>
-      ) : (
-        <HashtagVideoGrid
-          key={`${tag}:${sort}`}
-          tag={tag}
-          sort={sort}
-          initialVideos={videos}
-          initialCursor={nextCursor}
-        />
-      )}
-
-      {detail?.relatedHashtags && detail.relatedHashtags.length > 0 && (
-        <div style={{ padding: "16px 16px 0" }}>
-          <h2 className="sr-h2" style={{ margin: "0 0 8px 0" }}>
-            Related hashtags
-          </h2>
-          <div className="hn-related-list">
-            {detail.relatedHashtags.map((h) => (
-              <Link
-                key={h.tag}
-                href={`/h/${encodeURIComponent(h.tag)}`}
-                className="hn-related-chip"
-              >
-                #{h.tag}
-                <span className="hn-related-count">{h.videoCount}</span>
-              </Link>
-            ))}
+        {detail && (detail.viewCount > 0 || detail.topCreator) && (
+          <div className="hn-detail-row">
+            {detail.viewCount > 0 && (
+              <span className="hn-detail-sub">{detail.viewCount.toLocaleString()} views</span>
+            )}
+            {detail.topCreator && (
+              <span className="hn-detail-sub">
+                Top creator: {detail.topCreator.displayName || detail.topCreator.username}
+              </span>
+            )}
           </div>
+        )}
+
+        <div className="hn-tabs">
+          <Link
+            href={`${tagHref}?sort=top`}
+            className={`hn-tab${sort === "top" ? " is-on" : ""}`}
+            aria-current={sort === "top" ? "page" : undefined}
+          >
+            {topTab}
+          </Link>
+          <Link
+            href={`${tagHref}?sort=recent`}
+            className={`hn-tab${sort === "recent" ? " is-on" : ""}`}
+            aria-current={sort === "recent" ? "page" : undefined}
+          >
+            {recentTab}
+          </Link>
         </div>
-      )}
+
+        {isEmpty ? (
+          <div className="hn-empty">
+            <div className="hn-empty-icon">
+              <Tag size={26} strokeWidth={1.5} aria-hidden="true" />
+            </div>
+            <h3 className="hn-empty-title">{emptyTitle}</h3>
+            <p className="hn-empty-sub">{emptySub.replace("{tag}", tag)}</p>
+            {flow.canUpload ? (
+              <Link href="/upload" className="hn-cta">
+                {createCta}
+              </Link>
+            ) : null}
+          </div>
+        ) : (
+          <HashtagVideoGrid
+            key={`${tag}:${sort}`}
+            tag={tag}
+            sort={sort}
+            initialVideos={videos}
+            initialCursor={nextCursor}
+          />
+        )}
+
+        {detail?.relatedHashtags && detail.relatedHashtags.length > 0 && (
+          <div className="hn-rel">
+            <h2 className="hn-rel-head">Related hashtags</h2>
+            <div className="hn-rel-list">
+              {detail.relatedHashtags.map((h) => (
+                <Link
+                  key={h.tag}
+                  href={`/h/${encodeURIComponent(h.tag)}`}
+                  className="hn-rel-chip"
+                >
+                  #{h.tag}
+                  <span className="hn-rel-count">{h.videoCount}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

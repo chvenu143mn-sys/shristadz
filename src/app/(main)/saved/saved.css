@@ -1,0 +1,7 @@
+/* /saved — the narrow document measure. The masthead, grid and tiles are
+   defined in the shared operate sheet; this only bounds the page column. */
+
+.sv-shell {
+  max-width: 720px;
+  margin: 0 auto;
+}

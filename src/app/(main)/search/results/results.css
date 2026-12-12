@@ -1,0 +1,9 @@
+/* /search/results — the wide browse measure. The result list itself is
+   rendered by the search feature; this only gives the page its column. */
+
+.sr-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 16px 48px;
+  color: var(--color-ink);
+}

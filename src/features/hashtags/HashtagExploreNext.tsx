@@ -135,9 +135,9 @@ function SkeletonCard({ count = 8 }: { count?: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="hn-card">
           <div className="hn-skel hn-skel-dot" />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="hn-skel hn-skel-line" style={{ height: 14, width: "60%", borderRadius: "var(--radius-rsm)", marginBottom: 4 }} />
-            <div className="hn-skel hn-skel-line" style={{ height: 12, width: "40%", borderRadius: "var(--radius-rsm)" }} />
+          <div className="hn-skel-stack">
+            <div className="hn-skel hn-skel-line hn-skel-line--lg" />
+            <div className="hn-skel hn-skel-line hn-skel-line--sm" />
           </div>
         </div>
       ))}
@@ -332,10 +332,10 @@ export function HashtagExploreNext() {
         {/* ── Content ── */}
         {!hasQuery ? (
           // Empty state: recent searches + trending
-          <div style={{ padding: "12px 16px 0" }}>
+          <div className="hn-body">
             {recent.length > 0 && (
               <>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                <div className="hn-section-head">
                   <h2 className="hn-h2">Recent searches</h2>
                   <button
                     type="button"
@@ -359,10 +359,10 @@ export function HashtagExploreNext() {
               </>
             )}
 
-            <div style={{ marginTop: recent.length > 0 ? 24 : 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                <TrendingUp size={16} style={{ color: "var(--hn-ink-3)" }} />
-                <h2 className="hn-h2" style={{ margin: 0 }}>
+            <div className="hn-section">
+              <div className="hn-section-head hn-section-head--accent">
+                <TrendingUp size={16} />
+                <h2 className="hn-h2">
                   Trending hashtags
                 </h2>
               </div>
@@ -422,8 +422,8 @@ export function HashtagExploreNext() {
           </div>
         ) : (
           // Search results mode
-          <div style={{ padding: "12px 16px 0" }}>
-            <h2 className="hn-h2" style={{ margin: "0 0 12px 0" }}>
+          <div className="hn-body hn-body--results">
+            <h2 className="hn-results-h">
               Results for &quot;{debouncedQuery}&quot;
             </h2>
 

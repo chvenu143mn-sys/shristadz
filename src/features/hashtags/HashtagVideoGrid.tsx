@@ -107,16 +107,14 @@ export function HashtagVideoGrid({
 
   return (
     <>
-      <div className="sr-grid">
+      <div className="hn-posts">
         {videos.map((v) => (
-          <Link key={v.id} href={`/feed?v=${encodeURIComponent(v.id)}`} className="sr-card">
+          <Link key={v.id} href={`/feed?v=${encodeURIComponent(v.id)}`} className="hn-post">
             {v.thumbnailUrl ? <img src={v.thumbnailUrl} alt={v.title} loading="lazy" /> : null}
-            <span className="sr-card-scrim" />
-            <span className="sr-card-meta">
-              <span className="sr-card-creator">
-                <span>{v.creatorName}</span>
-                {v.creatorHandle ? <span>@{v.creatorHandle}</span> : null}
-              </span>
+            <span className="hn-post-scrim" />
+            <span className="hn-post-meta">
+              <span className="hn-post-creator">{v.creatorName}</span>
+              {v.creatorHandle ? <span className="hn-post-handle">@{v.creatorHandle}</span> : null}
             </span>
           </Link>
         ))}
@@ -124,7 +122,7 @@ export function HashtagVideoGrid({
 
       <div className="hn-loadmore">
         {cursor ? (
-          <button type="button" className="sr-tab active" onClick={loadMore} disabled={loading}>
+          <button type="button" className="hn-loadmore-btn" onClick={loadMore} disabled={loading}>
             {loading ? "Loading…" : "Load more"}
           </button>
         ) : null}

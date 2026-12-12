@@ -6,7 +6,7 @@ import { clampLimit } from "@/lib/validate";
 import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import type { VideoPost } from "@/types";
 import { SavedClient } from "./SavedClient";
-import { colors as C } from "@/design-system";
+import "./saved.css";
 
 // Same read GET /api/saved performs, run during the render so the grid ships in
 // the SSR HTML instead of behind a skeleton + one post-hydration round trip.
@@ -41,7 +41,7 @@ export default async function SavedPage() {
   }
 
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+    <div className="sv-shell">
       <SavedClient initialVideos={initialVideos} initialNextCursor={initialNextCursor} />
     </div>
   );

@@ -10,7 +10,7 @@ import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { BackAnchor } from "@/components/navigation/BackAnchor";
 import { LoadError } from "@/components/states/LoadError";
 import { Avatar } from "@/lib/ui/Avatar";
-import "@/features/static/static.css";
+import "./best.css";
 
 function parsePrice(value: unknown): number | null {
   if (value == null) return null;
@@ -141,22 +141,21 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
   }
 
   return (
-    <div className="stc-root">
-      <header className="stc-topbar">
-        <div className="stc-topbar-left">
-          <BackAnchor href="/discover" label="Back" className="stc-backbtn">
-            <ChevronLeft size={22} strokeWidth={2} />
-          </BackAnchor>
-          <span className="stc-topbar-title">Best {lowerLabel} under {priceLabel}</span>
-        </div>
+    <div className="bs-root">
+      <header className="bs-topbar">
+        <BackAnchor href="/discover" label="Back" className="bs-backbtn">
+          <ChevronLeft size={22} strokeWidth={2} />
+        </BackAnchor>
+        <span className="bs-topbar-title">Best {lowerLabel} under {priceLabel}</span>
       </header>
-      <div className="stc-shell">
-        <div className="stc-pagePad">
-          <h1 className="stc-h1">Best {lowerLabel} under {priceLabel}  -  real videos</h1>
-          <p className="stc-lead">{intro}</p>
+      <div className="bs-shell">
+        <div className="bs-head">
+          <span className="bs-kick">Best of</span>
+          <h1 className="bs-h1">Best {lowerLabel} under {priceLabel}  -  real videos</h1>
+          <p className="bs-dek">{intro}</p>
           {!loadError && (
-            <p className="stc-meta">
-              {videos.length} video{videos.length !== 1 ? "s" : ""} · {products.length} product{products.length !== 1 ? "s" : ""} · Updated from real creator posts
+            <p className="bs-by">
+              <b>{videos.length}</b> video{videos.length !== 1 ? "s" : ""} · <b>{products.length}</b> product{products.length !== 1 ? "s" : ""} · Updated from real creator posts
             </p>
           )}
         </div>
@@ -170,85 +169,98 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
         )}
 
         {videos.length > 0 && (
-          <section className="stc-section">
-            <h2 className="stc-sectionHead">Videos  -  {categoryLabel} under {priceLabel}</h2>
-            <div className="stc-videoGrid">
-              {videos.map((v) => (
-                <Link key={v.id} href={`/video/${v.id}`} className="stc-videoCard">
-                  {v.thumbnailUrl ? (
-                    <OptimizedImage src={v.thumbnailUrl} alt="" className="stc-videoImg" />
-                  ) : (
-                    <div className="stc-videoFallback">
-                      <Play size={20} strokeWidth={1.5} />
-                    </div>
-                  )}
-                  <div className="stc-scrim" />
-                  <div className="stc-videoMeta">
-                    <p className="stc-videoTitle">{v.title}</p>
-                    <div className="stc-videoStats">
-                      <span className="stc-videoStat">
-                        <Eye size={11} strokeWidth={1.75} /> {formatCount(v.viewCount)}
+          <section className="bs-sec">
+            <h2 className="bs-sec-head">Videos  -  {categoryLabel} under {priceLabel}</h2>
+            <ol className="bs-list">
+              {videos.map((v, i) => (
+                <li key={v.id}>
+                  <Link href={`/video/${v.id}`} className="bs-item">
+                    <span className="bs-num bs-n" aria-hidden="true">{i + 1}</span>
+                    <span className="bs-body">
+                      <span className="bs-img">
+                        {v.thumbnailUrl ? (
+                          <OptimizedImage src={v.thumbnailUrl} alt="" />
+                        ) : (
+                          <span className="bs-img-fallback">
+                            <Play size={18} strokeWidth={1.5} />
+                          </span>
+                        )}
                       </span>
-                      <span className="stc-videoStat">
-                        <Heart size={11} strokeWidth={1.75} /> {formatCount(v.likeCount)}
+                      <span className="bs-id">
+                        <span className="bs-title">{v.title}</span>
+                        {v.creator && (
+                          <span className="bs-brand">
+                            <Avatar src={v.creator.image ?? undefined} alt={v.creator.displayName ?? v.creator.username} size={16} />
+                            <span className="bs-brand-handle">@{v.creator.username}</span>
+                          </span>
+                        )}
+                        <span className="bs-why">
+                          <span className="bs-stat">
+                            <Eye size={11} strokeWidth={1.75} /> {formatCount(v.viewCount)}
+                          </span>
+                          <span className="bs-stat">
+                            <Heart size={11} strokeWidth={1.75} /> {formatCount(v.likeCount)}
+                          </span>
+                        </span>
                       </span>
-                    </div>
-                    {v.creator && (
-                      <div className="stc-creatorRow">
-                        <Avatar src={v.creator.image ?? undefined} alt={v.creator.displayName ?? v.creator.username} size={16} />
-                        <span className="stc-creatorName">@{v.creator.username}</span>
-                      </div>
-                    )}
-                  </div>
-                </Link>
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ol>
           </section>
         )}
 
         {products.length > 0 && (
-          <section className="stc-section">
-            <h2 className="stc-sectionHead">Products under {priceLabel}</h2>
-            <p className="stc-sectionHint">Same vibe, kam daam  -  tap to see the video that vouched for it.</p>
-            <div className="stc-productGrid">
-              {products.map((p) => (
-                <Link key={p.id} href={`/product/${p.id}`} className="stc-productCard">
-                  <div className="stc-productImgWrap">
-                    {p.imageUrl ? (
-                      <OptimizedImage src={p.imageUrl} alt={p.title} />
-                    ) : (
-                      <div className="stc-videoFallback">
-                        <Package size={20} strokeWidth={1.5} />
-                      </div>
-                    )}
-                  </div>
-                  <div className="stc-productMeta">
-                    <p className="stc-productTitle">{p.title}</p>
-                    {p.price && <p className="stc-productPrice">{formatPrice(p.price)}</p>}
-                    <p className="stc-productSub">Seen in video</p>
-                  </div>
-                </Link>
+          <section className="bs-sec">
+            <h2 className="bs-sec-head">Products under {priceLabel}</h2>
+            <p className="bs-sec-hint">Same vibe, kam daam  -  tap to see the video that vouched for it.</p>
+            <ol className="bs-list">
+              {products.map((p, i) => (
+                <li key={p.id}>
+                  <Link href={`/product/${p.id}`} className="bs-item">
+                    <span className="bs-num bs-n" aria-hidden="true">{i + 1}</span>
+                    <span className="bs-body">
+                      <span className="bs-img bs-img--prod">
+                        {p.imageUrl ? (
+                          <OptimizedImage src={p.imageUrl} alt={p.title} />
+                        ) : (
+                          <span className="bs-img-fallback">
+                            <Package size={18} strokeWidth={1.5} />
+                          </span>
+                        )}
+                      </span>
+                      <span className="bs-id">
+                        <span className="bs-title">{p.title}</span>
+                        <span className="bs-why">Seen in video</span>
+                        {p.price && <span className="bs-price">{formatPrice(p.price)}</span>}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ol>
           </section>
         )}
 
         {!loadError && videos.length === 0 && products.length === 0 && (
-          <div className="stc-empty">
-            <ShoppingBag size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-            <p className="stc-emptyTitle">No results yet for {lowerLabel} under {priceLabel}</p>
-          <p className="stc-emptySub">
-            We&apos;re still collecting creator videos for this budget. Try a broader search or check back  -  new dupes land as soon as a creator posts them.
-          </p>
-          <Link href="/discover" className="stc-btn" style={{ marginTop: 16 }}>
-            Explore discover
-          </Link>
-        </div>
+          <div className="bs-empty">
+            <div className="bs-empty-icon">
+              <ShoppingBag size={26} strokeWidth={1.5} aria-hidden="true" />
+            </div>
+            <p className="bs-empty-title">No results yet for {lowerLabel} under {priceLabel}</p>
+            <p className="bs-empty-sub">
+              We&apos;re still collecting creator videos for this budget. Try a broader search or check back  -  new dupes land as soon as a creator posts them.
+            </p>
+            <Link href="/discover" className="bs-cta">
+              Explore discover
+            </Link>
+          </div>
         )}
 
-        <div className="stc-howBox">
-          <p className="stc-howTitle">How we pick “best” under {priceLabel}</p>
-          <p className="stc-howText">
+        <div className="bs-how">
+          <p className="bs-how-title">How we pick “best” under {priceLabel}</p>
+          <p className="bs-how-text">
             No paid ranking. We pull PUBLISHED videos that mention “{lowerLabel}” and linked products that actually cost under {priceLabel}. Prices are creator-reported and may have changed at the store  -  check the “Price as shown” note on the product page. Questions? Tag us in a video and we’ll surface it.
           </p>
         </div>

@@ -7,7 +7,6 @@ import { getBrandFeaturesEnabled } from "@/lib/brand-features";
 import { apiBrandCard, apiVideo, type RawBrand, type RawVideo } from "@/features/feed/mappers";
 import { LoadError } from "@/components/states/LoadError";
 import BrandClient from "./BrandClient";
-import { colors as C } from "@/design-system";
 
 export const dynamic = "force-dynamic";
 
@@ -34,9 +33,7 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
   if (brandError) {
     console.error("[brand/[id]] get_user_profile failed:", brandError.message);
     return (
-      <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
-        <LoadError title="We couldn't load this brand" description="Something went wrong while fetching this profile. Check your connection and try again." />
-      </div>
+      <LoadError title="We couldn't load this brand" description="Something went wrong while fetching this profile. Check your connection and try again." />
     );
   }
 
@@ -50,13 +47,11 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
   const initialFollowing = Boolean((brand as { isFollowing?: unknown } | null)?.isFollowing);
 
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
-      <BrandClient
-        brand={apiBrandCard(brand as unknown as RawBrand)}
-        videos={((feed as { videos?: RawVideo[] } | null)?.videos ?? []).map(apiVideo)}
-        viewerId={viewer?.id ?? null}
-        initialFollowing={initialFollowing}
-      />
-    </div>
+    <BrandClient
+      brand={apiBrandCard(brand as unknown as RawBrand)}
+      videos={((feed as { videos?: RawVideo[] } | null)?.videos ?? []).map(apiVideo)}
+      viewerId={viewer?.id ?? null}
+      initialFollowing={initialFollowing}
+    />
   );
 }

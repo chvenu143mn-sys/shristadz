@@ -250,7 +250,7 @@ export function PostDealSheet() {
             <label className="br-deal-field">
               <span className="br-deal-label">Deal category</span>
               {categoriesLoading ? (
-                <span className="br-deal-input" style={{ opacity: 0.6 }}>Loading categories…</span>
+                <span className="br-deal-input br-deal-loading">Loading categories…</span>
               ) : (
                 <select
                   className="br-deal-input br-deal-input--select"

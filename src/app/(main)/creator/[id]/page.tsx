@@ -96,13 +96,11 @@ export default async function CreatorProfilePage({ params }: { params: Promise<{
   const initialFollowing = Boolean((creator as { isFollowing?: unknown } | null)?.isFollowing);
 
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
-      <CreatorClient
-        creator={apiCreator(creator as unknown as RawCreator)}
-        videos={((feed as { videos?: RawVideo[] } | null)?.videos ?? []).map(apiVideo)}
-        viewerId={viewer?.id ?? null}
-        initialFollowing={initialFollowing}
-      />
-    </div>
+    <CreatorClient
+      creator={apiCreator(creator as unknown as RawCreator)}
+      videos={((feed as { videos?: RawVideo[] } | null)?.videos ?? []).map(apiVideo)}
+      viewerId={viewer?.id ?? null}
+      initialFollowing={initialFollowing}
+    />
   );
 }

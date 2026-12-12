@@ -311,3 +311,85 @@ Evidence PNGs live in `batch1/`: `feed-mobile.png`, `product-sheet-mobile.png`,
 `share-mobile.png`, `comments-mobile.png` (390×844 @2x, Chromium, production
 build, signed out, consent declined).
 
+## Batches 2–11 — every remaining screen (2026-12-11/12)
+
+The palette was never the deliverable. Batches 2–11 rebuild each surface's
+*composition* in the prototype's grammar while keeping production's data,
+routes, queries and component contracts exactly as they were. Where the
+prototype has no equivalent (tabbed profiles, brand dashboards, deal forms,
+consent switches), the production feature is kept and restated in the same
+grammar instead of being dropped.
+
+### The grammar every batch follows
+
+These rules are the shared contract, written down in `RECIPE.md` and applied
+per stylesheet rather than shipped as a shared kit (the prototype's kit classes
+do not exist in production, and inventing a global kit would have changed every
+page at once):
+
+- **Document flow, not floating cards.** Pages sit on `--color-bg`; a group
+  opens with a `1.5px solid var(--color-line-strong)` rule, rows inside it are
+  separated by `1px solid var(--color-line)`. Card surfaces are reserved for
+  things that are genuinely one object (a notification detail, a checkout row).
+- **Masthead.** Sticky 56px bar on `--color-surface2`, title in the display face
+  at 17px/750 `"wdth" 96`, back button 44×44 with a negative left margin so the
+  glyph optically aligns to the 16px gutter.
+- **Type.** `--font-display` (Bricolage Grotesque) for titles, wordmarks and
+  numerals; `--font-body` (Instrument Sans) for everything readable. Display
+  sizes use `font-variation-settings: "wdth" 92, "opsz" 32`,
+  `letter-spacing: -0.035em`; section heads are 18px/750 `"wdth" 94` at
+  `-0.025em`.
+- **One CTA per surface.** 46px pill, `--color-accent-cta` fill with
+  `--color-accent-ink` label (6.35:1), `:active` scale `.965`. Secondary actions
+  are 1.3px outlined pills on transparent.
+- **Radii** only from the ladder: `6 / 10 / 16 / 9999`. No ad-hoc values.
+- **Motion** only through `--ease-calm` / `--ease-spring` and
+  `--dur-micro|state|sheet|sheet-out`; every animated class has a
+  `prefers-reduced-motion` counterpart.
+- **No inline colour.** Inline `style` survives only for computed geometry
+  (chart `width: n%`, SVG `points`); every colour, radius and timing resolves
+  through a token or `color-mix()`.
+
+### What each batch rebuilt
+
+| # | Commit | Surface | Prototype reference | Rebuilt as |
+|---|---|---|---|---|
+| 2 | `c87da46b` | `/discover`, `/search`, `/trending`, `/categories` | `discovery.css` shelves, search sheet, category grid | `dv-*` / `sr-*` / `tr-*` shelves on the canvas with ruled sections and poster tiles; search keeps its real query pipeline |
+| 3 | `6f402b79` | `/profile`, `/u/[username]`, follow lists, avatar picker | `profile.css` | `pf-*`: pulled-up avatar over a 3-poster cover strip, handle-first identity block, 2-col mobile / 3-col ≥768 poster grid, real follower counts on public profiles |
+| 4 | `4d86f9c2` | `/video/[id]`, comments | `video.css`, `comments.css` | `vp-*`: capped document-flow stage, 40px action row with accent `is-on` state; comments restated as `cm-*` ruled rows (virtual list dropped) |
+| 5 | `7c083583` | `/upload` | `new-review` single page | `up-*`: segmented progress bar + label, every production section (clip, cover, product, details) kept as document sections; resumable tus untouched |
+| 6 | `f6f30dd1` | `/creator/[id]`, `/brand/[id]`, brand dashboard, deal analytics, manage | `creator.css`, `brand.css`, studio dashboard | `cr-*` / `br-*` / `bd-*` / `bm-*`: cover strip → avatar → flag → bio → stats → actions, then the creator's real grid; brand console charts moved to CSS classes |
+| 7 | `8245a4c9` | app shell: bottom nav, side nav, pull-to-refresh | `.tabbar` / `.tab` / `.tab-create` | 5-column `1fr 1fr 1.15fr 1fr 1fr` bar, 63px, active item in accent with a 2.5 stroke icon, 46px lifted coral square for the primary action; desktop sidebar on the same surface tokens |
+| 8 | `1a70a5f2` | shared `Sheet`/`Toast`/buttons, consent + preferences dialogs, native motion | `.sheet__panel`, `.btn`, consent sheet | 46px pill buttons, `--surface-2` panels with a 1.5px top rule and `--shadow-sheet-up`, `color-mix()` scrims, single governing `max-height` for the consent dialog |
+| 9 | `fed2f069` | `/categories` | `.cat-grid` / `.cat` | 2-up `ct-*` shelf (3-up ≥768), 1:1 poster with a count pill pinned top-right on a blurred `color-mix` plate |
+| 10 | `ef1796e1` | `/brand/application` | `application flow` | `ba-*` sibling sheet aliased to app tokens: numbered points, ruled requirement rows, character-counted textarea |
+| 11 | `fa3841f6` | `/activity`, `/activity/[id]`, `/saved`, follow list | `activity.css`, `saved.css` | `ac-*` / `ad-*` / `op-*`: day groups opened by a strong rule, 40px avatars with kind badges, underlined "Mark all read", 3:4 saved grid with a blurred count scrim |
+
+### The rule that made this safe
+
+Every batch was gated before it landed: `npx tsc --noEmit` at 0 errors,
+`npm run lint` at 0 errors, `npm run verify:css` (28 stylesheets structurally
+clean), `npm run verify:tokens` (no raw hex, no raw `rgba`, no inline colour,
+z-index on the ladder, token file freshly generated) and
+`npm run verify:illustrations`. The pre-commit hook re-runs the CSS,
+illustration, token, lib-fork and route gates on the staged files, so a batch
+cannot land while breaking them.
+
+Because the token layer is the only source of colour, the restyle also acts as
+a correctness gate: a page that still painted a retired literal would fail
+`verify:tokens` the moment its stylesheet was staged.
+
+### What these batches cannot prove yet
+
+- **Committed pixel baselines.** The font swap (Bricolage Grotesque +
+  Instrument Sans) changes text metrics on every route, so all existing
+  `test:visual` baselines are stale by definition. They will be regenerated in
+  one pass with `npm run test:visual:update`, every changed PNG inspected, and
+  the new baselines committed with the code.
+- **Surfaces with no fixture data.** Comment rows, deal analytics with real
+  opens/clicks, and the notification detail page render their empty or seeded
+  states in this environment; geometry is measured, but full-content layout is
+  unexercised until real rows exist.
+- **`/login/mfa`.** The `E2E_MFA_*` fixture account no longer exists, so that
+  route's baseline stays on the previous palette and self-skips.
+

@@ -31,6 +31,7 @@
   --bl-edge: var(--bl-rule-strong);
   --bl-hair: var(--bl-rule);
   --bl-cmp-col: 56px;
+  --bl-top-h: 50px;
   --bl-radius-xs: var(--radius-rsm);
   --bl-radius-md: var(--radius-rmd);
   --bl-radius-lg: var(--radius-rlg);
@@ -56,20 +57,21 @@
 
 /* ── masthead ─────────────────────────────────────────────── */
 
+/* Masthead — shared settings geometry: 50px, surface-2, no blur */
 .bl-topbar {
   position: sticky;
   top: 0;
   z-index: var(--z-header);
   display: flex;
+  flex: none;
   align-items: center;
-  height: 56px;
-  padding: 0 8px;
+  gap: 12px;
+  height: calc(var(--bl-top-h) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 8px 0 6px;
   border-bottom: 1px solid var(--bl-hair);
-  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bl-surface-2);
 }
-.bl-topbar-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.bl-topbar-left { display: flex; align-items: center; gap: 0; flex: 1; min-width: 0; }
 .bl-backbtn {
   display: flex;
   align-items: center;
@@ -77,6 +79,7 @@
   width: 44px;
   height: 44px;
   flex: none;
+  padding: 0;
   border: 0;
   border-radius: var(--bl-pill);
   background: transparent;
@@ -87,13 +90,18 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
-.bl-backbtn:hover { background: var(--bl-surface-2); color: var(--bl-ink); }
+.bl-backbtn:hover { background: var(--bl-surface-3); color: var(--bl-ink); }
+.bl-backbtn:active { background: var(--bl-surface-3); }
 .bl-topbar-title {
+  min-width: 0;
   margin: 0;
-  padding: 0 8px;
+  padding: 0;
+  font-family: var(--bl-display-font);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 750;
+  font-variation-settings: "wdth" 96;
   letter-spacing: -0.02em;
+  line-height: 1.15;
   color: var(--bl-ink);
   white-space: nowrap;
   overflow: hidden;

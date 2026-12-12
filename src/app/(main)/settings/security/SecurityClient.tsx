@@ -197,7 +197,13 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
                       {[1, 2, 3, 4].map((i) => (
                         <span
                           key={i}
-                          className={`st-strengthBar ${i <= bars ? `st-strengthBar--on${bars}` : ""}`}
+                          className={
+                            i > bars
+                              ? "st-strengthBar"
+                              : bars <= 1
+                                ? "st-strengthBar st-strengthBar--weak"
+                                : "st-strengthBar st-strengthBar--on"
+                          }
                         />
                       ))}
                     </div>

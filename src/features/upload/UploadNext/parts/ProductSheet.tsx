@@ -251,7 +251,7 @@ export function ProductSheet({
 
           {priceError && <p className="up-error" role="alert">{priceError}</p>}
           {saveDisabled && blockerHint && (
-            <p className="up-section-hint" aria-live="polite">{blockerHint}</p>
+            <p className="up-hint" aria-live="polite">{blockerHint}</p>
           )}
 
           <button

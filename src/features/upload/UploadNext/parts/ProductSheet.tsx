@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, X, Trash2 } from "lucide-react";
+import { sanitizeProductUrl } from "@/lib/product-url.shared";
 import type { ProductData, LinkCheckResult } from "../types";
 import { ProductFormFields } from "./ProductFormFields";
 import { parsePriceInput } from "../hooks/pricing";
@@ -81,7 +82,8 @@ export function ProductSheet({
     }
   };
 
-  const urlChangedSinceCheck = check != null && check.url !== url.trim();
+  const urlChangedSinceCheck =
+    check != null && !!check.url && sanitizeProductUrl(url.trim()) !== check.url;
 
   useEffect(() => {
     const trimmed = url.trim();
@@ -147,14 +149,27 @@ export function ProductSheet({
     !realImageUrl.trim() ||
     imageUploading ||
     checking ||
-    !goodFor.trim() ||
-    !skipIf.trim() ||
     pricingInvalid;
 
   const priceError =
     pricingInvalid && (mrp.trim() !== "" || price.trim() !== "")
       ? "Enter a valid MRP and selling price (selling price cannot exceed MRP)."
       : null;
+
+  const stillNeeded: string[] = [];
+  if (!url.trim()) stillNeeded.push("paste the product link");
+  else if (!check?.ok) stillNeeded.push("check the product link");
+  else if (urlChangedSinceCheck) stillNeeded.push("check the link again after editing it");
+  if (!title.trim()) stillNeeded.push("add the product name");
+  if (pricingInvalid && !priceError) stillNeeded.push("enter MRP and selling price");
+  if (!realImageUrl.trim()) stillNeeded.push("add your photo");
+  const blockerHint = checking
+    ? "Checking the link"
+    : imageUploading
+      ? "Uploading photo"
+      : stillNeeded.length > 0
+        ? `Still needed: ${stillNeeded.join("  -  ")}`
+        : null;
 
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -235,6 +250,9 @@ export function ProductSheet({
           />
 
           {priceError && <p className="up-error" role="alert">{priceError}</p>}
+          {saveDisabled && blockerHint && (
+            <p className="up-section-hint" aria-live="polite">{blockerHint}</p>
+          )}
 
           <button
             type="button"

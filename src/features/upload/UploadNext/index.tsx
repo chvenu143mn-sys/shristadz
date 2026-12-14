@@ -20,6 +20,7 @@ import { PublishSuccess } from "./parts/PublishSuccess";
 import { ProductSheet } from "./parts/ProductSheet";
 import { usePublish } from "./hooks/usePublish";
 import { useCategories } from "./hooks/useCategories";
+import { parsePriceInput } from "./hooks/pricing";
 import type { Disclosure, ProductData } from "./types";
 import "../upload.css";
 
@@ -85,7 +86,12 @@ export function UploadNext() {
 
   const publishing = phase !== "idle";
   const productsIncomplete = products.some(
-    (p) => !p.title.trim() || !p.url.trim() || !p.mrp.trim() || !p.price.trim() || !p.realImageUrl
+    (p) =>
+      !p.title.trim() ||
+      !p.url.trim() ||
+      parsePriceInput(p.mrp) == null ||
+      parsePriceInput(p.price) == null ||
+      !p.realImageUrl
   );
   const canPublish =
     caption.trim().length > 0 &&

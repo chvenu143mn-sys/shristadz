@@ -5,6 +5,7 @@ import type { useRouter } from "next/navigation";
 import { setAppBusy } from "@/lib/app-busy";
 import { apiErrorMessage } from "@/lib/api-error";
 import type { Disclosure, ProductData, PublishPhase } from "../types";
+import { normalizePriceInput, parsePriceInput } from "./pricing";
 
 type AppRouter = ReturnType<typeof useRouter>;
 
@@ -47,7 +48,14 @@ export function usePublish(args: UsePublishArgs) {
       !!category &&
       products.length > 0 &&
       products.length <= 3 &&
-      products.every((p) => p.title.trim() && p.url.trim() && p.mrp.trim() && p.price.trim() && p.realImageUrl) &&
+      products.every(
+        (p) =>
+          p.title.trim() &&
+          p.url.trim() &&
+          parsePriceInput(p.mrp) != null &&
+          parsePriceInput(p.price) != null &&
+          p.realImageUrl
+      ) &&
       phase === "idle";
     if (!canPublish || !videoFile) return;
     setPhase("uploading");
@@ -109,8 +117,8 @@ export function usePublish(args: UsePublishArgs) {
       fd.set("products", JSON.stringify(products.map((p) => ({
         title: p.title.trim(),
         url: p.url.trim(),
-        mrp: p.mrp.trim(),
-        price: p.price.trim(),
+        mrp: normalizePriceInput(p.mrp),
+        price: normalizePriceInput(p.price),
         imageUrl: p.imageUrl || null,
         realImageUrl: p.realImageUrl || null,
         couponCode: p.couponCode || null,

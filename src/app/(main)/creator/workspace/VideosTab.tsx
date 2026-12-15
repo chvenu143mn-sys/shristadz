@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 import type { FullAnalytics } from "@/lib/analytics/payload";
+import { parseAnalyticsEnvelope } from "@/lib/analytics/envelope";
 import { AllVideos } from "./AllVideos";
 import { colors as C, radius as R } from "@/design-system";
 import { EmptyState } from "@/components/states/EmptyState";
@@ -39,9 +40,14 @@ export function VideosTab() {
         setState({ kind: "error", message: "Could not load your videos right now.", locked: false });
         return;
       }
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
       if (signal?.aborted) return;
-      setState({ kind: "ready", data: json as FullAnalytics });
+      const payload = parseAnalyticsEnvelope(json);
+      if (!payload) {
+        setState({ kind: "error", message: "Could not read your video analytics.", locked: false });
+        return;
+      }
+      setState({ kind: "ready", data: payload });
     } catch {
       if (signal?.aborted) return;
       setState({ kind: "error", message: "Network error. Please try again.", locked: false });

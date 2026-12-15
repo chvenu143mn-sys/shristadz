@@ -1148,7 +1148,7 @@ function AnalyticsV2View({ quota, subscription }: Props) {
           )}
 
           <Card title="Engagements" meta="share of views">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {engagement.map((cell) => (
                 <div key={cell.label} className="rounded-rmd border border-line bg-surface-2 p-3.5">
                   <div className="text-caption text-ink-3">{cell.label}</div>

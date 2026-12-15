@@ -1,0 +1,189 @@
+/* Creator studio shell.
+ *
+ * The shell used to be inline styles only: a fixed 232px sidebar next to a
+ * content column with no responsive branch. On a phone that left the panel
+ * ~158px wide (390 - 232) and pushed every card into place it never had room
+ * for. The layout now lives here so the 768px breakpoint (the app-wide one)
+ * can actually decide: sidebar + centred column on tablet/desktop, compact
+ * identity row + segmented section tabs on mobile.
+ */
+
+.st-shell {
+  display: flex;
+  min-height: 100dvh;
+  background: var(--color-bg);
+}
+
+.st-side {
+  width: 232px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px;
+  border-right: 1px solid var(--color-line);
+  background: var(--color-surface);
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+
+.st-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.st-main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px 32px 64px;
+}
+
+.st-mobileHead {
+  display: none;
+}
+
+.st-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.st-idText {
+  flex: 1;
+  min-width: 0;
+}
+
+.st-idName {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-idPlan {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-ink3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-idBtn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-rmd);
+  background: var(--color-surface);
+  color: var(--color-ink2);
+  transition:
+    background var(--dur-state) var(--ease-calm),
+    color var(--dur-state) var(--ease-calm);
+}
+
+.st-idBtn:hover {
+  background: var(--color-surface2);
+  color: var(--color-ink);
+}
+
+.st-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+
+.st-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  color: var(--color-ink2);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background var(--dur-state) var(--ease-calm),
+    color var(--dur-state) var(--ease-calm);
+}
+
+.st-tab svg {
+  flex: none;
+}
+
+.st-tab[aria-current="page"] {
+  background: var(--color-surface-elevated);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.st-tab:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1023px) {
+  .st-shell {
+    display: block;
+    min-height: 0;
+  }
+
+  .st-side {
+    display: none;
+  }
+
+  .st-body {
+    display: block;
+  }
+
+  .st-mobileHead {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 10px;
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-bg);
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+  }
+}
+
+/* Tablet keeps the app's global SideNav, so the studio's own rail has no room to
+ * sit beside it (768 - 232 - padding - 232 = 258px of panel). Until the desktop
+ * breakpoint the section tabs are the studio nav. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .st-mobileHead {
+    padding: 16px 32px 10px;
+  }
+}
+
+@media (max-width: 767px) {
+  .st-main {
+    max-width: none;
+    padding: 14px 16px 28px;
+  }
+
+  /* The overview header's primary action is the only control on that row; on a
+   * phone it wrapped under the title and read like a stray link, so it takes the
+   * full measure instead. */
+  .st-pageHead .st-pageCta {
+    width: 100%;
+    justify-content: center;
+  }
+}

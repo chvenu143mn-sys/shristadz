@@ -31,12 +31,13 @@ function fmtWatch(sec: number): string {
 export function AllVideos({ data }: { data: FullAnalytics }) {
   const [metric, setMetric] = useState<MetricKey>("views");
   const router = useRouter();
+  const videos = data.top ?? [];
 
   const rows = useMemo(() => {
-    const val = (v: (typeof data.top)[number]): number =>
+    const val = (v: (typeof videos)[number]): number =>
       metric === "completionPct" ? v.completionPct : (v[metric] ?? 0);
-    return [...data.top].sort((a, b) => val(b) - val(a));
-  }, [data, metric]);
+    return [...videos].sort((a, b) => val(b) - val(a));
+  }, [videos, metric]);
 
   const max = rows.length > 0 ? Math.max(1, ...rows.map((r) => (metric === "completionPct" ? r.completionPct : (r[metric] ?? 0)))) : 1;
 
@@ -44,7 +45,7 @@ export function AllVideos({ data }: { data: FullAnalytics }) {
     <div className="flex flex-col gap-5">
       <div>
         <h2 className="text-[24px] font-bold tracking-tight text-ink">All videos</h2>
-        <p className="mt-1 text-label text-ink-3">{data.top.length} videos · {data.range.label} · tap a video for per-video analytics</p>
+        <p className="mt-1 text-label text-ink-3">{videos.length} videos · {data.range.label} · tap a video for per-video analytics</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -61,19 +62,18 @@ export function AllVideos({ data }: { data: FullAnalytics }) {
         ))}
       </div>
 
-      {/* Desktop table */}
-      <div className="hidden overflow-hidden rounded-rmd border border-line bg-surface md:block">
+      <div className="hidden overflow-x-auto rounded-rmd border border-line bg-surface lg:block">
         <table className="w-full text-left text-label">
           <thead>
             <tr className="border-b border-line text-caption text-ink-4">
-              <th className="px-5 py-3 font-medium">Video</th>
-              <th className="px-5 py-3 font-medium">Rank</th>
-              <th className="px-5 py-3 text-right font-medium">{METRICS.find((m) => m.key === metric)?.label}</th>
-              <th className="px-5 py-3 text-right font-medium">Views</th>
-              <th className="px-5 py-3 text-right font-medium">Avg watch</th>
-              <th className="px-5 py-3 text-right font-medium">Completion</th>
-              <th className="px-5 py-3 text-right font-medium">Opens</th>
-              <th className="px-5 py-3 text-right font-medium">Clicks</th>
+              <th className="px-4 py-3 font-medium">Video</th>
+              <th className="px-4 py-3 font-medium">Rank</th>
+              <th className="px-4 py-3 text-right font-medium">{METRICS.find((m) => m.key === metric)?.label}</th>
+              <th className="px-4 py-3 text-right font-medium">Views</th>
+              <th className="px-4 py-3 text-right font-medium">Avg watch</th>
+              <th className="px-4 py-3 text-right font-medium">Completion</th>
+              <th className="px-4 py-3 text-right font-medium">Opens</th>
+              <th className="px-4 py-3 text-right font-medium">Clicks</th>
             </tr>
           </thead>
           <tbody>
@@ -83,18 +83,18 @@ export function AllVideos({ data }: { data: FullAnalytics }) {
                 className="cursor-pointer border-b border-line/50 last:border-0 hover:bg-surface-2"
                 onClick={() => router.push(`/settings/media/${v.videoId}/analytics`)}
               >
-                <td className="px-5 py-3">
+                <td className="px-4 py-3">
                   <span className="font-semibold text-ink">{v.title || "Untitled video"}</span>
                 </td>
-                <td className="px-5 py-3 text-ink-4">{i + 1}</td>
-                <td className="px-5 py-3 text-right font-semibold text-ink">
+                <td className="px-4 py-3 text-ink-4">{i + 1}</td>
+                <td className="px-4 py-3 text-right font-semibold text-ink">
                   {metric === "watchSec" ? fmtWatch(v.watchSec) : metric === "completionPct" ? `${v.completionPct}%` : fmt(v[metric] ?? 0)}
                 </td>
-                <td className="px-5 py-3 text-right text-ink-2">{fmt(v.views)}</td>
-                <td className="px-5 py-3 text-right text-ink-2">{fmtWatch(v.watchSec)}</td>
-                <td className="px-5 py-3 text-right text-ink-2">{v.completionPct}%</td>
-                <td className="px-5 py-3 text-right text-ink-2">{fmt(v.productOpens ?? 0)}</td>
-                <td className="px-5 py-3 text-right text-ink-2">{fmt(v.storeClicks ?? 0)}</td>
+                <td className="px-4 py-3 text-right text-ink-2">{fmt(v.views)}</td>
+                <td className="px-4 py-3 text-right text-ink-2">{fmtWatch(v.watchSec)}</td>
+                <td className="px-4 py-3 text-right text-ink-2">{v.completionPct}%</td>
+                <td className="px-4 py-3 text-right text-ink-2">{fmt(v.productOpens ?? 0)}</td>
+                <td className="px-4 py-3 text-right text-ink-2">{fmt(v.storeClicks ?? 0)}</td>
               </tr>
             ))}
           </tbody>
@@ -102,7 +102,7 @@ export function AllVideos({ data }: { data: FullAnalytics }) {
       </div>
 
       {/* Mobile list */}
-      <div className="overflow-hidden rounded-rmd border border-line bg-surface md:hidden">
+      <div className="overflow-hidden rounded-rmd border border-line bg-surface lg:hidden">
         {rows.map((v, i) => {
           const raw = metric === "completionPct" ? v.completionPct : (v[metric] ?? 0);
           return (

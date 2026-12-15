@@ -62,7 +62,7 @@ export function StudioOverview({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       {/* Page header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+      <div className="st-pageHead" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 28, fontWeight: 750, letterSpacing: "-0.02em", color: C.ink }}>Overview</h1>
           <p style={{ margin: "4px 0 0", fontSize: 14, color: C.ink3 }}>
@@ -72,6 +72,7 @@ export function StudioOverview({
         <button
           type="button"
           onClick={handleUploadClick}
+          className="st-pageCta"
           style={{
             display: "inline-flex",
             alignItems: "center",

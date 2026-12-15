@@ -9,8 +9,11 @@ const mocks = vi.hoisted(() => ({
     planStatus: "NONE",
     plan: "FREE",
     pendingSubscriptionId: null as string | null,
+    pendingSinceAt: null as string | null,
   },
   hasPending: false,
+  unpayable: false,
+  cleared: [] as string[],
   fetchCalls: [] as {
     url: string;
     body: Record<string, unknown>;
@@ -43,8 +46,12 @@ vi.mock("@/lib/security-log", () => ({ logSecurityEvent: async () => {} }));
 vi.mock("@/lib/razorpay", () => ({
   getUserSubscriptionStatus: async () => mocks.status,
   hasActiveOrPendingSubscription: async () => mocks.hasPending,
-  isPendingSubscriptionUnpayable: async () => false,
-  clearPendingSubscription: async () => {},
+  isPendingCheckoutStale: (since: string | null) =>
+    !since || Date.now() - new Date(since).getTime() >= 30 * 60 * 1000,
+  isPendingSubscriptionUnpayable: async () => mocks.unpayable,
+  clearPendingSubscription: async (id: string) => {
+    mocks.cleared.push(id);
+  },
   resolveRazorpayPlan: () => mocks.resolved,
 }));
 
@@ -91,8 +98,10 @@ beforeEach(() => {
   mocks.user = { id: "u1" };
   mocks.gate = { ok: true };
   mocks.resolved = { razorpayPlanId: "plan_SILVER_M" };
-  mocks.status = { planStatus: "NONE", plan: "FREE", pendingSubscriptionId: null };
+  mocks.status = { planStatus: "NONE", plan: "FREE", pendingSubscriptionId: null, pendingSinceAt: null };
   mocks.hasPending = false;
+  mocks.unpayable = false;
+  mocks.cleared = [];
   mocks.fetchCalls = [];
   legalMocks.serviceReqs = [];
   legalMocks.userRow = { birthDate: null };
@@ -287,7 +296,7 @@ describe("subscription cycle count stays inside Razorpay's payment window", () =
 
 describe("switching plans while a subscription is active (F-UPGRADE)", () => {
   it("allows a higher-tier checkout while an active plan runs", async () => {
-    mocks.status = { planStatus: "ACTIVE", plan: "PRO", pendingSubscriptionId: null };
+    mocks.status = { planStatus: "ACTIVE", plan: "PRO", pendingSubscriptionId: null, pendingSinceAt: null };
     mocks.hasPending = true;
     mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
     const res = await post({ planId: "GOLD", cycle: "monthly" });
@@ -296,7 +305,12 @@ describe("switching plans while a subscription is active (F-UPGRADE)", () => {
   });
 
   it("still blocks when a pending checkout row is genuinely in flight", async () => {
-    mocks.status = { planStatus: "ACTIVE", plan: "PRO", pendingSubscriptionId: "sub_inflight" };
+    mocks.status = {
+      planStatus: "ACTIVE",
+      plan: "PRO",
+      pendingSubscriptionId: "sub_inflight",
+      pendingSinceAt: new Date().toISOString(),
+    };
     mocks.hasPending = true;
     mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
     const res = await post({ planId: "GOLD", cycle: "monthly" });
@@ -306,7 +320,7 @@ describe("switching plans while a subscription is active (F-UPGRADE)", () => {
   });
 
   it("still refuses a same-plan re-purchase", async () => {
-    mocks.status = { planStatus: "ACTIVE", plan: "GOLD", pendingSubscriptionId: null };
+    mocks.status = { planStatus: "ACTIVE", plan: "GOLD", pendingSubscriptionId: null, pendingSinceAt: null };
     mocks.hasPending = true;
     mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
     const res = await post({ planId: "GOLD", cycle: "monthly" });
@@ -316,7 +330,7 @@ describe("switching plans while a subscription is active (F-UPGRADE)", () => {
   });
 
   it("still refuses a downgrade while active", async () => {
-    mocks.status = { planStatus: "ACTIVE", plan: "GOLD", pendingSubscriptionId: null };
+    mocks.status = { planStatus: "ACTIVE", plan: "GOLD", pendingSubscriptionId: null, pendingSinceAt: null };
     mocks.hasPending = true;
     const res = await post({ planId: "PRO", cycle: "monthly" });
     expect(res.status).toBe(409);
@@ -329,7 +343,7 @@ describe("switching plans while a subscription is active (F-UPGRADE)", () => {
 // them 2-3 days later. PAST_DUE grants no entitlements, so it must be retryable.
 describe("re-subscribing after a failed payment (F1)", () => {
   it("lets a PAST_DUE customer start a new checkout", async () => {
-    mocks.status = { planStatus: "PAST_DUE", plan: "GOLD", pendingSubscriptionId: null };
+    mocks.status = { planStatus: "PAST_DUE", plan: "GOLD", pendingSubscriptionId: null, pendingSinceAt: null };
     mocks.hasPending = true;
     mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
     const res = await post({ planId: "GOLD", cycle: "monthly" });
@@ -338,7 +352,7 @@ describe("re-subscribing after a failed payment (F1)", () => {
   });
 
   it("lets a PAST_DUE customer re-buy the very plan they failed to renew", async () => {
-    mocks.status = { planStatus: "PAST_DUE", plan: "PRO", pendingSubscriptionId: null };
+    mocks.status = { planStatus: "PAST_DUE", plan: "PRO", pendingSubscriptionId: null, pendingSinceAt: null };
     mocks.hasPending = true;
     mocks.resolved = { razorpayPlanId: "plan_SILVER_M" };
     const res = await post({ planId: "PRO", cycle: "monthly" });
@@ -347,13 +361,100 @@ describe("re-subscribing after a failed payment (F1)", () => {
   });
 
   it("still blocks while a pending checkout row is genuinely in flight", async () => {
-    mocks.status = { planStatus: "PAST_DUE", plan: "GOLD", pendingSubscriptionId: "sub_inflight" };
+    mocks.status = {
+      planStatus: "PAST_DUE",
+      plan: "GOLD",
+      pendingSubscriptionId: "sub_inflight",
+      pendingSinceAt: new Date().toISOString(),
+    };
     mocks.hasPending = true;
     mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
     const res = await post({ planId: "GOLD", cycle: "monthly" });
     expect(res.status).toBe(409);
     const json = await res.json();
     expect(json.code).toBe("CHECKOUT_IN_PROGRESS");
+  });
+});
+
+// An abandoned checkout never fires a webhook, so the pending row it wrote used
+// to hold the guard for 24 hours (and the daily sweep was the only other way
+// out) while the billing page promised it would clear itself after 30 minutes.
+describe("abandoned checkout rows (F-STUCK)", () => {
+  it("lets a retry through once the checkout window has passed", async () => {
+    mocks.status = {
+      planStatus: "NONE",
+      plan: "FREE",
+      pendingSubscriptionId: REAL_SUB_ID,
+      pendingSinceAt: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
+    };
+    mocks.hasPending = false; // the guard ignores a row past its window
+    mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
+    const res = await post({ planId: "GOLD", cycle: "monthly" });
+    expect(res.status).toBe(200);
+    expect(lastPayload().plan_id).toBe("plan_GOLD_M");
+  });
+
+  it("keeps the abandoned row so a late webhook can still resolve the payer", async () => {
+    // planRef is null until the first activation, so the pending row is the only
+    // binding the webhook has. Deleting it to free the guard would drop a payment
+    // whose event lands just after the window closes.
+    mocks.status = {
+      planStatus: "NONE",
+      plan: "FREE",
+      pendingSubscriptionId: REAL_SUB_ID,
+      pendingSinceAt: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
+    };
+    mocks.hasPending = false;
+    mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
+    await post({ planId: "GOLD", cycle: "monthly" });
+    expect(mocks.cleared).toHaveLength(0);
+  });
+
+  it("still allows an upgrade while a stale row is left over from an old attempt", async () => {
+    // planStatus ACTIVE trips the guard; the stale row must not be mistaken for
+    // an in-flight checkout and block the switch.
+    mocks.status = {
+      planStatus: "ACTIVE",
+      plan: "PRO",
+      pendingSubscriptionId: REAL_SUB_ID,
+      pendingSinceAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+    };
+    mocks.hasPending = true;
+    mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
+    const res = await post({ planId: "GOLD", cycle: "monthly" });
+    expect(res.status).toBe(200);
+  });
+
+  it("retires a row with no timestamp once Razorpay says it is unpayable", async () => {
+    // Nobody writes a null timestamp, so it cannot be aged locally; reconciling
+    // against Razorpay is the only way out for a row in that shape.
+    mocks.status = {
+      planStatus: "NONE",
+      plan: "FREE",
+      pendingSubscriptionId: REAL_SUB_ID,
+      pendingSinceAt: null,
+    };
+    mocks.hasPending = true; // the guard fails closed on an un-ageable row
+    mocks.unpayable = true;
+    mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
+    const res = await post({ planId: "GOLD", cycle: "monthly" });
+    expect(res.status).toBe(200);
+    expect(mocks.cleared).toContain("u1");
+  });
+
+  it("blocks a checkout still inside the window, including an un-ageable row", async () => {
+    mocks.status = {
+      planStatus: "NONE",
+      plan: "FREE",
+      pendingSubscriptionId: REAL_SUB_ID,
+      pendingSinceAt: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
+    };
+    mocks.hasPending = true;
+    const res = await post({ planId: "GOLD", cycle: "monthly" });
+    expect(res.status).toBe(409);
+    const json = await res.json();
+    expect(json.code).toBe("CHECKOUT_IN_PROGRESS");
+    expect(mocks.cleared).toHaveLength(0);
   });
 });
 

@@ -6,6 +6,7 @@ import { logSecurityEvent } from "@/lib/security-log";
 import {
   getUserSubscriptionStatus,
   hasActiveOrPendingSubscription,
+  isPendingCheckoutStale,
   isPendingSubscriptionUnpayable,
   clearPendingSubscription,
   resolveRazorpayPlan,
@@ -302,29 +303,46 @@ export async function POST(request: Request) {
       return jsonError("You are already on this plan", 409, "ALREADY_SUBSCRIBED");
     }
 
+    // An abandoned checkout never fires a webhook, so the pending row it wrote
+    // outlives the payment page it belongs to. Once the checkout window has
+    // passed (the same 30 minutes Razorpay was given, which is what the billing
+    // page tells the customer) that row is dead intent: it must not count as a
+    // checkout in flight, and it must not pass for "switching plans" either.
+    //
+    // The row itself is deliberately NOT deleted here. It is the only binding
+    // that exists before the first activation (planRef is null until then), and
+    // the webhook still resolves the customer through it. Deleting it to free
+    // the guard would drop a payment whose webhook lands moments after the
+    // window closes. It is overwritten by the next successful checkout and
+    // reaped by the daily sweep, so it cannot accumulate.
+    const pendingId = isPendingCheckoutStale(existing.pendingSinceAt)
+      ? null
+      : existing.pendingSubscriptionId;
+
     // Check for pending checkout (race condition defense)
     const hasPending = await hasActiveOrPendingSubscription(user.id);
     if (hasPending) {
-      // An abandoned payment page never fires a webhook, so the pending row it
-      // wrote outlives the checkout itself. Reconcile with Razorpay before
-      // refusing: a cancelled or expired subscription must not lock the customer
-      // out until the 24h staleness window lapses. An in-flight checkout still
-      // blocks, so the duplicate guard is unchanged.
-      const current = await getUserSubscriptionStatus(user.id);
+      // A pending row may point at a subscription Razorpay has already declared
+      // unpayable (cancelled/expired/failed, or a hosted page whose `expire_by`
+      // deadline has passed). Reconcile before refusing so a dead checkout cannot
+      // lock the customer out. This reads the raw id, so it also retires a row
+      // with no timestamp  -  that shape is a partial write nobody produces and
+      // cannot be aged locally, leaving Razorpay as the only way out. An
+      // in-flight checkout still blocks, so the duplicate guard is unchanged.
       const abandoned =
-        current.pendingSubscriptionId !== null &&
-        (await isPendingSubscriptionUnpayable(current.pendingSubscriptionId));
+        existing.pendingSubscriptionId !== null &&
+        (await isPendingSubscriptionUnpayable(existing.pendingSubscriptionId));
       // A live higher-tier plan also trips hasActiveOrPendingSubscription  - 
       // that is the customer switching plans, not a checkout in flight. The old
       // subscription stops at its cycle end once the new one activates (see
       // verify/webhook activation), so there is nothing to guard against when
-      // no pending row exists. Same-plan re-purchase and downgrades are
+      // no live pending row exists. Same-plan re-purchase and downgrades are
       // refused above and below respectively.
       const switchingPlans =
-        current.pendingSubscriptionId === null &&
-        current.planStatus === "ACTIVE" &&
-        current.plan !== planId &&
-        planRank(planId) > planRank(current.plan);
+        pendingId === null &&
+        existing.planStatus === "ACTIVE" &&
+        existing.plan !== planId &&
+        planRank(planId) > planRank(existing.plan);
 
       // A failed renewal (subscription.halted / payment.failed) leaves the
       // customer on PAST_DUE with no pending row  -  the webhook cleared it when
@@ -338,10 +356,10 @@ export async function POST(request: Request) {
       // tier they were never entitled to  -  they may only retry at or below
       // what they last held.
       const retryingLapsedPayment =
-        current.pendingSubscriptionId === null &&
-        current.planStatus !== "ACTIVE" &&
+        pendingId === null &&
+        existing.planStatus !== "ACTIVE" &&
         planId !== "FREE" &&
-        planRank(planId) <= planRank(current.plan);
+        planRank(planId) <= planRank(existing.plan);
 
       if (!abandoned && !switchingPlans && !retryingLapsedPayment) {
         await logSecurityEvent(

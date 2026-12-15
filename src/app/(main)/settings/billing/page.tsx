@@ -2,7 +2,7 @@ import { noindexMetadata } from "@/lib/seo";
 
 import { headers } from "next/headers";
 import { getCurrentUser } from "@/lib/session";
-import { getUserSubscriptionStatus, resolveRazorpayPlan } from "@/lib/razorpay";
+import { getUserSubscriptionStatus, isPendingCheckoutStale, resolveRazorpayPlan } from "@/lib/razorpay";
 import { enforceFlow } from "@/lib/flow/server";
 import {
   getSubscription,
@@ -76,12 +76,16 @@ export default async function BillingPage({
   let pendingCheckout: { planId: string | null; since: string | null } | null = null;
   try {
     const dbStatus = await getUserSubscriptionStatus(user!.id);
-    pendingCheckout = dbStatus.pendingSubscriptionId
-      ? {
-          planId: dbStatus.pendingPlanId,
-          since: dbStatus.pendingSinceAt,
-        }
-      : null;
+    // A pending row past its checkout window is abandoned intent, not a live
+    // payment page: never render the "checkout already in progress" notice for
+    // it. The checkout and status routes clear the row itself.
+    pendingCheckout =
+      dbStatus.pendingSubscriptionId && !isPendingCheckoutStale(dbStatus.pendingSinceAt)
+        ? {
+            planId: dbStatus.pendingPlanId,
+            since: dbStatus.pendingSinceAt,
+          }
+        : null;
   } catch (err) {
     console.error("[billing] pending-checkout read failed:", err instanceof Error ? err.message : String(err));
   }

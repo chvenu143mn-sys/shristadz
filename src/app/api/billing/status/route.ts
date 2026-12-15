@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { jsonError } from "@/lib/http";
 import { getCurrentUser } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, BILLING_STATUS } from "@/lib/rate-limit";
-import { getUserSubscriptionStatus, clearPendingSubscription } from "@/lib/razorpay";
+import { getUserSubscriptionStatus, isPendingCheckoutStale } from "@/lib/razorpay";
 import { getSubscription, entitlementsFor, getRemainingVideoQuota } from "@/lib/entitlements";
 
 export const runtime = "nodejs";
@@ -43,20 +43,23 @@ export async function GET(request: Request) {
     try {
       const dbStatus = await getUserSubscriptionStatus(user.id);
 
-      // Clean up stale pending subscriptions (>24h old) so the user can retry checkout
-      if (dbStatus.pendingSubscriptionId && dbStatus.pendingSinceAt) {
-        const pendingAge = Date.now() - new Date(dbStatus.pendingSinceAt).getTime();
-        if (pendingAge > 24 * 60 * 60 * 1000) {
-          await clearPendingSubscription(user.id);
-        }
-      }
-
-      pendingCheckout = dbStatus.pendingSubscriptionId
-        ? {
-            planId: dbStatus.pendingPlanId,
-            since: dbStatus.pendingSinceAt,
-          }
-        : null;
+      // An abandoned checkout never fires a webhook, so the row it wrote outlives
+      // the payment page. Report "no checkout in progress" once that window has
+      // passed (or when the row carries no timestamp at all)  -  this is the
+      // "clears itself after 30 minutes" the billing page promises, and the
+      // checkout route applies the same rule before refusing a retry.
+      //
+      // Read-only on purpose: the row is still the webhook's only binding before
+      // the first activation, so a GET must not delete it. The daily sweep is
+      // what actually reaps abandoned rows.
+      const stale = isPendingCheckoutStale(dbStatus.pendingSinceAt);
+      pendingCheckout =
+        dbStatus.pendingSubscriptionId && !stale
+          ? {
+              planId: dbStatus.pendingPlanId,
+              since: dbStatus.pendingSinceAt,
+            }
+          : null;
     } catch (err) {
       console.error(
         "[billing/status] pending-checkout read failed:",

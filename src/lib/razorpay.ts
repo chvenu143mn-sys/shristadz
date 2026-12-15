@@ -69,6 +69,35 @@ export async function clearPendingSubscription(userId: string): Promise<void> {
 }
 
 /**
+ * How long a started checkout may hold the duplicate-checkout guard.
+ *
+ * This is deliberately the same window Razorpay is given for the hosted page
+ * (`expire_by`, 30 minutes in the checkout route) and the window the billing
+ * page has always promised in `billing.pending_text`. A longer window strands
+ * the customer behind a dead payment page; a shorter one would let a genuine
+ * in-flight checkout be duplicated.
+ */
+export const PENDING_CHECKOUT_TTL_MS = 30 * 60 * 1000;
+
+/**
+ * True when a stored pending checkout can no longer be in flight.
+ *
+ * A row with no timestamp is a partial write  -  no code path writes one  -  so
+ * it cannot be proven live and is treated as abandoned. `pendingSinceAt` values
+ * that do not parse are treated the same way, so a malformed row self-heals
+ * instead of blocking forever.
+ */
+export function isPendingCheckoutStale(
+  pendingSinceAt: string | null | undefined,
+  now: number = Date.now()
+): boolean {
+  if (!pendingSinceAt) return true;
+  const startedAt = new Date(pendingSinceAt).getTime();
+  if (!Number.isFinite(startedAt)) return true;
+  return now - startedAt >= PENDING_CHECKOUT_TTL_MS;
+}
+
+/**
  * Check if a user already has an active or pending subscription that would
  * conflict with a new checkout.
  */
@@ -78,13 +107,11 @@ export async function hasActiveOrPendingSubscription(userId: string): Promise<bo
     return true;
   }
   if (status.pendingSubscriptionId) {
-    // No timestamp means we cannot prove the row is stale, so treat it as a
-    // live checkout and keep the duplicate guard. Falling through here would
-    // let a partially-written row bypass the guard entirely.
+    // No timestamp means the row cannot be aged, so keep the guard and let the
+    // caller reconcile it against Razorpay. Everything else is answered by the
+    // one shared staleness window.
     if (!status.pendingSinceAt) return true;
-    // Pending older than 24 hours is stale  -  treat as no pending.
-    const pendingAge = Date.now() - new Date(status.pendingSinceAt).getTime();
-    return pendingAge < 24 * 60 * 60 * 1000;
+    return !isPendingCheckoutStale(status.pendingSinceAt);
   }
   return false;
 }
@@ -94,6 +121,26 @@ export async function hasActiveOrPendingSubscription(userId: string): Promise<bo
  * checkout row pointing at one of these is abandoned rather than in-flight.
  */
 const UNPAYABLE_STATUSES = new Set(["cancelled", "completed", "expired", "failed"]);
+
+/**
+ * True when a Razorpay subscription snapshot can no longer produce a payment.
+ *
+ * Status alone is not enough: an abandoned hosted page stays in `created` even
+ * after its `expire_by` deadline passes (Razorpay neither moves it to `expired`
+ * nor emits a webhook), so a `created` subscription past that deadline is dead
+ * and must not keep the checkout guard up. `expire_by` is unix seconds.
+ */
+export function isUnpayableSubscription(
+  snapshot: { status?: unknown; expire_by?: unknown } | null | undefined,
+  now: number = Date.now()
+): boolean {
+  const status = typeof snapshot?.status === "string" ? snapshot.status : null;
+  if (!status) return false;
+  if (UNPAYABLE_STATUSES.has(status)) return true;
+  if (status !== "created") return false;
+  const expireBy = Number(snapshot?.expire_by);
+  return Number.isFinite(expireBy) && expireBy > 0 && now >= expireBy * 1000;
+}
 
 /**
  * True when a stored pending subscription is no longer payable, meaning a new
@@ -116,8 +163,8 @@ export async function isPendingSubscriptionUnpayable(subscriptionId: string): Pr
       signal: AbortSignal.timeout(5_000),
     });
     if (!res.ok) return false;
-    const body = (await res.json()) as { status?: unknown };
-    return typeof body.status === "string" && UNPAYABLE_STATUSES.has(body.status);
+    const body = (await res.json()) as { status?: unknown; expire_by?: unknown };
+    return isUnpayableSubscription(body);
   } catch {
     return false;
   }
